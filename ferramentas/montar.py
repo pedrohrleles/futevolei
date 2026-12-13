@@ -94,7 +94,14 @@ for side, s in (('Left', 1), ('Right', -1)):
 bpy.ops.object.mode_set(mode='OBJECT')
 if CFG.get('body'):
     # malha gerada (com textura) costuma ter pedaços soltos: os pesos saem de uma cópia "fechada" (remesh) e passam para a original
-    prox = body.copy(); prox.data = body.data.copy(); scn.collection.objects.link(prox)
+    if CFG.get('proxy'):  # pesos tirados de outra malha (a versão completa do mesmo corpo)
+        _b = set(scn.objects); bpy.ops.import_scene.gltf(filepath=CFG['proxy'])
+        for o in set(scn.objects) - _b:
+            if o.type != 'MESH': bpy.data.objects.remove(o)
+        prox = [o for o in set(scn.objects) - _b if o.name in scn.objects][0]; prox.parent = None
+        only([prox]); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    else:
+        prox = body.copy(); prox.data = body.data.copy(); scn.collection.objects.link(prox)
     only([prox]); rm = prox.modifiers.new('rm', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = 0.01
     bpy.ops.object.modifier_apply(modifier='rm')
     only([prox, B]); bpy.context.view_layer.objects.active = B

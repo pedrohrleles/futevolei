@@ -72,9 +72,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 <div id="pow"><div class="bar"><div class="fill" id="powf"></div></div></div>
 <div id="help"><table>
 <tr><td><kbd>WASD</kbd></td><td>mover</td></tr>
-<tr><td><kbd>J</kbd></td><td>levantar (peito, cabeça ou chapa)</td></tr>
-<tr><td><kbd>K</kbd></td><td>shark attack</td></tr>
-<tr><td><kbd>L</kbd></td><td>cabeçada: toque = pingo, segure = fundo</td></tr>
+<tr><td><kbd>Z</kbd></td><td>levantar (peito, cabeça ou chapa)</td></tr>
+<tr><td><kbd>X</kbd></td><td>shark attack</td></tr>
+<tr><td><kbd>C</kbd></td><td>cabeçada: toque = pingo, segure = fundo</td></tr>
 </table></div>
 
 <style>
@@ -132,13 +132,23 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .cd.lock{cursor:default}.cd.lock:hover{transform:none;background:var(--card)}.cd.lock:hover::before{background:rgba(255,255,255,.18)}
 .cd.lock .ic{color:#5c6878}.cd.lock b{color:#9aa6b6}
 .cd .tag{position:absolute;bottom:12px;right:22px;font:italic 800 12px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1.5px;color:var(--mut);border:1px solid rgba(255,255,255,.15);padding:3px 8px}
-.ar:not(.sel) .tag{display:none}
+.ar:not(.sel) .tag,.bola:not(.sel) .tag{display:none}
+.cd.bola{display:block;min-height:118px;padding:22px 112px 16px 22px}
+.cd.bola::after{display:none}
+.cd.bola b{font-size:28px;position:relative;z-index:1}.cd.bola small{position:relative;z-index:1}
+.bimg{position:absolute;right:20px;top:50%;width:78px;height:78px;transform:translateY(-54%) rotate(0);filter:drop-shadow(0 10px 8px rgba(0,0,0,.45));transition:transform .35s}
+.cd.bola:hover .bimg{transform:translateY(-58%) rotate(-25deg)}
+.cd.bola:not(.sel) .tag{display:none}.cd.bola.sel .tag{position:relative;display:inline-block;bottom:auto;right:auto;margin-top:12px}
 .cd.sel::before{background:var(--lime)}.cd.sel .tag{color:var(--ink);background:var(--lime);border-color:var(--lime)}
 .nolobby #hud,.nolobby #help,.nolobby #stam,.nolobby #banner,.nolobby #part,.nolobby #pad,.nolobby #acts,.nolobby #som{display:none!important}
 .attr{display:grid;grid-template-columns:34px 1fr;gap:5px 10px;align-items:center;font:italic 800 13px 'Barlow Condensed',sans-serif;color:var(--mut);margin-top:10px}
 .attr i{display:block;height:4px;background:rgba(255,255,255,.1)}.attr i::after{content:'';display:block;height:100%;width:var(--v);background:#5c6878}
 .teclasbox{min-height:0;display:block}.teclasbox .ic{display:none}
 .teclas{display:grid;grid-template-columns:64px 1fr;gap:7px 12px;font:600 13px Barlow,sans-serif;color:#cdd6e0}
+.teclas button.tk{border:1px solid rgba(198,255,61,.5);background:none;color:#c6ff3d;padding:4px 8px;min-width:64px;font:italic 800 14px 'Barlow Condensed',sans-serif;letter-spacing:1px;cursor:pointer}
+.teclas button.tk:hover{background:rgba(198,255,61,.12)}.teclas button.tk.esperando{background:#c6ff3d;color:#0b0f14}.teclas kbd.fixa{opacity:.6}
+.tecrod{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px}.tecrod small{color:#8a97a8}
+#tecpad{border:1px solid rgba(255,255,255,.25);background:none;color:#cdd6e0;font:italic 800 14px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1px;padding:6px 12px;cursor:pointer}
 .teclas kbd{border:1px solid rgba(198,255,61,.5);color:var(--lime);padding:2px 6px;font:italic 800 13px 'Barlow Condensed',sans-serif;text-align:center;letter-spacing:1px}
 #trhud{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:25;background:rgba(9,14,20,.9);border-left:4px solid #c6ff3d;padding:8px 18px;color:#fff;font:600 14px Barlow,sans-serif;text-align:center}
 #trhud.off{display:none}#trhud b{display:block;font:italic 800 22px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#c6ff3d}
@@ -234,7 +244,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 
   <section class="tab" data-tab="jogador">
     <div class="cards">
-      <button class="cd big" id="edit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><b>Personagem e uniforme</b><small>Rafael ou Júlia · cores da dupla</small><span class="seta">▸</span></button>
+      <button class="cd big" id="edit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><b>Personagem e uniforme</b><small>Rafael, Júlia ou Thiago · cores da dupla</small><span class="seta">▸</span></button>
       <button class="cd big" id="cardatr"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Atributos</b><div class="attr" id="atrlist"></div><small id="atrpts"></small></button>
       <div class="cd lock"><span class="tag">Em breve</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="m8 3 4 6 4-6M12 12v6M10 15h4"/></svg><b>Conquistas</b><small>Medalhas por jogadas, vitórias e títulos</small></div>
     </div>
@@ -248,9 +258,8 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
       <div class="cd lock"><span class="tag">Em breve</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="9" rx="9" ry="4"/><path d="M3 9v6c0 2.2 4 4 9 4s9-1.8 9-4V9"/></svg><b>Arenas de times</b><small>Uma casa para cada time</small></div>
     </div>
     <h3>Bolas</h3>
-    <div class="cards">
-      <div class="cd sel"><span class="tag">Usando</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.5 3.5 9.3 3.5 12.8 0M5.6 18.4c3.5-3.5 9.3-3.5 12.8 0"/></svg><b>Clássica</b><small>Amarela e preta</small></div>
-      <div class="cd lock"><span class="tag">Em breve</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.5 3.5 9.3 3.5 12.8 0M5.6 18.4c3.5-3.5 9.3-3.5 12.8 0"/></svg><b>Novas bolas</b><small>Desbloqueie jogando</small></div>
+    <div class="cards" id="bolaslista">
+      <div id="bolas" style="display:contents"></div>
     </div>
   </section>
 
@@ -260,8 +269,8 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
       <button class="cd" id="cfgperf"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><b>Desempenho</b><small id="cfgperft">Painel de fps escondido</small></button>
     </div>
     <h3>Teclas</h3>
-    <div class="cd lock teclasbox"><span class="tag">Personalizar em breve</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
-      <div class="teclas"><kbd>WASD</kbd><span>mover</span><kbd>J</kbd><span>levantar (peito, cabeça ou chapa)</span><kbd>K</kbd><span>shark attack</span><kbd>L</kbd><span>cabeçada: toque = pingo, segure = fundo</span><kbd>ESC</kbd><span>voltar ao lobby</span><kbd>M</kbd><span>ligar/desligar som</span></div></div>
+    <div class="cd teclasbox" style="cursor:default"><div class="teclas" id="tecedit"></div>
+      <div class="tecrod"><small id="tecmsg">Clique numa tecla para trocar.</small><button id="tecpad">Restaurar padrão</button></div></div>
   </section>
   <small id="load">Carregando jogadores…</small>
 </div></div>
@@ -650,7 +659,17 @@ function person(shirt,shorts,skin,hair){
 }
 // bola
 // bola de futevôlei: gomos amarelos com triângulos pretos (um em cada face de um icosaedro)
-const ballT=tex(512,256,(g,w,h)=>{
+// ===== BOLAS: vários estilos (cores e desenhos), gerados aqui mesmo =====
+// tipo 'tri' = triângulos (como a clássica), 'gomos' = gomos verticais alternados (bola de praia), 'faixas' = faixas horizontais
+const BOLAS=[
+  {id:'classica',nome:'Clássica',sub:'Amarela e preta',tipo:'tri',c:[[246,222,30],[24,24,24]]},
+  {id:'rosa',nome:'Rosa',sub:'Rosa e preta',tipo:'tri',c:[[255,64,160],[20,20,20]]},
+  {id:'brasil',nome:'Brasil',sub:'Amarela, verde e azul',tipo:'tri',c:[[255,214,0],[0,150,57]],c3:[0,39,118]},
+  {id:'oceano',nome:'Oceano',sub:'Branca e azul-marinho',tipo:'tri',c:[[245,247,250],[16,42,96]]},
+  {id:'neon',nome:'Neon',sub:'Verde-limão e roxa',tipo:'tri',c:[[198,255,61],[92,34,170]]},
+  {id:'fogo',nome:'Fogo',sub:'Laranja com faixas pretas',tipo:'faixas',c:[[255,120,20],[20,20,20],[255,200,40]]},
+];
+function bolaTex(B){return tex(512,256,(g,w,h)=>{
   const pos=new THREE.IcosahedronGeometry(1,0).attributes.position,faces=[];
   for(let i=0;i<pos.count;i+=3){
     const v=[0,1,2].map(j=>new THREE.Vector3().fromBufferAttribute(pos,i+j).normalize());
@@ -662,17 +681,30 @@ const ballT=tex(512,256,(g,w,h)=>{
   for(let r=0;r<h;r++)for(let c=0;c<w;c++){
     const th=(r+.5)/h*Math.PI,ph=(c+.5)/w*Math.PI*2;
     p.set(-Math.cos(ph)*Math.sin(th),Math.cos(th),Math.sin(ph)*Math.sin(th));
-    let best=null,bd=-2;for(const F of faces){const t=F.f.dot(p);if(t>bd){bd=t;best=F}}
-    const m=Math.min(...best.n.map(e=>e.dot(p)));
-    let col=m>.17?[24,24,24]:[246,222,30];         // triângulo preto ou gomo amarelo
-    if(Math.abs(m-.17)<.007||m<.006)col=col.map(x=>x*.78); // costuras
+    let col,cost=false;
+    if(B.tipo==='tri'){
+      let best=null,bd=-2,bi=0;faces.forEach((F,i)=>{const t=F.f.dot(p);if(t>bd){bd=t;best=F;bi=i}});
+      const m=Math.min(...best.n.map(e=>e.dot(p)));
+      col=m>.17?(B.c3&&bi%3===0?B.c3:B.c[1]):B.c[0];   // triângulo ou gomo (a Brasil alterna verde e azul)
+      cost=Math.abs(m-.17)<.007||m<.006;
+    }else if(B.tipo==='gomos'){
+      const n=8,a=(ph/(Math.PI*2))*n,k=Math.floor(a)%B.c.length;col=B.c[k];
+      cost=Math.abs(a-Math.round(a))<.03;if(Math.abs(p.y)>.93)col=B.c[0];    // tampinhas brancas nos polos
+    }else{
+      const y=p.y,band=Math.abs(y)<.16?2:Math.abs(Math.abs(y)-.5)<.1?1:0;col=B.c[band];
+      cost=Math.abs(Math.abs(y)-.16)<.012||Math.abs(Math.abs(Math.abs(y)-.5)-.1)<.012;
+    }
+    if(cost)col=col.map(x=>x*.78); // costuras
     const k=(r*w+c)*4;d[k]=col[0];d[k+1]=col[1];d[k+2]=col[2];d[k+3]=255;
   }
   g.putImageData(img,0,0);
-});
+})}
+const BOLA_TEX={};const bolaTexDe=id=>{if(!BOLA_TEX[id]){const t=bolaTex(BOLAS.find(b=>b.id===id)||BOLAS[0]);t.encoding=THREE.sRGBEncoding;BOLA_TEX[id]=t}return BOLA_TEX[id]};
+let bolaAtual='classica';try{const v=localStorage.getItem('futevolei.bola');if(BOLAS.some(b=>b.id===v))bolaAtual=v}catch(e){}
+const ballT=bolaTexDe(bolaAtual);
 const ballM=new THREE.Mesh(new THREE.SphereGeometry(R,24,16),new THREE.MeshLambertMaterial({map:ballT}));ballM.castShadow=true;scene.add(ballM);
 const blob=new THREE.Mesh(new THREE.CircleGeometry(R*1.1,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28}));blob.rotation.x=-Math.PI/2;blob.visible=false;scene.add(blob); // sombra falsa desligada: a bola já tem a sombra real do sol
-const mark=new THREE.Mesh(new THREE.RingGeometry(.3,.42,32),new THREE.MeshBasicMaterial({color:0xff5a36,transparent:true,opacity:.75}));mark.rotation.x=-Math.PI/2;mark.position.y=.02;scene.add(mark);
+const mark=new THREE.Mesh(new THREE.RingGeometry(.3,.42,32),new THREE.MeshBasicMaterial({color:0xff5a36,transparent:true,opacity:.9,toneMapped:false}));mark.rotation.x=-Math.PI/2;mark.position.y=.02;scene.add(mark); // marca de onde a bola cai: cor pura (sem o filtro de cinema), mais viva na areia
 const ringM=(c,a,b)=>{const m=new THREE.Mesh(new THREE.RingGeometry(a,b,32),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);return m};
 const setMk=ringM(0xffd23f,.2,.34),atkMk=ringM(0xff5a36,.25,.4);
 
@@ -702,7 +734,7 @@ const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 let ac=null;
 // ===== botão de som: começa mudo; M ou o botão liga/desliga tudo (torcida e toques) =====
 let mudo=true;
-function aplicaSom(){$('som').textContent=mudo?'🔇':'🔊';if($('cfgsomi')){$('cfgsomi').textContent=mudo?'OFF':'ON';$('cfgsomt').textContent=(mudo?'Clique para ligar':'Clique para desligar')+' · atalho M'}$('som').title=mudo?'Ligar som (M)':'Desligar som (M)';
+function aplicaSom(){$('som').textContent=mudo?'🔇':'🔊';if($('cfgsomi')){$('cfgsomi').textContent=mudo?'OFF':'ON';$('cfgsomt').textContent=(mudo?'Clique para ligar':'Clique para desligar')+' · atalho '+(()=>{try{return nomeTecla(TEC.som)}catch(e){return'M'}})()}$('som').title=mudo?'Ligar som (M)':'Desligar som (M)';
   if(!ac&&!mudo){try{ac=new (window.AudioContext||window.webkitAudioContext)();torcidaSom()}catch(e){}}
   if(ac){try{mudo?ac.suspend():ac.resume()}catch(e){}}}
 function alternaSom(){mudo=!mudo;aplicaSom()}
@@ -815,7 +847,11 @@ const PINGO=.2; // até 20% da barra (um toquinho) = pingo
 const headMv=pow=>pow<PINGO?'pingo':'fundo';
 function atkTarget(team,mv,pow,a){
   const dir=team==='p'?-1:1;let depth,apex,T=0;
-  if(mv==='shark'){depth=(5.6+a.az*2.2)*F;apex=2.35;T=.62}
+  if(mv==='shark'&&pow!=null){ // shark com força: toquinho = pingo de shark (curto, na rede); segurando = mais fundo e mais rápido; no máximo pode sair
+    if(pow<PINGO){depth=1.5+pow/PINGO*1.1;apex=NET+.45;T=0}
+    else if(pow<=.9){const k=(pow-PINGO)/(.9-PINGO);depth=F*(3.6+k*5.2);apex=2.35;T=.95-.36*k}
+    else{depth=F*(9.2+(pow-.9)*5);apex=2.35;T=.56}}
+  else if(mv==='shark'){depth=(5.6+a.az*2.2)*F;apex=2.35;T=.62}
   else if(mv==='pingo'){depth=pow==null?2.3+a.az*.6:1.6+pow/PINGO*1.2;apex=NET+.5}
   else{depth=F*(pow==null?7.6+a.az*.8:pow<=.9?4.5+(pow-PINGO)/(.9-PINGO)*4.1:9.4+(pow-.9)*4);apex=2.75;T=.9}
   return{tx:clamp(a.ax*3.3*F,-HW+.3,HW-.3),tz:dir*depth,apex,T};
@@ -838,7 +874,8 @@ function hit(pl,mv,pow,good){
   if(first){S.side=team;S.touches=1}else S.touches++;
   S.lastPl=pl;S.hitT=S.clk;pl.cd=.3;
   thump(m.s);
-  if(pl===P)popPart(!good?'Toque ruim':pow>.9?'Forte demais!':m.n);
+  if(pl===P&&mv==='shark'&&P.csh>0&&S.side!==null)pow=P.csh;
+  if(pl===P)popPart(!good?'Toque ruim':pow>.9?'Forte demais!':mv==='shark'&&pow<PINGO?'Pingo de shark':m.n);
   if(S.touches>3){B.vx=B.vz=0;B.vy=2;point(other(team),'4 toques');return}
   let tx,tz,apex,T=0,err=good?0:1.6;
   const a=pl===P?aim():pl.team==='c'?cpuAim():{ax:rnd(-1,1),az:rnd(-1,1)};
@@ -856,6 +893,7 @@ function hit(pl,mv,pow,good){
     apex=Math.max(mv==='peito'?2.8:3.2,B.y+m.up);
     if(pl===P){const pw=P.cset>0?P.cset:.4;apex=Math.max(B.y+.7,2.4+3.4*pw);P.cset=0;P.csetOn=false} // FORÇA NO PASSE: toque rápido = passe baixo e rápido; segurando = passe alto (dá tempo do parceiro chegar)
   }else{
+    if(pl===P&&mv==='shark'){pow=P.csh>0?P.csh:.55;P.csh=0;P.cshOn=false}
     ({tx,tz,apex,T}=atkTarget(team,mv,pl===P?pow:null,a));
     if(first){err+=1.1;apex+=.9;T*=1.5}            // devolveu de primeira: fraco e impreciso
     else if(S.touches===3&&good){apex-=.25;T*=.88}  // 3º toque: mais forte
@@ -887,7 +925,7 @@ function serveSetup(){
   for(const pl of ALL){pl.x=pl.hx;pl.z=sideOf(pl)*6*F;pl.vx=pl.vz=0;pl.swing=null;pl.animHold=false;pl.st=1}P.pend=null;B.hold=false;
   const sv=server();sv.z=sideOf(sv)*(HL+.8);sv.x=sv.hx*.6;
   S.timer=1.4;hud();
-  if(sv===P)banner('Seu saque','K para sacar, ou segure L para escolher a força',2);
+  if(sv===P)banner('Seu saque',nomeTecla(TEC.shark)+' para sacar, ou segure '+nomeTecla(TEC.cab)+' para escolher a força',2);
 }
 function serve(pl,pow){
   S.state='play';S.side=pl.team;S.touches=1;S.lastPl=pl;B.live=true;pl.cd=.3;thump(150);
@@ -1020,7 +1058,7 @@ function treinoProx(){
     zonaMesh.position.x=TR.zona.x;zonaMesh.position.z=TR.zona.z;zonaMesh.scale.set(TR.zona.w,1,TR.zona.d);zonaMesh.visible=true;
     C1.x=rnd(-1.5,1.5)*F;C1.z=-3*F;C2.x=-C1.x*.6;C2.z=-6*F;TR.altura=0;
     S.side='c';S.touches=2;S.lastPl=C2;TR.fase='prepara';TR.t=1;
-    banner('Bola '+TR.tent,'Passe alto na área verde (segure J)',1.2);
+    banner('Bola '+TR.tent,'Passe alto na área verde (segure '+nomeTecla(TEC.set)+')',1.2);
   }else{
     // como num jogo de verdade: cada um cuida da sua metade (esquerda/direita). A área verde é a sua metade; o parceiro fica na dele
     const lado=Math.random()<.5?-1:1;
@@ -1192,6 +1230,25 @@ $('torneio').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(t==='conf'){saiVitrine();return torneioNovo(selCopa)}
   if(t==='menu'){saiVitrine();$('torneio').classList.add('off');noLobby()}
   else if(t==='jogar')torneioJogar();else if(t==='novo')torneioEscolha()});
+// ===== coleção de bolas: escolher troca a textura na hora e fica salva =====
+// miniaturas 3D de verdade: cada bola é renderizada uma vez numa esfera iluminada e vira imagem
+let BOLA_IMG=null;
+function bolaImgs(){if(BOLA_IMG)return BOLA_IMG;BOLA_IMG={};
+  try{const S=192,r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(S,S);r.setClearColor(0,0);
+    r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.9;
+    const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,20);cam.position.set(0,0,4.1);
+    sc.add(new THREE.HemisphereLight(0xffffff,0x40352a,.6));
+    const k=new THREE.DirectionalLight(0xffffff,1.25);k.position.set(-2,3,3);sc.add(k);
+    const rim=new THREE.DirectionalLight(0x9fd0ff,.8);rim.position.set(3,1,-2.5);sc.add(rim);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.MeshStandardMaterial({roughness:.55,metalness:0}));
+    m.rotation.set(.45,-.6,.15);sc.add(m);
+    BOLAS.forEach(B=>{m.material.map=bolaTexDe(B.id);m.material.needsUpdate=true;r.render(sc,cam);BOLA_IMG[B.id]=r.domElement.toDataURL('image/png')});
+    m.geometry.dispose();m.material.dispose();r.dispose();r.forceContextLoss&&r.forceContextLoss();
+  }catch(e){}
+  return BOLA_IMG}
+function desenhaBolas(){$('bolas').innerHTML=BOLAS.map(B=>`<button class="cd bola${B.id===bolaAtual?' sel':''}" data-bola="${B.id}"><img class="bimg" src="${bolaImgs()[B.id]||''}" alt=""><b>${B.nome}</b><small>${B.sub}</small><span class="tag">Usando</span></button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bola]');if(!b)return;bolaAtual=b.dataset.bola;try{localStorage.setItem('futevolei.bola',bolaAtual)}catch(e){}
+  ballM.material.map=bolaTexDe(bolaAtual);ballM.material.needsUpdate=true;desenhaBolas()});
 // ===== LOBBY: abas, perfil, ajustes =====
 // com o lobby aberto, some o placar, a ajuda de teclas e o fôlego (o jogador fica à mostra à esquerda)
 new MutationObserver(()=>wrap.classList.toggle('nolobby',!$('menu').classList.contains('off'))).observe($('menu'),{attributes:true});
@@ -1253,7 +1310,7 @@ function drawEditor(){
 $('editor').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b)return;
   myLook[b.dataset.k]=b.dataset.v;LOOK.Q.camisa=myLook.camisa;LOOK.Q.bermuda=myLook.bermuda;
-  if(b.dataset.k==='pers'){LOOK.Q.pers=myLook.pers==='1'?'0':'1';montaJogador(P,myLook);montaJogador(Q,LOOK.Q);pertoHi()} // o parceiro fica com o outro personagem
+  if(b.dataset.k==='pers'){LOOK.Q.pers=myLook.pers==='0'?'1':'0';montaJogador(P,myLook);montaJogador(Q,LOOK.Q);pertoHi()} // o parceiro fica com o outro personagem
   applyLook(P,myLook);applyLook(Q,LOOK.Q);saveLook();drawEditor();
 });
 $('edit').addEventListener('click',()=>{
@@ -1265,7 +1322,32 @@ $('ok').addEventListener('click',()=>{
 });
 
 // controles
-const map={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+// ===== TECLAS configuráveis (salvas no navegador); as setas sempre movem também, e Esc sempre volta ao lobby =====
+const TEC_KEY='futevolei.teclas.v2',TEC_PAD={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',set:'KeyZ',shark:'KeyX',cab:'KeyC',som:'KeyM'};
+const TEC_NOME={up:'Frente',down:'Trás',left:'Esquerda',right:'Direita',set:'Levantar / passe (segure = mais alto)',shark:'Shark attack (segure = mais forte)',cab:'Cabeçada (toque = pingo, segure = fundo)',som:'Ligar/desligar som'};
+let TEC={...TEC_PAD};try{const v=JSON.parse(localStorage.getItem(TEC_KEY)||'null');if(v)for(const k in TEC_PAD)if(typeof v[k]==='string')TEC[k]=v[k]}catch(e){}
+let map={},ACT={};
+function aplicaTeclas(){
+  map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};for(const d of['up','down','left','right'])map[TEC[d]]=d;
+  ACT={Space:'set'};for(const a of['set','shark','cab'])ACT[TEC[a]]=a;
+  try{localStorage.setItem(TEC_KEY,JSON.stringify(TEC))}catch(e){}
+  desenhaTeclas();if(typeof aplicaSom==='function'&&$('cfgsomt'))aplicaSom();
+}
+function nomeTecla(c){if(!c)return'—';if(c.startsWith('Key'))return c.slice(3);if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Numpad'))return'Num '+c.slice(6);
+  return({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Espaço',ShiftLeft:'Shift',ShiftRight:'Shift dir.',ControlLeft:'Ctrl',ControlRight:'Ctrl dir.',AltLeft:'Alt',AltRight:'Alt Gr',Enter:'Enter',Tab:'Tab',Backspace:'Apagar',Semicolon:'Ç',Comma:',',Period:'.',Slash:';',Quote:'~',BracketLeft:'´',BracketRight:'[',Backslash:']',Minus:'-',Equal:'='})[c]||c}
+let tecEsperando=null;
+function desenhaTeclas(){
+  const ed=$('tecedit');if(ed)ed.innerHTML=Object.keys(TEC_PAD).map(k=>`<button class="tk${tecEsperando===k?' esperando':''}" data-tec="${k}">${tecEsperando===k?'…':nomeTecla(TEC[k])}</button><span>${TEC_NOME[k]}</span>`).join('')+'<kbd class="fixa">ESC</kbd><span>voltar ao lobby (fixa)</span>';
+  const mv=['up','left','down','right'].map(d=>nomeTecla(TEC[d])).join('');
+  $('help').innerHTML='<table>'+[[mv.length<=4?mv:mv.split('').join(' '),'mover'],[nomeTecla(TEC.set),'levantar (peito, cabeça ou chapa)'],[nomeTecla(TEC.shark),'shark attack'],[nomeTecla(TEC.cab),'cabeçada: toque = pingo, segure = fundo']].map(([k,t])=>`<tr><td><kbd>${k}</kbd></td><td>${t}</td></tr>`).join('')+'</table>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tec]');if(b){tecEsperando=b.dataset.tec;$('tecmsg').textContent='Aperte a nova tecla para "'+TEC_NOME[tecEsperando].split(' (')[0]+'" (Esc cancela).';desenhaTeclas()}
+  if(e.target.id==='tecpad'){TEC={...TEC_PAD};tecEsperando=null;$('tecmsg').textContent='Teclas padrão restauradas.';aplicaTeclas()}});
+// captura a nova tecla antes de qualquer outra coisa
+addEventListener('keydown',e=>{if(!tecEsperando)return;e.preventDefault();e.stopImmediatePropagation();
+  if(e.code==='Escape'){tecEsperando=null;$('tecmsg').textContent='Clique numa tecla para trocar.';return desenhaTeclas()}
+  const ant=Object.keys(TEC).find(k=>TEC[k]===e.code&&k!==tecEsperando);if(ant)TEC[ant]=TEC[tecEsperando]; // já usada: troca as duas
+  TEC[tecEsperando]=e.code;$('tecmsg').textContent=ant?`Trocada com "${TEC_NOME[ant].split(' (')[0]}".`:'Tecla salva.';tecEsperando=null;aplicaTeclas()},true);
 // Esc: sai da partida (ou do editor) e volta para o menu
 
 function toMenu(){
@@ -1273,20 +1355,20 @@ function toMenu(){
   if(S.state==='copa'){saiVitrine();$('torneio').classList.add('off');noLobby();return}
   if(TR.on)treinoSai();
   if(S.state==='menu')return;
-  S.state='menu';B.live=false;B.vx=B.vy=B.vz=0;P.pend=null;P.charge=0;P.cset=0;P.csetOn=false;
+  S.state='menu';B.live=false;B.vx=B.vy=B.vz=0;P.pend=null;P.charge=0;P.cset=0;P.csetOn=false;P.csh=0;P.cshOn=false;
   if(TOR_.on){TOR_.on=false;uniformesNormais();for(const k in K)K[k]=false;return torneioChave('Partida abandonada. Você pode jogá-la de novo.')}
   for(const k in K)K[k]=false;
   $('res').className='off';noLobby();
 }
-addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat){alternaSom();return}
+addEventListener('keydown',e=>{if(e.code===TEC.som&&!e.repeat){alternaSom();return}
   if(e.code==='Escape'){e.preventDefault();return toMenu()}
   if(S.state==='edit')return;
   if(map[e.code]){K[map[e.code]]=true;e.preventDefault()}
   if(e.repeat)return;
-  const act={Space:'set',KeyJ:'set',KeyK:'shark',KeyL:'cab'}[e.code];
-  if(act||e.code==='Enter'){e.preventDefault();if(S.state==='menu'||S.state==='over')return start();if(act==='cab')chargeStart();else if(act){press(act);if(act==='set'){P.cset=.001;P.csetOn=true}}}
+  const act=ACT[e.code];
+  if(act||e.code==='Enter'){e.preventDefault();if(S.state==='menu'||S.state==='over')return start();if(act==='cab')chargeStart();else if(act){press(act);if(act==='set'){P.cset=.001;P.csetOn=true}if(act==='shark'&&S.state==='play'){P.csh=.001;P.cshOn=true}}}
 });
-addEventListener('keyup',e=>{if(map[e.code]){K[map[e.code]]=false;delete stale[map[e.code]]}if(e.code==='KeyL')chargeEnd();if(e.code==='KeyJ'||e.code==='Space')P.csetOn=false});
+addEventListener('keyup',e=>{if(map[e.code]){K[map[e.code]]=false;delete stale[map[e.code]]}const ac=ACT[e.code];if(ac==='cab')chargeEnd();if(ac==='set')P.csetOn=false;if(ac==='shark')P.cshOn=false});
 try{if(matchMedia('(pointer:coarse)').matches)wrap.classList.add('tc')}catch(e){}
 wrap.querySelectorAll('#pad button').forEach(b=>{
   const k=b.dataset.k,on=e=>{e.preventDefault();K[k]=true},off=()=>{K[k]=false;delete stale[k]};
@@ -1294,7 +1376,8 @@ wrap.querySelectorAll('#pad button').forEach(b=>{
 });
 wrap.querySelectorAll('#acts button').forEach(b=>{
   const a=b.dataset.a;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();if(a==='cab')chargeStart();else{press(a);if(a==='set'){P.cset=.001;P.csetOn=true}}});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(a==='cab')chargeStart();else{press(a);if(a==='set'){P.cset=.001;P.csetOn=true}if(a==='shark'&&S.state==='play'){P.csh=.001;P.cshOn=true}}});
+  if(a==='shark')for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>P.cshOn=false);
   if(a==='set')for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>P.csetOn=false);
   if(a==='cab')for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,chargeEnd);
 });
@@ -1389,13 +1472,13 @@ const CABELOS3D=[['cabelo1','Social'],['cabelo2','Raspado'],['cabelo3','Degradê
 const ESTILOS=[['careca','Careca']];
 const FICHA_KEY='futevolei.jogador.v1';
 // cada personagem tem duas versões: leve (partida: 20 mil triângulos, textura 2K) e completa (de perto: editor e escolha da seleção)
-const PERS=[{arq:'jogador_lo.json',hi:'jogador.json',parte:'p1',nome:'Rafael'},{arq:'jogador2_lo.json',hi:'jogador2.json',parte:'p2',nome:'Júlia'}],MODELOS=[],MODELOS_HI=[];
+const PERS=[{arq:'jogador_lo.json',hi:'jogador.json',parte:'p1',nome:'Rafael'},{arq:'jogador2_lo.json',hi:'jogador2.json',parte:'p2',nome:'Júlia'},{arq:'jogador3_lo.json',hi:'jogador3.json',parte:'p3',nome:'Thiago'}],MODELOS=[],MODELOS_HI=[];
 let myLook={pers:'0',pele:'#c68a5a',estilo:'careca',corCabelo:'#1a120c',camisa:'#ffd23f',bermuda:'#1b4fd8',olhos:'neutro',nariz:'reto',boca:'neutra',corOlhos:'#5a3a22'};
 try{const v=JSON.parse(localStorage.getItem(FICHA_KEY)||'null');if(v&&typeof v==='object')for(const k of Object.keys(myLook))if(typeof v[k]==='string')myLook[k]=v[k]}catch(e){}
 const LOOK={
   P:myLook,
-  Q:{pers:myLook.pers==='1'?'0':'1',pele:'#e0b088',estilo:'cabelo1',corCabelo:'#d9b45a',camisa:myLook.camisa,bermuda:myLook.bermuda,olhos:'arregalado',nariz:'pequeno',boca:'sorriso',corOlhos:'#3d6fb8'},
-  C1:{pers:'0',pele:'#6b4226',estilo:'cabelo2',corCabelo:'#1a120c',camisa:'#ff5a36',bermuda:'#f4f4f4',olhos:'bravo',nariz:'largo',boca:'brava',corOlhos:'#2b1a10'},
+  Q:{pers:myLook.pers==='0'?'1':'0',pele:'#e0b088',estilo:'cabelo1',corCabelo:'#d9b45a',camisa:myLook.camisa,bermuda:myLook.bermuda,olhos:'arregalado',nariz:'pequeno',boca:'sorriso',corOlhos:'#3d6fb8'},
+  C1:{pers:'2',pele:'#6b4226',estilo:'cabelo2',corCabelo:'#1a120c',camisa:'#ff5a36',bermuda:'#f4f4f4',olhos:'bravo',nariz:'largo',boca:'brava',corOlhos:'#2b1a10'},
   C2:{pers:'1',pele:'#d8a074',estilo:'careca',corCabelo:'#3a2414',camisa:'#ff5a36',bermuda:'#f4f4f4',olhos:'sonolento',nariz:'pontudo',boca:'canto',corOlhos:'#3f8a4a'}
 };
 // centro da cabeça no modelo (metros; +z é a frente) e o tamanho do crânio
@@ -1507,6 +1590,7 @@ const PARTES={};{const L=new THREE.TextureLoader(),reg=f=>{const t=L.load(f);t.f
   // personagem 1 (Tripo): máscara regata/bermuda e brilho de referência (linear) da regata branca e da bermuda cinza
   PARTES.p1={reg:reg('p1_reg.png'),refCam:.80,refBer:.058,esc:[.08,1.41,.05],escS:.095};
   PARTES.p2={reg:reg('p2_reg.png'),refCam:.80,refBer:.078,esc:[.072,1.345,.05],escS:.08};
+  PARTES.p3={reg:reg('p3_reg.png'),refCam:.68,refBer:.61,esc:[.08,1.38,.05],escS:.09};
 }
 function bodyMaterial(bind,map,morph,parte,normalMap){
   const u={uBind:{value:bind},uPele:{value:new THREE.Color()},uCamisa:{value:new THREE.Color()},uBermuda:{value:new THREE.Color()},
@@ -1622,15 +1706,15 @@ try{
   const baixa=(arq,k,mostra=true)=>fetch(arq).then(async r=>{
     const total=+r.headers.get('content-length')||4e6,rd=r.body.getReader(),parts=[];let got=0;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(!mostra)continue;PROG[k]=got/total;
-      $('load').textContent='Carregando jogadores '+Math.min(99,Math.round((PROG[0]+PROG[1])/2*100))+'%'}
+      $('load').textContent='Carregando jogadores '+Math.min(99,Math.round(PROG.reduce((a,b)=>a+b,0)/PROG.length*100))+'%'}
     const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer());
     const bin=atob(JSON.parse(txt).glb),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
     return new Promise((ok,no)=>new THREE.GLTFLoader().parse(buf.buffer,'',ok,no));
   });
-  const PROG=[0,0];
+  const PROG=PERS.map(()=>0);
   Promise.all(PERS.map((pp,k)=>baixa(pp.arq,k).catch(()=>null))).then(gs=>{
     gs.forEach((g,k)=>{if(g){const off={...OFF};measure(g,off);MODELOS[k]={g,off}}});
-    if(!MODELOS[0]&&!MODELOS[1])return fail();
+    if(!MODELOS.some(Boolean))return fail();
     for(const [k,p] of Object.entries({P,Q,C1,C2}))montaJogador(p,LOOK[k]);
     $('load').textContent='';
   });
@@ -1640,7 +1724,7 @@ try{
 
 // monta (ou troca) o boneco de um jogador com o personagem da ficha dele
 function montaJogador(p,look,hi=false){
-  let k=+look.pers||0;if(!MODELOS[k])k=MODELOS[0]?0:1;if(!MODELOS[k])return;
+  let k=+look.pers||0;if(!MODELOS[k])k=MODELOS.findIndex(Boolean);if(k<0||!MODELOS[k])return;
   const M=hi&&MODELOS_HI[k]&&MODELOS_HI[k].g?MODELOS_HI[k]:MODELOS[k];
   makeRig(M.g,p,look,k);p.hi=M!==MODELOS[k];
   if(p===P){P.rig.root.add(you);you.position.y=2.25}
@@ -1732,6 +1816,8 @@ function step(dt){
   if(P.charge>0)P.charge=Math.min(1,P.charge+dt/.5); // barra cheia em meio segundo
   if(P.csetOn&&P.cset>0){P.cset=Math.min(1,P.cset+dt/.7);P.csetT=1.2} // passe: segurar J deixa a bola mais alta (cheio em 0,7 s)
   else if(P.cset>0&&(P.csetT-=dt)<=0)P.cset=0;
+  if(P.cshOn&&P.csh>0){P.csh=Math.min(1,P.csh+dt/.7);P.cshT=1.2} // shark: barra cheia em 0,7 s
+  else if(P.csh>0&&(P.cshT-=dt)<=0)P.csh=0;
   if(caido(P)||(P.swing&&P.swing.v0!=null)){P.vx*=.8;P.vz*=.8} // no instante do contato o corpo para: a bola vem até ele
   else if(locked)moveTo(P,lp.x,lp.z+.15,7,dt);
   else if(S.state==='play'||S.state==='point'||(S.state==='serve'&&server()===P)){
@@ -1820,7 +1906,7 @@ function step(dt){
   ballM.position.set(B.x,B.y,B.z);ballM.rotation.x+=B.vz*dt/R;ballM.rotation.z-=B.vx*dt/R;
   blob.position.set(B.x,.015,B.z);blob.material.opacity=clamp(.35-B.y*.04,.08,.35);
   const pr=B.live?predict(R):null;mark.visible=!!pr;if(pr)mark.position.set(pr.x,.02,pr.z);
-  mark.material.color.setHex(locked?0x2fbf71:0xff5a36);
+  mark.material.color.setHex(locked?0x2fdf6a:0xff4a26).convertSRGBToLinear();
   // marcadores de mira: amarelo = levantada, coral = ataque
   setMk.visible=atkMk.visible=locked;
   if(locked){
@@ -1828,7 +1914,7 @@ function step(dt){
     const at=atkTarget('p',pc!=null?headMv(pc):'shark',pc,a);
     setMk.position.set(st.tx,.03,st.tz);atkMk.position.set(at.tx,.03,at.tz);
   }
-  const cs=P.csetOn&&P.cset>0&&S.state==='play'?P.cset:0,cv=P.charge>0?P.charge:cs; // a barra só aparece enquanto o botão está apertado
+  const cs=P.csetOn&&P.cset>0&&S.state==='play'?P.cset:P.cshOn&&P.csh>0&&S.state==='play'?P.csh:0,cv=P.charge>0?P.charge:cs; // a barra só aparece enquanto o botão está apertado
   $('pow').style.display=cv>0?'block':'none';
   if(cv>0)$('powf').style.width=((1-cv)*100)+'%';
   // câmera atrás do seu campo
@@ -1867,7 +1953,7 @@ function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;step(dt);aplicaPer
 (function linearizaCena(){const vistos=new Set();scene.traverse(o=>{const ms=Array.isArray(o.material)?o.material:[o.material];
   for(const m of ms){if(!m||vistos.has(m)||m.userData.u)continue;vistos.add(m);if(m.color)lin(m.color);if(m.emissive)lin(m.emissive);
     for(const k of['map','emissiveMap'])if(m[k]){m[k].encoding=THREE.sRGBEncoding;m[k].needsUpdate=true}m.needsUpdate=true}})})();
-hud();perfilLobby();P.x=0;P.z=6*F;wrap.classList.add('nolobby');requestAnimationFrame(loop);
+aplicaTeclas();desenhaBolas();hud();perfilLobby();P.x=0;P.z=6*F;wrap.classList.add('nolobby');requestAnimationFrame(loop);
 }
 </script>
 </body>
