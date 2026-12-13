@@ -1,0 +1,1 @@
+{"body": "/home/claude/modelos/p1/base_lo.glb", "tex": 2048, "sh_z": 1.42, "hip_z": 0.86, "knee_z": 0.46, "ank_z": 0.09, "targets": {"Hips": 0.92, "Spine": 0.99, "Spine1": 1.11, "Spine2": 1.25, "Neck": 1.52, "Head": 1.6, "HeadTop_End": 1.85}, "arm": [["Shoulder", 0.05], ["Arm", 0.19], ["ForeArm", 0.445], ["Hand", 0.67]], "arm_ang": 58.5, "leg_x": 0.12, "leg_ang": 5.9}
