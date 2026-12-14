@@ -1,0 +1,15 @@
+# Futevôlei online: o mesmo endereço serve o jogo (pasta ../jogo) e as salas de partida.
+name = "futevolei"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "../jogo"
+
+[[durable_objects.bindings]]
+name = "SALAS"
+class_name = "Sala"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sala"]
