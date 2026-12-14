@@ -42,7 +42,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 </style>
 <div id="hud"><div id="score">
   <div class="you" style="text-align:center"><b id="ps">0</b><div class="n" id="nps">Você</div></div>
-  <div id="mid"><div id="info">Primeiro a 12</div><div id="dots"><i></i><i></i><i></i></div></div>
+  <div id="mid"><div id="info">Primeiro a 5</div><div id="dots"><i></i><i></i><i></i></div></div>
   <div class="cpu" style="text-align:center"><b id="cs">0</b><div class="n" id="ncs">CPU</div></div>
 </div></div>
 <div id="trhud" class="off"><b id="trt">Treino de ataque</b><span id="trs"></span></div>
@@ -184,6 +184,21 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 @media (max-width:700px){#menu{padding:0;align-items:flex-end;background:none}#lobby{max-height:64vh;clip-path:none;border-left:0;border-top:3px solid var(--lime)}.cd{min-height:84px}.cd b{font-size:21px}.cd.big b{font-size:26px}#ltop .logo{display:none}}
 #torneio{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(11,30,50,.75),rgba(11,30,50,.95));padding:16px;z-index:20;overflow:auto}
 #torneio.off{display:none}
+#ladoDlg{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:rgba(5,8,12,.72);font-family:Barlow,sans-serif}
+#ladoDlg.off{display:none}
+#ladoBox{width:min(560px,92%);background:#151c25;border-left:4px solid #c6ff3d;padding:22px 24px 20px;color:#fff;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%)}
+#ladoBox h3{margin:0;font:italic 800 34px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.5px}
+#ladoBox p{margin:6px 0 16px;color:#8a97a8;font-size:14px}
+#ladoOps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lop{border:2px solid transparent;background:#0f151d;color:#fff;padding:14px 12px 12px;cursor:pointer;text-align:center;font:inherit;transition:border-color .15s,background .15s}
+.lop:hover{background:#1b2430}.lop.on{border-color:#c6ff3d;background:rgba(198,255,61,.08)}
+.lop svg{width:100%;height:auto;display:block;margin-bottom:10px}
+.lop b{display:block;font:italic 800 26px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.lop small{color:#8a97a8;font-size:12px}
+#ladoBtns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+#ladoBtns button{border:0;cursor:pointer;font:italic 800 20px 'Barlow Condensed',sans-serif;text-transform:uppercase;padding:10px 22px}
+#ladoOk{background:#c6ff3d;color:#0b0f14}#ladoVolta{background:transparent;color:#8a97a8}
+
 #torneio.lado{inset:auto;right:18px;top:50%;transform:translateY(-50%);width:420px;max-height:92vh;border-radius:18px;background:rgba(11,30,50,.92);box-shadow:0 10px 40px rgba(0,0,0,.35);padding:18px}
 #torneio.lado .tgrid{grid-template-columns:repeat(2,1fr)}
 #torneio.lado .tsel{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px}
@@ -234,7 +249,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
   <section class="tab on" data-tab="jogar">
     <div id="res" class="off"><b id="rest"></b><span id="mtxt"></span></div>
     <div class="cards">
-      <button class="cd go big" id="go"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b>Partida rápida</b><small>Você e seu parceiro contra a CPU · primeiro a 12</small><span class="seta">▸</span></button>
+      <button class="cd go big" id="go"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b>Partida rápida</b><small>Você e seu parceiro contra a CPU · primeiro a 5</small><span class="seta">▸</span></button>
       <button class="cd ouro" id="tor"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg><b>Copa do Mundo</b><small>8 seleções · mata-mata</small></button>
       <div class="cd lock"><span class="tag">Em breve</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2-2h6v17H5a2 2 0 0 0-2 2zM21 5a2 2 0 0 0-2-2h-6v17h6a2 2 0 0 1 2 2z"/></svg><b>Carreira</b><small>Propostas, campeonatos e entrosamento</small></div>
       <button class="cd" id="treino"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><b>Treino</b><small>Exercícios para evoluir os atributos</small></button>
@@ -276,6 +291,15 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 </div></div>
 <div id="nivelup" class="off" role="dialog" aria-label="Subiu de nível"><div class="nvbox">
   <h2 id="nvtit">Nível 2!</h2><p id="nvsub"></p><div id="nvlista"></div><button id="nvdepois">Depois</button></div></div>
+<div id="ladoDlg" class="off" role="dialog" aria-label="Escolha o seu lado"><div id="ladoBox">
+<h3>Seu lado na quadra</h3><p>Você defende e saca sempre desse lado. O parceiro fica com o outro.</p>
+<div id="ladoOps"><button class="lop" data-lado="esq"><svg viewBox="0 0 120 80"><rect x="10" y="6" width="100" height="68" fill="#d9b06c" stroke="#fff" stroke-width="2"/><line x1="10" y1="10" x2="110" y2="10" stroke="#0b0f14" stroke-width="3"/>
+<rect x="10" y="11" width="50" height="62" fill="#c6ff3d" opacity=".35"/><line x1="60" y1="11" x2="60" y2="73" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="35" cy="48" r="6" fill="#c6ff3d" stroke="#0b0f14" stroke-width="2"/><circle cx="85" cy="48" r="5" fill="#8a97a8"/><text x="60" y="5" font-size="0">rede</text></svg><b>Esquerda</b><small>saque e defesa pela esquerda</small></button>
+<button class="lop" data-lado="dir"><svg viewBox="0 0 120 80"><rect x="10" y="6" width="100" height="68" fill="#d9b06c" stroke="#fff" stroke-width="2"/><line x1="10" y1="10" x2="110" y2="10" stroke="#0b0f14" stroke-width="3"/>
+<rect x="60" y="11" width="50" height="62" fill="#c6ff3d" opacity=".35"/><line x1="60" y1="11" x2="60" y2="73" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="85" cy="48" r="6" fill="#c6ff3d" stroke="#0b0f14" stroke-width="2"/><circle cx="35" cy="48" r="5" fill="#8a97a8"/><text x="60" y="5" font-size="0">rede</text></svg><b>Direita</b><small>saque e defesa pela direita</small></button></div>
+<div id="ladoBtns"><button id="ladoVolta">Voltar</button><button id="ladoOk">Jogar ▸</button></div></div></div>
 <div id="torneio" class="off" role="dialog" aria-label="Copa do Mundo"><div id="tcard">
   <h2 id="tt">Copa do Mundo</h2><p id="ts"></p>
   <div id="tcorpo"></div>
@@ -298,7 +322,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 <script>
 {
 const F=1.2, HW=4.5*F, HL=9*F, // quadra 20% maior que a oficial (18x9)
-      NET=2.2, NETB=1.2, R=0.15 /* bola um pouco maior que a real (22 cm) para ficar visível de longe */, G=13.5, WIN=1; // TESTE: partida termina com 1 ponto (voltar para 12)
+      NET=2.2, NETB=1.2, R=0.15 /* bola um pouco maior que a real (22 cm) para ficar visível de longe */, G=13.5, WIN=5; // partida até 5 pontos
 const $=id=>document.getElementById(id);
 const wrap=$('game');
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -313,6 +337,7 @@ const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xd6e9f6,90,260);
 const cam=new THREE.PerspectiveCamera(55,1,0.1,400);
 cam.position.set(0,8.4,HL+9.8);
+const CAM={y:7.4,d:6.4,ly:0,lz:2.4}; // câmera da partida: altura, distância atrás da linha de fundo e ponto para onde olha
 function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w/h<1?78:55;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(wrap);resize();
 
@@ -768,10 +793,61 @@ function palma(){ // uma palma: estalo curto de ruído agudo
   if(p){p.pan.value=Math.random()*2-1;s.connect(hp).connect(g).connect(p).connect(TOR.master)}else s.connect(hp).connect(g).connect(TOR.master);
   s.start(t,Math.random()*3,.1);
 }
+
+// ===== MÚSICA DO LOBBY: bossa praiana gerada na hora (sem arquivo), só fora da partida =====
+// acordes Cmaj7 · Am7 · Dm7 · G7(13), 92 bpm: pad suave, baixo de bossa, violão dedilhado, chocalho e aro
+let MUS=null;
+const MUS_ACORDES=[[48,[60,64,67,71]],[45,[57,60,64,67]],[50,[57,60,62,65]],[43,[59,62,65,64]]];
+const mtof=n=>440*Math.pow(2,(n-69)/12);
+function musicaIni(){
+  if(!ac||MUS)return;
+  try{
+    const out=ac.createGain();out.gain.value=0;out.connect(ac.destination);
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3800;lp.connect(out);
+    const dl=ac.createDelay(1);dl.delayTime.value=60/92*.75;const fb=ac.createGain();fb.gain.value=.28;const wet=ac.createGain();wet.gain.value=.22;
+    dl.connect(fb).connect(dl);dl.connect(wet).connect(lp);
+    const len=ac.sampleRate*.5,nb=ac.createBuffer(1,len,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    MUS={out,bus:lp,dl,nb,next:ac.currentTime+.1,step:0,vol:0};
+  }catch(e){MUS=null}
+}
+function mNota(t,f,dur,vol,tipo,eco){const o=ac.createOscillator(),g=ac.createGain();o.type=tipo;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(g).connect(MUS.bus);if(eco)g.connect(MUS.dl);o.start(t);o.stop(t+dur+.02)}
+function mPad(t,notas,dur){for(const n of notas){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='triangle';o.frequency.value=mtof(n);o.detune.value=(Math.random()-.5)*8;
+  f.type='lowpass';f.frequency.value=1100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+.6);g.gain.setValueAtTime(.022,t+dur-.5);g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(f).connect(g).connect(MUS.bus);o.start(t);o.stop(t+dur+.05)}}
+function mRuido(t,dur,vol,fq,tipo){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=MUS.nb;f.type=tipo;f.frequency.value=fq;f.Q.value=1.2;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f).connect(g).connect(MUS.bus);s.start(t,Math.random()*.3,dur+.02)}
+function mBumbo(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(45,t+.18);
+  g.gain.setValueAtTime(.32,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(MUS.bus);o.start(t);o.stop(t+.27)}
+function musicaTick(){
+  if(!ac||mudo)return;if(!MUS)musicaIni();if(!MUS)return;
+  const jogo=S.state==='play'||S.state==='serve'||S.state==='point'||S.state==='over'||(typeof TR!=='undefined'&&TR.on);
+  const alvo=jogo?0:.55,t=ac.currentTime;
+  if(Math.abs(MUS.vol-alvo)>.01){MUS.vol=alvo;MUS.out.gain.setTargetAtTime(alvo,t,jogo?.35:1.2)}
+  if(jogo&&MUS.out.gain.value<.005){MUS.next=t+.1;return} // em partida: silêncio e nada agendado
+  const s16=60/92/4;
+  while(MUS.next<t+.25){const tt=MUS.next,st=MUS.step,b=Math.floor(st/16)%4,p=st%16,[raiz,ac4]=MUS_ACORDES[b];
+    if(p===0)mPad(tt,ac4,s16*16+.3);
+    if(p===0||p===6||p===8||p===14){const n=(p===6||p===14)?raiz+7:raiz;mNota(tt,mtof(n-12),.42,.2,'sine')}   // baixo: 1, "2e", 3, "4e"
+    if([0,3,6,10,12].includes(p)){const n=ac4[[0,2,1,3,2][[0,3,6,10,12].indexOf(p)]]+12;mNota(tt,mtof(n),.55,.05,'triangle',true)} // violão
+    if(p%2===0||Math.random()<.4)mRuido(tt,.05,p%4===0?.05:.025,7000,'highpass');                    // chocalho
+    if([0,3,6,10,13].includes(p)&&(b%2===0||p<8))mRuido(tt,.03,.06,2400,'bandpass');                   // aro (clave da bossa)
+    if(p===0||p===8)mBumbo(tt);
+    MUS.next+=s16;MUS.step++}
+}
+// som dos botões do lobby: um "tic" curto e macio
+function clique(forte){if(!ac||mudo)return;try{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+  o.frequency.setValueAtTime(forte?740:1100,t);o.frequency.exponentialRampToValueAtTime(forte?1480:1650,t+.05);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(forte?.16:.09,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+(forte?.14:.07));
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.16)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lobby button,#torneio button,#ladoDlg button,#nivelup button,#res button');
+  if(!b)return;clique(b.id==='go'||b.id==='ladoOk'||b.classList.contains('pri')||b.classList.contains('go'))},true);
 function torcidaTick(dt){
   if(!TOR)return;const t=ac.currentTime,jogo=S.state==='play'||S.state==='serve'||S.state==='point'||S.state==='over';
-  const base=jogo?(S.state==='play'?.32:.24):.12;          // bola em jogo: um pouco mais de expectativa
-  TOR.mur.gain.setTargetAtTime(base+(cheer>0?.25:0),t,.4);
+  const lobby=!jogo&&!(typeof TR!=='undefined'&&TR.on);
+  const base=lobby?0:jogo?(S.state==='play'?.32:.24):.12; // no lobby a torcida fica em silêncio (só a música)          // bola em jogo: um pouco mais de expectativa
+  TOR.mur.gain.setTargetAtTime(lobby?0:base+(cheer>0?.25:0),t,lobby?.25:.4);
   TOR.gr.gain.setTargetAtTime(cheer>0?.55*Math.min(1,cheer/1.2):0,t,cheer>0?.12:.6); // o grito sobe rápido e some devagar
   if(t>TOR.next){TOR.next=t+.25+Math.random()*.5;TOR.vz.gain.setTargetAtTime(.75+Math.random()*.5,t,.3);TOR.bp.frequency.setTargetAtTime(520+Math.random()*300,t,.5)}
   if(cheer>.3){TOR.clapT-=dt;while(TOR.clapT<0){TOR.clapT+=.012+Math.random()*.03;palma()}}
@@ -837,11 +913,17 @@ const stale={};
 function aim(){const k=d=>K[d]&&!stale[d]?1:0;return{ax:k('right')-k('left'),az:k('up')-k('down')}}
 // sem mira, a levantada vai no parceiro; com WASD, vai livre para a direção apertada (o parceiro corre atrás)
 // o passe sempre vai para o parceiro; WASD só ajusta em volta dele (W = mais perto da rede, S = mais para trás, A/D = para os lados)
-function setTarget(a){
-  const bx=clamp(Q.x,-HW,HW),bz=clamp(Q.z-.5,1.5,HL);
-  if(!a.ax&&!a.az)return{tx:bx,tz:bz};
-  const l=Math.hypot(a.ax,a.az);
-  return{tx:clamp(bx+a.ax/l*1.8,-HW+.3,HW-.3),tz:clamp(bz-a.az/l*1.8,1.2,HL)};
+// 2º toque (levantada para a 3ª bola): o alvo padrão é perto da rede, na frente do parceiro (é dali que ele ataca).
+// A mira ajusta: W = ainda mais colada na rede, S = passe de segurança mais atrás, A/D = para os lados
+const SET_Z=2.3; // distância da rede (m) do passe "normal"
+function setTarget(a,primeiro){
+  if(primeiro){ // 1º toque (recepção): como antes, na direção do parceiro, mais no meio da quadra
+    const bx=clamp(Q.x,-HW,HW),bz=clamp(Q.z-.5,1.5,HL);
+    if(!a.ax&&!a.az)return{tx:bx,tz:bz};
+    const l=Math.hypot(a.ax,a.az);
+    return{tx:clamp(bx+a.ax/l*1.8,-HW+.3,HW-.3),tz:clamp(bz-a.az/l*1.8,1.2,HL)}}
+  const bx=clamp(Q.x*.5+Q.hx*.5,-HW+.6,HW-.6),bz=SET_Z;
+  return{tx:clamp(bx+a.ax*1.6,-HW+.3,HW-.3),tz:clamp(bz-a.az*(a.az>0?.9:2.2),1.2,HL)};
 }
 const PINGO=.2; // até 20% da barra (um toquinho) = pingo
 const headMv=pow=>pow<PINGO?'pingo':'fundo';
@@ -880,11 +962,16 @@ function hit(pl,mv,pow,good){
   let tx,tz,apex,T=0,err=good?0:1.6;
   const a=pl===P?aim():pl.team==='c'?cpuAim():{ax:rnd(-1,1),az:rnd(-1,1)};
   if(m.k==='set'){
-    if(pl===P)({tx,tz}=setTarget(a));
+    if(pl===P)({tx,tz}=setTarget(a,first));
     else{
       const to=mate(pl); // levanta para o parceiro, um pouco mais perto da rede
-      tx=clamp(to.x*.8+rnd(-.3,.3),-HW+.5,HW-.5);
-      tz=team==='p'?clamp(to.z-1,2.5,7*F):clamp(to.z+1,-7*F,-2.5);
+      if(first){ // 1º toque: como antes, no parceiro, um pouco mais perto da rede
+        tx=clamp(to.x*.8+rnd(-.3,.3),-HW+.5,HW-.5);
+        tz=team==='p'?clamp(to.z-1,2.5,7*F):clamp(to.z+1,-7*F,-2.5);
+      }else{ // 2º toque: perto da rede na faixa do parceiro; de vez em quando um passe de segurança mais atrás
+        tx=clamp((to.x*.5+to.hx*.5)*.9+rnd(-.4,.4),-HW+.5,HW-.5);
+        const fz=Math.random()<.18?rnd(3.4,5):rnd(1.7,3);
+        tz=team==='p'?fz:-fz;}
     }
     // PASSE: quanto melhor, mais perto da rede e mais preciso (o bom levantamento no futevôlei é colado na rede)
     {const ps=a10(pl).pas,sd=sideOf(pl);tz-=sd*(ps-5)*.14;tz=sd>0?Math.max(tz,1.2):Math.min(tz,-1.2);
@@ -925,14 +1012,16 @@ function serveSetup(){
   for(const pl of ALL){pl.x=pl.hx;pl.z=sideOf(pl)*6*F;pl.vx=pl.vz=0;pl.swing=null;pl.animHold=false;pl.st=1}P.pend=null;B.hold=false;
   const sv=server();sv.z=sideOf(sv)*(HL+.8);sv.x=sv.hx*.6;
   S.timer=1.4;hud();
-  if(sv===P)banner('Seu saque',nomeTecla(TEC.shark)+' para sacar, ou segure '+nomeTecla(TEC.cab)+' para escolher a força',2);
+  if(sv===P)banner('Seu saque','Segure '+nomeTecla(TEC.shark)+' (força) e solte para sacar · '+nomeTecla(TEC.left)+'/'+nomeTecla(TEC.right)+' mira',2.4);
 }
+// alvo do seu saque: A/D escolhe o lado (sem tecla = meio); a força escolhe a profundidade (fraco = curto, forte = fundo; cheio demais sai)
+function alvoSaque(pow){const a=aim(),p=pow==null?.55:pow;
+  return{x:a.ax*3*F,z:-F*(p<=.9?3.3+p/.9*4.9:9.6)}}
 function serve(pl,pow){
   S.state='play';S.side=pl.team;S.touches=1;S.lastPl=pl;B.live=true;pl.cd=.3;thump(150);
   let tx,tz;
   if(pl===P){
-    const a=aim();tx=clamp(a.ax*3*F+rnd(-.6,.6),-HW+.5,HW-.5);
-    tz=F*(pow==null?(a.az>0?-8:a.az<0?-3.5:-6)+rnd(-.5,.5):-(pow<=.9?3.5+pow/.9*4.7:9.6));
+    const t=alvoSaque(pow);tx=clamp(t.x+rnd(-.5,.5),-HW+.4,HW-.4);tz=t.z+rnd(-.4,.4);
   }else{tx=rnd(-3.8,3.8)*F;tz=-sideOf(pl)*rnd(3,8.3)*F}
   for(const o of TEAM[other(pl.team)]){o.ex=rnd(-.4,.4);o.ez=rnd(-.4,.4)}
   Object.assign(B,shoot(B.x,B.y,B.z,tx,tz,4.3));
@@ -943,6 +1032,7 @@ function press(a,pow){
   P.pend=a;P.pow=pow;P.pendT=1;
 }
 // cabeçada: segurar carrega a força, soltar executa
+const meuSaque=()=>S.state==='serve'&&server()===P&&!P.swing;
 function chargeStart(){if(S.state==='play'||(S.state==='serve'&&server()===P))P.charge=.001}
 function chargeEnd(){if(P.charge>0){const pw=Math.min(P.charge,1);P.charge=0;press('cab',pw)}}
 // ===== PROGRESSÃO: nível, XP, moedas e atributos (salvos no navegador) =====
@@ -1265,7 +1355,22 @@ document.querySelectorAll('#ltabs button').forEach(b=>b.addEventListener('click'
 $('cfgsom').addEventListener('click',()=>alternaSom());
 $('cfgperf').addEventListener('click',()=>{const e=$('perf');e.style.display=e.style.display==='none'?'':'none';
   $('cfgperft').textContent=e.style.display==='none'?'Painel de fps escondido':'Painel de fps visível'});
-function start(){
+// LADO PREFERIDO: escolhido antes de cada partida (fica salvo); você saca e joga sempre do seu lado
+let LADO='dir';try{LADO=localStorage.getItem('futevolei.lado')==='esq'?'esq':'dir'}catch(e){}
+function aplicaLado(){const d=LADO==='dir'?1:-1;P.hx=d*2.3*F;Q.hx=-d*2.3*F}
+let ladoCb=null,ladoVoltaCb=null;
+function marcaLado(){document.querySelectorAll('.lop').forEach(b=>b.classList.toggle('on',b.dataset.lado===LADO))}
+function escolheLado(cb,volta){ladoCb=cb;ladoVoltaCb=volta||null;marcaLado();$('ladoDlg').classList.remove('off')}
+function ladoFecha(ok){if($('ladoDlg').classList.contains('off'))return;$('ladoDlg').classList.add('off');
+  if(ok){try{localStorage.setItem('futevolei.lado',LADO)}catch(e){}aplicaLado();const f=ladoCb;ladoCb=null;f&&f()}else{const f=ladoVoltaCb;ladoVoltaCb=null;ladoCb=null;f&&f()}}
+document.querySelectorAll('.lop').forEach(b=>{b.addEventListener('click',()=>{LADO=b.dataset.lado;marcaLado()});b.addEventListener('dblclick',()=>{LADO=b.dataset.lado;ladoFecha(true)})});
+$('ladoOk').addEventListener('click',()=>ladoFecha(true));$('ladoVolta').addEventListener('click',()=>ladoFecha(false));
+document.addEventListener('keydown',e=>{if($('ladoDlg').classList.contains('off'))return;e.stopPropagation();e.preventDefault();if(e.repeat)return;
+  const c=e.code;if(c==='ArrowLeft'||c===TEC.left){LADO='esq';marcaLado()}else if(c==='ArrowRight'||c===TEC.right){LADO='dir';marcaLado()}
+  else if(c==='Enter'||c==='Space')ladoFecha(true);else if(c==='Escape')ladoFecha(false)},true);
+aplicaLado();
+function start(){escolheLado(iniciaPartida,()=>{if(TOR_&&TOR_.on){TOR_.on=false;$('torneio').classList.remove('off')}})}
+function iniciaPartida(){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(mudo)ac.suspend();else ac.resume()}catch(e){}
   torcidaSom();
   S.ps=S.cs=0;S.server='p';S.srv={p:0,c:0};$('menu').classList.add('off');serveSetup();
@@ -1366,9 +1471,9 @@ addEventListener('keydown',e=>{if(e.code===TEC.som&&!e.repeat){alternaSom();retu
   if(map[e.code]){K[map[e.code]]=true;e.preventDefault()}
   if(e.repeat)return;
   const act=ACT[e.code];
-  if(act||e.code==='Enter'){e.preventDefault();if(S.state==='menu'||S.state==='over')return start();if(act==='cab')chargeStart();else if(act){press(act);if(act==='set'){P.cset=.001;P.csetOn=true}if(act==='shark'&&S.state==='play'){P.csh=.001;P.cshOn=true}}}
+  if(act||e.code==='Enter'){e.preventDefault();if(S.state==='menu'||S.state==='over')return start();if(meuSaque()&&(act==='shark'||act==='cab'))return chargeStart();if(act==='cab')chargeStart();else if(act){press(act);if(act==='set'){P.cset=.001;P.csetOn=true}if(act==='shark'&&S.state==='play'){P.csh=.001;P.cshOn=true}}}
 });
-addEventListener('keyup',e=>{if(map[e.code]){K[map[e.code]]=false;delete stale[map[e.code]]}const ac=ACT[e.code];if(ac==='cab')chargeEnd();if(ac==='set')P.csetOn=false;if(ac==='shark')P.cshOn=false});
+addEventListener('keyup',e=>{if(map[e.code]){K[map[e.code]]=false;delete stale[map[e.code]]}const ac=ACT[e.code];if(ac==='cab'||(ac==='shark'&&meuSaque()))chargeEnd();if(ac==='set')P.csetOn=false;if(ac==='shark')P.cshOn=false});
 try{if(matchMedia('(pointer:coarse)').matches)wrap.classList.add('tc')}catch(e){}
 wrap.querySelectorAll('#pad button').forEach(b=>{
   const k=b.dataset.k,on=e=>{e.preventDefault();K[k]=true},off=()=>{K[k]=false;delete stale[k]};
@@ -1376,8 +1481,8 @@ wrap.querySelectorAll('#pad button').forEach(b=>{
 });
 wrap.querySelectorAll('#acts button').forEach(b=>{
   const a=b.dataset.a;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();if(a==='cab')chargeStart();else{press(a);if(a==='set'){P.cset=.001;P.csetOn=true}if(a==='shark'&&S.state==='play'){P.csh=.001;P.cshOn=true}}});
-  if(a==='shark')for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>P.cshOn=false);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(meuSaque()&&(a==='shark'||a==='cab'))return chargeStart();if(a==='cab')chargeStart();else{press(a);if(a==='set'){P.cset=.001;P.csetOn=true}if(a==='shark'&&S.state==='play'){P.csh=.001;P.cshOn=true}}});
+  if(a==='shark')for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{P.cshOn=false;if(meuSaque())chargeEnd()});
   if(a==='set')for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>P.csetOn=false);
   if(a==='cab')for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,chargeEnd);
 });
@@ -1775,7 +1880,7 @@ function aiCands(pl){
 }
 function ai(pl,dt){
   const s=sideOf(pl);
-  let tx=pl===Q?(P.x>=0?-2.3*F:2.3*F):pl.hx,tz=s*5.5*F;
+  let tx=pl.hx,tz=s*5.5*F;
   if(S.state==='serve'){tx=pl.x;tz=pl.z;if(server()===pl)tz=s*(HL+.8)}
   else if(S.state==='play'&&B.live&&(B.z*s>0||B.vz*s>0)){
     const pr=predict(1.05);
@@ -1813,20 +1918,20 @@ function step(dt){
   if(locked&&!P.locked)for(const d of['up','down','left','right'])if(K[d])stale[d]=true;
   if(!locked)for(const d in stale)delete stale[d];
   P.locked=locked;
-  if(P.charge>0)P.charge=Math.min(1,P.charge+dt/.5); // barra cheia em meio segundo
+  if(P.charge>0)P.charge=Math.min(1,P.charge+dt/(S.state==='serve'?.9:.5)); // barra cheia em meio segundo
   if(P.csetOn&&P.cset>0){P.cset=Math.min(1,P.cset+dt/.7);P.csetT=1.2} // passe: segurar J deixa a bola mais alta (cheio em 0,7 s)
   else if(P.cset>0&&(P.csetT-=dt)<=0)P.cset=0;
   if(P.cshOn&&P.csh>0){P.csh=Math.min(1,P.csh+dt/.7);P.cshT=1.2} // shark: barra cheia em 0,7 s
   else if(P.csh>0&&(P.cshT-=dt)<=0)P.csh=0;
   if(caido(P)||(P.swing&&P.swing.v0!=null)){P.vx*=.8;P.vz*=.8} // no instante do contato o corpo para: a bola vem até ele
   else if(locked)moveTo(P,lp.x,lp.z+.15,7,dt);
-  else if(S.state==='play'||S.state==='point'||(S.state==='serve'&&server()===P)){
+  else if(S.state==='play'||S.state==='point'){
     let mx=(K.right?1:0)-(K.left?1:0),mz=(K.down?1:0)-(K.up?1:0);const l=Math.hypot(mx,mz)||1;
     const k=Math.min(1,dt*14),vm=6.2*folego(P);P.vx+=(mx/l*vm-P.vx)*k;P.vz+=(mz/l*vm-P.vz)*k;
     P.x+=P.vx*dt;P.z+=P.vz*dt;
   }else{P.vx*=.8;P.vz*=.8}
   P.x=clamp(P.x,-HW-2.5,HW+2.5);P.z=clamp(P.z,.5,HL+3);
-  if(S.state==='serve'&&server()===P){P.z=HL+.8;P.x=clamp(P.x,-HW+.5,HW-.5)}
+  if(S.state==='serve'&&server()===P){P.z=HL+.8;P.x=P.hx*.6;P.vx=P.vz=0} // saque travado no seu lado
   if(vitrine()&&S.state!=='edit'&&S.state!=='copa'){P.x=0;P.z=6*F;P.vx=P.vz=0;if(P.swing)P.swing=null}
   if(P.pend&&!P.swing){
     const pn=S.state==='play'&&B.live&&P.cd<=0&&!blocked(P)?planBox(P,P.pend,P.pow):null;
@@ -1873,7 +1978,7 @@ function step(dt){
     }else serveSetup();
   }
   for(const pl of ALL)animate(pl,dt);
-  crowdTick(dt,performance.now()/1000);torcidaTick(dt);
+  crowdTick(dt,performance.now()/1000);torcidaTick(dt);musicaTick();
   // contato: no quadro certo da animação, a bola sai da parte do corpo (se ela estiver ali)
   B.hold=false; // "sem gravidade" só enquanto alguém está de fato puxando a bola para o corpo (senão ela voava reto para longe)
   for(const pl of ALL){
@@ -1906,6 +2011,7 @@ function step(dt){
   ballM.position.set(B.x,B.y,B.z);ballM.rotation.x+=B.vz*dt/R;ballM.rotation.z-=B.vx*dt/R;
   blob.position.set(B.x,.015,B.z);blob.material.opacity=clamp(.35-B.y*.04,.08,.35);
   const pr=B.live?predict(R):null;mark.visible=!!pr;if(pr)mark.position.set(pr.x,.02,pr.z);
+  if(meuSaque()){const t=alvoSaque(P.charge>0?P.charge:null);mark.visible=true;mark.position.set(clamp(t.x,-HW-1,HW+1),.02,t.z)}
   mark.material.color.setHex(locked?0x2fdf6a:0xff4a26).convertSRGBToLinear();
   // marcadores de mira: amarelo = levantada, coral = ataque
   setMk.visible=atkMk.visible=locked;
@@ -1923,8 +2029,9 @@ function step(dt){
     cam.position.x+=(P.x-cam.position.x)*k;cam.position.y+=(1.45-cam.position.y)*k;cam.position.z+=(P.z+dz-cam.position.z)*k;
     cam.lookAt(P.x+(mob?0:(S.state==='menu'||S.state==='over')?1.25:.85),mob?.7:1.05,P.z); // de frente para a quadra: atrás do jogador aparecem a rede, a arquibancada e o telão
   }else{
-    const cx=P.x*.4,k=Math.min(1,dt*3);cam.position.x+=(cx-cam.position.x)*k;cam.position.y+=(8.4-cam.position.y)*k;cam.position.z+=(HL+9.8-cam.position.z)*k;
-    cam.lookAt(P.x*.22,0.6,-3);
+    // TESTE câmera mais perto (antes: altura 8,4, distância HL+9,8, olhando para (x*.22, .6, -3))
+    const cx=P.x*.45,k=Math.min(1,dt*3);cam.position.x+=(cx-cam.position.x)*k;cam.position.y+=(CAM.y-cam.position.y)*k;cam.position.z+=(HL+CAM.d-cam.position.z)*k;
+    cam.lookAt(P.x*.28,CAM.ly,CAM.lz);
   }
 }
 
