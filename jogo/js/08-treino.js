@@ -13,12 +13,13 @@ const EXS={
 };
 try{for(const k in EXS)TR.dia[k]=localStorage.getItem('futevolei.treino.'+k)||''}catch(e){}
 const ZONAS=[[-1,-1],[1,-1],[0,-.62],[-1,-.3],[1,-.3]]; // (lado, profundidade): fundo esq/dir, meio, frente esq/dir
-const zonaMesh=new THREE.Group();{const g=new THREE.PlaneGeometry(1,1),m=new THREE.MeshBasicMaterial({color:0xc6ff3d,transparent:true,opacity:.16,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); // só o chão fica verde: atrás dos jogadores, da bola e da marca
+const ZONA_OP=.6; // quanto a área verde do treino aparece (mesmo verde da escolha de lado)
+const zonaMesh=new THREE.Group();{const g=new THREE.PlaneGeometry(1,1),m=new THREE.MeshBasicMaterial({color:0x9be61e,transparent:true,opacity:ZONA_OP,toneMapped:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); // só o chão fica verde: atrás dos jogadores, da bola e da marca
   const pl=new THREE.Mesh(g,m);pl.rotation.x=-Math.PI/2;zonaMesh.add(pl);
   const b=new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0xc6ff3d}));b.rotation.x=-Math.PI/2;zonaMesh.add(b);
   zonaMesh.position.y=.025;zonaMesh.renderOrder=-1;zonaMesh.children.forEach(c=>c.renderOrder=-1);zonaMesh.visible=false;scene.add(zonaMesh)}
 // círculo da defesa perfeita (perto do parceiro)
-const zonaCirc=new THREE.Group();{const m=new THREE.MeshBasicMaterial({color:0xc6ff3d,transparent:true,opacity:.35,depthWrite:false,depthTest:false});
+const zonaCirc=new THREE.Group();{const m=new THREE.MeshBasicMaterial({color:0x9be61e,transparent:true,opacity:ZONA_OP,toneMapped:false,depthWrite:false,depthTest:false});
   const d=new THREE.Mesh(new THREE.CircleGeometry(1,40),m);d.rotation.x=-Math.PI/2;zonaCirc.add(d);
   const r=new THREE.Mesh(new THREE.RingGeometry(.94,1,48),new THREE.MeshBasicMaterial({color:0xc6ff3d,depthTest:false}));r.rotation.x=-Math.PI/2;zonaCirc.add(r);
   zonaCirc.position.y=.08;zonaCirc.renderOrder=5;zonaCirc.children.forEach(c=>c.renderOrder=5);zonaCirc.visible=false;scene.add(zonaCirc)}
@@ -36,7 +37,7 @@ function treinoComeca(ex){
   S.ps=S.cs=0;$('trt').textContent='Treino de '+EXS[ex].nome.toLowerCase();
   $('trhud').classList.remove('off');wrap.classList.add('trhud-on');treinoProx();
 }
-function treinoHud(){const e=EXS[TR.ex];$('trs').textContent=`${e.acerto} ${TR.acertos}/${e.meta}  ·  ${e.tent} ${Math.min(TR.tent,e.total)}/${e.total}`}
+function treinoHud(){const e=EXS[TR.ex];$('trs').textContent=`${e.acerto} ${TR.acertos} (meta ${e.meta})  ·  ${e.tent} ${Math.min(TR.tent,e.total)}/${e.total}`}
 function treinoProx(){
   TR.tent++;treinoHud();
   if(TR.ex==='fol'&&TR.tent>1){ // bate e volta: a próxima bola já sai (o fôlego continua de onde parou)
@@ -140,7 +141,7 @@ function treinoTermina(){
     r={venceu:true,xp:40,moedas:20,subiu,itens:[['Treino de '+e.nome.toLowerCase()+' concluído',40,20]].concat(evolui?[[e.nome+' +1',0,0]]:[])}}
   else r={venceu:false,xp:0,moedas:0,subiu:0,itens:[['Precisava de '+e.meta+' '+e.acerto.toLowerCase(),0,0]]};
   const ev=ok&&r.itens.some(i=>/ \+1$/.test(i[0])),novo=PERFIL.atr[ex];
-  const info={prog:{v:TR.acertos,meta:e.meta,total:e.total},stats:[[e.acerto,TR.acertos],['Meta',e.meta],['Aproveitamento',Math.round(TR.acertos/Math.max(1,TR.tent)*100)+'%']],
+  const info={prog:{v:TR.acertos,meta:e.meta,total:e.total},stats:[[e.acerto,TR.acertos],['Meta',e.meta],['% de acerto',Math.round(TR.acertos/e.total*100)+'%']],
     atr:ev?{nome:e.nome,antes:novo-1,depois:novo}:null};
   if(CR.treino)return carreiraTreinoFim(ok,r,`${e.acerto}: ${TR.acertos} de ${TR.tent}`,info);
   telaFim({tipo:'Treino de '+e.nome.toLowerCase(),tit:ok?'Treino concluído!':'Treino não concluído',ok,...info,r,btns:[['Treinar de novo',()=>treinoComeca(ex)],['Continuar',()=>noLobby(),true]]});
@@ -155,9 +156,8 @@ function treinoTick(dt){
   if(TR.ex==='fol'&&TR.fase==='jogo'&&S.lastPl===P&&S.clk-S.hitT>.12){TR.fase='fim';TR.acertos++;TR.t=.9;treinoHud();banner('✓',TR.acertos+'/'+EXS.fol.meta,.5);soltaFantasma()} // tocou: a bola segue caindo (e some) e logo vem a próxima
   if(TR.fase==='ataque'){if((TR.lanca-=dt)<=0){TR.fase='jogo';treinoChute()}}
   if(TR.fase==='jogo'&&S.lastPl===P)TR.altura=Math.max(TR.altura||0,B.y);
-  if(TR.fase==='jogo'&&TR.ex==='atq'&&S.lastPl===P&&B.z<0)zonaMesh.children[0].material.opacity=.16+.1*Math.sin(S.clk*12); // pisca enquanto a bola vai
-  if(TR.fase==='fim'&&(TR.t-=dt)<=0){zonaMesh.children[0].material.opacity=.16;
-    if(TR.acertos>=e.meta||TR.tent>=e.total||TR.acertos+(e.total-TR.tent)<e.meta)treinoTermina();else treinoProx()}
+  if(TR.fase==='fim'&&(TR.t-=dt)<=0){zonaMesh.children[0].material.opacity=ZONA_OP;
+    if(TR.tent>=e.total)treinoTermina();else treinoProx()} // vai até a última bola, para mostrar o resultado completo (ex.: 15/15)
 }
 $('treino').addEventListener('click',treinoMenu);
 $('torneio').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b&&!b.disabled)treinoComeca(b.dataset.ex)});

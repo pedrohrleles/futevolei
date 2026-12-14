@@ -95,6 +95,18 @@ ferramentas/                   scripts do Blender e Python para preparar os pers
 - Escudo ou bandeira novos: salvar em `assets/escudos/` com a sigla (`fla.png`, `bra.png`...). Sem o arquivo, o jogo desenha um escudo genérico.
 - Mude a constante `VERSAO` (em `js/13-online.js`) a cada entrega: no online, os dois jogadores precisam estar na mesma versão.
 
+## Padrão visual (vale para toda tela nova)
+
+- **Modo escuro em tudo**: cards `#0e1319`, blocos internos `#171e26`, texto `#eef3f8`, texto apagado `#8e9bab`, azul de destaque `#2f6fe0` / `#4f86ff`. Só os cards com foto do menu (Carreira, Partida rápida, Treino, Online) mantêm a imagem.
+- **Fontes**: Barlow Condensed em maiúsculas para títulos e abas; Saira nas janelas e na tela de resultado. Nada de fonte esticada demais ou pesada demais nos textos.
+- **Abas**: caixas lado a lado, a ativa em azul, **sem linha colorida por baixo**.
+- **Cards**: cantos pouco arredondados, **sem faixas ou bordas coloridas** (em cima, embaixo ou do lado).
+- **Hover**: um brilho azul escuro em volta do card. Nada de luz branca, borda azul ou aumentar de tamanho (isso fazia os cards pularem e criava barra de rolagem).
+- **Escudos**: sempre a imagem original, sem esticar nem cortar (`object-fit: contain`), com respiro em volta do texto.
+- **Tamanho fixo**: placar, abas e cabeçalhos não podem mudar de tamanho ou de lugar quando o conteúdo muda.
+- **Nada cortado**: se não couber na tela, dividir em abas em vez de espremer.
+- Destaques de área na quadra (treino, escolha de lado): verde forte `#9be61e`.
+
 ## Personagem novo
 
 1. Imagem no ChatGPT: corpo inteiro, pose A (braços ~45° para baixo), camisa e bermuda brancas lisas, descalço, fundo branco.

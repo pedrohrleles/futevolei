@@ -91,3 +91,8 @@
 #trhud{background:rgba(14,19,25,.95)!important;color:#eef3f8!important;border-top-color:#2f6fe0!important}#trhud b{color:#4f86ff!important}
 #ping{background:rgba(14,19,25,.9)!important;color:#c9d3df!important}
 #pad button,#acts button{background:rgba(14,19,25,.8)!important;color:#fff!important}#acts .atk{background:#2f6fe0!important}
+/* brilho de seleção ao passar o mouse: escuro e azulado (sem a luz branca) */
+.tl:hover,.tl:focus-visible,#lobby .cd:hover,.carr:hover,.op:hover,.lop:hover,#nvlista button:hover:not([disabled]),.ex:hover,.jogo:hover,#torneio.car .cexs button:hover{
+  box-shadow:0 0 0 1px rgba(79,134,255,.55),0 0 1.4em .15em rgba(47,111,224,.32),0 .6em 1.6em rgba(0,0,0,.45)!important}
+#lobby .cd.sel{box-shadow:0 0 0 1px rgba(79,134,255,.55),0 0 1em .1em rgba(47,111,224,.25)!important}
+.tl:hover,.tl:focus-visible{filter:brightness(1.06)}

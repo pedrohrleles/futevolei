@@ -91,7 +91,7 @@ function lobbyTiles(){try{
     $('carbody').innerHTML=`<img class="esc" src="${escImgC(ESC_CLUBE(CAR.clube))}" alt=""><div class="cinfo"><b>${c.nome}</b>
       <span>${CAR.fim?'Temporada encerrada · '+CAR.pos+'º lugar':'Rodada '+Math.min(r+(tipo==='jogo'?1:2),RODADAS)+'/'+RODADAS+(jogou?' · '+carPos()+'º lugar':'')}</span>
       ${pa!=null?`<div class="cprox2"><img class="esc p" src="${escImgC(ESC_CLUBE(pa))}" alt="">${tipo==='jogo'?'Hoje':'Próximo'}: x ${CLUBES[pa].sig}</div>`:''}</div>`;
-    $('carrod').textContent=CAR.fim?'Nova temporada disponível':'Energia '+CAR.energia+' · Entrosamento '+CAR.ent;$('carcta').textContent='Continuar ▸'}
+    $('carrod').textContent=CAR.fim?'Janela de transferências aberta'+(CAR.propostas&&CAR.propostas.length?' · '+CAR.propostas.length+(CAR.propostas.length>1?' propostas':' proposta'):''):'Energia '+CAR.energia+' · Entrosamento '+CAR.ent+(CAR.pedido?' · pediu para sair':'');$('carcta').textContent='Continuar ▸'}
   else{$('carsub').textContent='Brasileirão · 12 clubes';
     $('carbody').innerHTML='<div class="escs">'+CLUBES.map((_,k)=>`<img class="esc m" src="${escImgC(ESC_CLUBE(k))}" alt="">`).join('')+'</div>';
     $('carrod').textContent='Escolha o seu clube';$('carcta').textContent='Começar ▸'}

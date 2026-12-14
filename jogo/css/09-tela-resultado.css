@@ -90,3 +90,8 @@
 #onBox .cod{font:700 2.4em/1 Barlow,sans-serif!important;letter-spacing:.04em!important}
 #onBox input{font:600 1.3em Barlow,sans-serif!important;text-transform:uppercase}
 #onBox .qs b{font:600 1.05em Barlow,sans-serif!important;text-transform:none!important}
+/* blocos de números: nunca vazam para fora (rótulo longo, como "Aproveitamento") */
+#fimBox .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+#fimBox .stats div{min-width:0;padding:.55em .6em}
+#fimBox .stats small{font-size:.74em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fimBox .stats b{font-size:1.25em}
