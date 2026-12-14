@@ -393,10 +393,11 @@ function carAbaCarreira(){
     return `<tr${t.agora?' class="agora"':''}><td>T${t.temp}${t.agora?' <small>em andamento</small>':''}</td><td>${esc(t.k)}${CLUBES[t.k].nome}</td>
       ${cel(t.pos?(t.pos===1&&!t.agora?'Campeão':t.pos+'º'):null,'liga',LIGAS[lg].curto)}${copa}${cel(t.est&&t.estN?t.est:null,'est')}${sel}<td>${t.v} · ${t.d}</td><td>${t.st?t.st.pts:'—'}${(t.prem||[]).includes('bola')?' '+TROFEU('#4f86ff'):''}</td></tr>`}).join('');
   const falta=CAR.temp>1&&CAR.hist.length<CAR.temp-1?`<p class="cst">As temporadas jogadas antes desta atualização não têm o histórico detalhado.</p>`:'';
-  return `${chips}${nums}<div class="cgrid c2 ccarr"><div class="ccol"><div class="ccond"><h5>Títulos</h5><div class="tcards">${cards}</div></div><div class="ccond"><h5>Prêmios individuais</h5><div class="tcards">${cardsInd}</div></div></div>
-    <div class="ccol"><div class="ccond"><h5>Temporadas</h5><div class="tw"><table class="ctab chtab"><thead><tr><th>Temp.</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Estadual</th><th>Seleção</th><th>V · D</th><th>Pts</th></tr></thead><tbody>${linhas}</tbody></table></div>${falta}</div>
-    <div class="ccond creset">${carZerar?`<p>Apagar a carreira inteira (clubes, títulos, temporadas)? Seu nível, atributos e moedas continuam.</p><div class="cacoes"><button class="perigo" data-car="zerar2">Sim, apagar e recomeçar</button><button class="sec" data-car="zerar0">Cancelar</button></div>`
-      :`<button class="lk vermelho" data-car="zerar1">Recomeçar carreira do zero</button>`}</div></div></div>`}
+  return `${chips}${nums}<div class="cgrid c2 ccarr"><div class="ccol"><div class="ccond"><h5>Títulos</h5><div class="tcards">${cards}</div></div>
+<div class="ccond creset">${carZerar?`<p>Apagar a carreira inteira (clubes, títulos, temporadas)? Seu nível, atributos e moedas continuam.</p><div class="cacoes"><button class="perigo" data-car="zerar2">Sim, apagar e recomeçar</button><button class="sec" data-car="zerar0">Cancelar</button></div>`
+      :`<button class="lk vermelho" data-car="zerar1">Recomeçar carreira do zero</button>`}</div></div>
+    <div class="ccol"><div class="ccond"><h5>Prêmios individuais</h5><div class="tcards">${cardsInd}</div></div><div class="ccond"><h5>Temporadas</h5><div class="tw"><table class="ctab chtab"><thead><tr><th>Temp.</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Estadual</th><th>Seleção</th><th>V · D</th><th>Pts</th></tr></thead><tbody>${linhas}</tbody></table></div>${falta}</div>
+</div></div>`}
 // chaveamento de uma copa, fase por fase
 function carChave(c){const C=CAR.comp[c];if(!C)return '';const esc=tImg;
   const fases=C.nomesF.map((nf,k)=>{const js=C.fases[k];

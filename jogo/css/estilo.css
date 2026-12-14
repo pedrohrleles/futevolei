@@ -965,3 +965,11 @@ button:focus-visible{outline:3px solid var(--casa2);outline-offset:2px}
 #torneio.car .negops button:hover{background:#4a84f0}#torneio.car .negops button.x{background:transparent;color:#8e9bab}
 #torneio.car .jmulta{margin:-.3em 0 .8em;padding:.55em .75em;border-radius:.3em;background:rgba(255,201,74,.08);color:#e9d9a8;font:500 .88em Saira,Barlow,sans-serif}
 #torneio.car .jmulta b{color:#ffc94a}
+/* aba Carreira compacta: títulos e prêmios em cards menores, 2 por linha, tudo sem rolar */
+#torneio.car .ccarr .tcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em}
+#torneio.car .ccarr .tcard{grid-template-columns:2.4em 1fr;gap:.65em;padding:.5em .7em}
+#torneio.car .ccarr .trof,#torneio.car .ccarr .trof.med{width:2.4em;height:2.4em}
+#torneio.car .ccarr .tcard b{font-size:.95em}
+#torneio.car .ccarr .tcard>div>span{font-size:.8em}
+#torneio.car .ccarr .tlist{margin-top:.25em}
+#torneio.car .ccarr .ccond>.cst{grid-column:1/-1;margin:0}

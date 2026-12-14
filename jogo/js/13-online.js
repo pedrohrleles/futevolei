@@ -7,7 +7,7 @@
 // Cada boneco tem um "dono": o seu é seu; a CPU parceira de alguém é desse alguém; CPU sem humano no time é do dono da sala.
 // O dono de cada boneco o controla e manda a posição (20x/s, suavizada na outra tela) e cada toque na bola (a trajetória
 // é calculada igual nos dois). O ponto é decidido por quem cuida daquela metade da quadra.
-const VERSAO='2026-12-15y'; // muda a cada envio: as duas telas precisam estar iguais
+const VERSAO='2026-12-15z'; // muda a cada envio: as duas telas precisam estar iguais
 const SLOTS=['A-esq','A-dir','B-esq','B-dir'],ATRASO_VIS=110; // no máximo, ms que o boneco do amigo fica "no passado" para andar liso (rede boa: ~40 ms)
 const ONL={on:false,ws:null,papel:null,cod:'',par:false,aplicando:false,rtt:80,alvo:{},envT:0,pingT:0,remoto:null,
   slots:{host:null,guest:null},obj:{},dono:{},hx0:null,off:null,pc:null,dc:{},candPend:[],boff:{x:0,y:0,z:0},colo:'',
