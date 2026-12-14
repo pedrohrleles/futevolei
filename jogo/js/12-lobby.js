@@ -85,15 +85,14 @@ let fotoPend=false;
 function lobbyTiles(){try{
   if((!FOTOS.quadra||fotoChave!==JSON.stringify(myLook)+(CAR?CAR.clube:''))&&!fotoPend&&ALL.every(p=>p.rig)){fotoPend=true;setTimeout(()=>{fotoPend=false;if(tirarFotos())lobbyTiles()},700)}
   // Carreira
-  if(CAR){const c=CLUBES[CAR.clube],r=carRod(),jogou=CAR.tab[CAR.clube].j>0,tipo=carTipo();
-    const pj=!CAR.fim&&carMeuJogo(tipo==='jogo'?r:r+1),pa=pj?carAdv(pj):null;
-    $('carsub').textContent='Brasileirão · Temporada '+CAR.temp;
-    $('carbody').innerHTML=`<img class="esc" src="${escImgC(ESC_CLUBE(CAR.clube))}" alt=""><div class="cinfo"><b>${c.nome}</b>
-      <span>${CAR.fim?'Temporada encerrada · '+CAR.pos+'º lugar':'Rodada '+Math.min(r+(tipo==='jogo'?1:2),RODADAS)+'/'+RODADAS+(jogou?' · '+carPos()+'º lugar':'')}</span>
-      ${pa!=null?`<div class="cprox2"><img class="esc p" src="${escImgC(ESC_CLUBE(pa))}" alt="">${tipo==='jogo'?'Hoje':'Próximo'}: x ${CLUBES[pa].sig}</div>`:''}</div>`;
-    $('carrod').textContent=CAR.fim?'Janela de transferências aberta'+(CAR.propostas&&CAR.propostas.length?' · '+CAR.propostas.length+(CAR.propostas.length>1?' propostas':' proposta'):''):'Energia '+CAR.energia+' · Entrosamento '+CAR.ent+(CAR.pedido?' · pediu para sair':'');$('carcta').textContent='Continuar ▸'}
-  else{$('carsub').textContent='Brasileirão · 12 clubes';
-    $('carbody').innerHTML='<div class="escs">'+CLUBES.map((_,k)=>`<img class="esc m" src="${escImgC(ESC_CLUBE(k))}" alt="">`).join('')+'</div>';
+  if(CAR){carGarante();const c=CLUBES[CAR.clube],jogou=carEuTab().j>0,pg=!CAR.fim&&carProxJogo(true),pa=pg&&pg.j?carAdv(pg.j,pg.c):null;
+    $('carsub').textContent=carBlocoNome()+' · Temporada '+CAR.temp;
+    $('carbody').innerHTML=`<img class="esc" src="${tUrl(CAR.clube)}" alt=""><div class="cinfo"><b>${c.nome}</b>
+      <span>${CAR.fim?'Temporada encerrada · '+CAR.pos+'º '+compNo('liga'):jogou?carPos()+'º '+compNo('liga'):'Dia '+CAR.dia+' de '+CAR.cal.length}</span>
+      ${pg?`<div class="cprox2">${pa!=null?`<img class="esc p" src="${tUrl(pa)}" alt="">`:''}${pg.d===CAR.dia?'Hoje':'Próximo'}: ${pa!=null?'x '+T(pa).sig:'a definir'} · ${compCurto(pg.c)}</div>`:''}</div>`;
+    $('carrod').textContent=CAR.fim?'Janela de transferências aberta'+(CAR.propostas&&CAR.propostas.length?' · '+CAR.propostas.length+(CAR.propostas.length>1?' propostas':' proposta'):''):(CAR.lesao?'Lesionado · volta em '+CAR.lesao.dias+(CAR.lesao.dias>1?' dias':' dia'):'Energia '+CAR.energia+' · Entrosamento '+CAR.ent)+(CAR.pedido?' · pediu para sair':'');$('carcta').textContent='Continuar ▸'}
+  else{$('carsub').textContent='Brasil e as 5 ligas da Europa';
+    $('carbody').innerHTML='<div class="escs">'+clubesDa('bra').map(k=>`<img class="esc m" src="${escImgC(ESC_CLUBE(k))}" alt="">`).join('')+'</div>';
     $('carrod').textContent='Escolha o seu clube';$('carcta').textContent='Começar ▸'}
   // Copa do Mundo
   const emCopa=TOR_.jogos&&!(TOR_.fase===2&&TOR_.jogos[2][0].pa!=null)&&!(meuJogo().pa!=null);

@@ -10,12 +10,12 @@ function server(){
   return TEAM[S.server][S.srv[S.server]]}
 // placar: a cor da camisa de cada dupla e, na Copa e na Carreira, o escudo
 // imagem do escudo para as telas: o arquivo original (qualidade total) quando existe; senão, o desenho em alta resolução
-const ESC_IMG={};const escImgC=i=>(typeof ESC_ARQ!=='undefined'&&ESC_ARQ[i])?ESC_ARQ[i].src:ESC_IMG[i]||(ESC_IMG[i]=escudoImg(i,192));
+const ESC_IMG={};const escImgC=i=>i>=20&&typeof SLOT_K!=='undefined'&&SLOT_K[i]!=null?escUrlK(SLOT_K[i]):(typeof ESC_ARQ!=='undefined'&&ESC_ARQ[i])?ESC_ARQ[i].src:ESC_IMG[i]||(ESC_IMG[i]=escudoImg(i,192));
 function placarTimes(){for(const [pl,c,im] of [[P,'hcp','hep'],[C1,'hcc','hec']]){const L=pl.lookAtual||{};$(c).style.background=L.camisa||'#888';
   const e=$(im);if(L.esc!=null){const src=escImgC(L.esc);if(e.getAttribute('src')!==src)e.src=src;e.classList.add('on')}else e.classList.remove('on')}}
-const advN=()=>ONL.on&&!ONL.coop?'Adversário':CR.jogo?CLUBES[CR.adv].nome:'CPU';
+const advN=()=>ONL.on&&!ONL.coop?'Adversário':CR.jogo?T(CR.adv).nome:'CPU';
 // nomes no telão: seleções (Copa), clubes (Carreira) ou você x CPU
-function nomesPlacar(){if(TOR_.on)return[SELECOES[TOR_.meu].nome,SELECOES[TOR_.adv].nome];if(CR.jogo)return[CLUBES[CAR.clube].nome,CLUBES[CR.adv].nome];return['Você',ONL.on&&!ONL.coop?'Amigo':'CPU']}
+function nomesPlacar(){if(TOR_.on)return[SELECOES[TOR_.meu].nome,SELECOES[TOR_.adv].nome];if(CR.jogo)return[T(CR.eu??CAR.clube).nome,T(CR.adv).nome];return['Você',ONL.on&&!ONL.coop?'Amigo':'CPU']}
 function hud(){
   placarTimes();
   $('ps').textContent=S.ps;$('cs').textContent=S.cs;

@@ -1,17 +1,7 @@
 // Seleções, clubes e escudos (desenhados e por arquivo)
 // (parte 19 de 22 do jogo; os arquivos de js/ são carregados em ordem pelo index.html)
 
-// ===== seleções do torneio: cores do uniforme (principal e reserva) e a bandeira, desenhada aqui (escudos oficiais são marcas registradas) =====
-const SELECOES=[
-  {id:'bra',nome:'Brasil',cam:'#ffd200',ber:'#1b4fd8',alt:['#1b4fd8','#f4f4f4']},
-  {id:'ale',nome:'Alemanha',cam:'#f4f4f4',ber:'#111111',alt:['#111111','#111111']},
-  {id:'fra',nome:'França',cam:'#1d3a8a',ber:'#f4f4f4',alt:['#f4f4f4','#1d3a8a']},
-  {id:'esp',nome:'Espanha',cam:'#c8102e',ber:'#0b1f4d',alt:['#f2e3b3','#0b1f4d']},
-  {id:'ing',nome:'Inglaterra',cam:'#f4f4f4',ber:'#0b1f4d',alt:['#c8102e','#c8102e']},
-  {id:'arg',nome:'Argentina',cam:'#75aadb',ber:'#111111',alt:['#1b2a5a','#1b2a5a']},
-  {id:'por',nome:'Portugal',cam:'#a50021',ber:'#006a44',alt:['#f4f4f4','#f4f4f4']},
-  {id:'ita',nome:'Itália',cam:'#1f5fbf',ber:'#f4f4f4',alt:['#f4f4f4','#1f5fbf']},
-];
+// as seleções (SELECOES) ficam em dados/01-selecoes.js; aqui só a bandeira, desenhada (escudos oficiais são marcas registradas)
 function bandeira(g,id,x,y,w,h){
   const V=(cs)=>cs.forEach((c,i)=>{g.fillStyle=c;g.fillRect(x+w*i/cs.length,y,w/cs.length+1,h)});
   const Hz=(cs,ws)=>{let yy=y;const t=ws?ws.reduce((a,b)=>a+b):cs.length;cs.forEach((c,i)=>{const hh=h*(ws?ws[i]:1)/t;g.fillStyle=c;g.fillRect(x,yy,w,hh+1);yy+=hh})};
@@ -30,23 +20,7 @@ function bandeira(g,id,x,y,w,h){
 }
 // escudo: bandeira dentro de um brasão com borda dourada (atlas 4x2, 256 px cada)
 function escudoPath(g,x,y,w,h){g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.lineTo(x+w,y+h*.55);g.quadraticCurveTo(x+w,y+h*.85,x+w/2,y+h);g.quadraticCurveTo(x,y+h*.85,x,y+h*.55);g.closePath()}
-// ===== CLUBES da Carreira (G12): só nome, cores e sigla. Escudo GENÉRICO desenhado aqui (os escudos oficiais são marcas registradas) =====
-// pad: desenho do escudo (h = listras deitadas, v = listras em pé, faixa = faixa diagonal, liso = cor com uma faixa), cores do desenho,
-// cam/ber: uniforme principal, alt: reserva [camisa, bermuda], f: força (68 a 84, usada na simulação), par: nome do parceiro de dupla no clube
-const CLUBES=[
-  {id:'fla',sig:'FLA',nome:'Flamengo',pad:'h',cores:['#c8102e','#111111'],n:6,cam:'#c8102e',ber:'#111111',alt:['#f4f4f4','#f4f4f4'],f:84,par:'Bruno Mattos'},
-  {id:'flu',sig:'FLU',nome:'Fluminense',pad:'v',cores:['#7a1c2e','#ffffff','#0f7a3a'],n:5,cam:'#7a1c2e',ber:'#f4f4f4',alt:['#f4f4f4','#f4f4f4'],f:75,par:'Caio Lemos'},
-  {id:'vas',sig:'VAS',nome:'Vasco',pad:'faixa',cores:['#111111','#ffffff'],cam:'#111111',ber:'#111111',alt:['#f4f4f4','#f4f4f4'],f:70,par:'Diego Paiva'},
-  {id:'bot',sig:'BOT',nome:'Botafogo',pad:'h',cores:['#111111','#ffffff'],n:6,cam:'#1e1e1e',ber:'#111111',alt:['#f4f4f4','#f4f4f4'],f:79,par:'Rodrigo Sá'},
-  {id:'cor',sig:'COR',nome:'Corinthians',pad:'liso',cores:['#ffffff','#111111'],cam:'#f4f4f4',ber:'#111111',alt:['#111111','#111111'],f:74,par:'Igor Nunes'},
-  {id:'pal',sig:'PAL',nome:'Palmeiras',pad:'liso',cores:['#006437','#ffffff'],cam:'#006437',ber:'#f4f4f4',alt:['#f4f4f4','#006437'],f:83,par:'Gabriel Rocha'},
-  {id:'sao',sig:'SAO',nome:'São Paulo',pad:'h',cores:['#ffffff','#c8102e','#111111','#ffffff'],n:4,cam:'#f4f4f4',ber:'#f4f4f4',alt:['#c8102e','#111111'],f:76,par:'Lucas Prado'},
-  {id:'san',sig:'SAN',nome:'Santos',pad:'v',cores:['#ffffff','#111111'],n:2,cam:'#f4f4f4',ber:'#f4f4f4',alt:['#111111','#111111'],f:68,par:'Marcos Vidal'},
-  {id:'gre',sig:'GRE',nome:'Grêmio',pad:'v',cores:['#0d80bf','#111111','#ffffff'],n:5,cam:'#0d80bf',ber:'#111111',alt:['#f4f4f4','#f4f4f4'],f:75,par:'Otávio Kern'},
-  {id:'int',sig:'INT',nome:'Internacional',pad:'liso',cores:['#d0021b','#ffffff'],cam:'#d0021b',ber:'#f4f4f4',alt:['#f4f4f4','#f4f4f4'],f:77,par:'Nando Borges'},
-  {id:'cam',sig:'CAM',nome:'Atlético-MG',pad:'v',cores:['#111111','#ffffff'],n:8,cam:'#111111',ber:'#f4f4f4',alt:['#f4f4f4','#111111'],f:80,par:'Pedrinho Alves'},
-  {id:'cru',sig:'CRU',nome:'Cruzeiro',pad:'liso',cores:['#1d3ec2','#ffffff'],cam:'#1d3ec2',ber:'#f4f4f4',alt:['#f4f4f4','#1d3ec2'],f:73,par:'Leo Antunes'},
-];
+// os clubes (CLUBES) ficam em dados/: um arquivo por liga. Escudo GENÉRICO desenhado aqui quando não há o arquivo do escudo.
 // escudo genérico do clube: brasão com borda clara, o desenho nas cores do clube e a sigla grande por cima
 function escudoClube(g,c,x,y,w,h){
   g.save();escudoPath(g,x,y,w,h);g.fillStyle='#e9edf2';g.fill();
@@ -62,11 +36,32 @@ function escudoClube(g,c,x,y,w,h){
   g.lineJoin='round';g.lineWidth=12;g.strokeStyle='rgba(8,10,14,.9)';g.strokeText(c.sig,x+w/2,y+h*.56,w-36);g.fillStyle='#fff';g.fillText(c.sig,x+w/2,y+h*.56,w-36);g.restore();
 }
 const ESC_ARQ={}; // escudos que vieram de arquivo (pasta escudos/): esses não são redesenhados
-function desenhaClubes(){const g=ESC_C.getContext('2d');CLUBES.forEach((c,k)=>{const i=8+k,ox=(i%8)*256,oy=(i>>3)*256;if(ESC_ARQ[i])return;g.clearRect(ox,oy,256,256);escudoClube(g,c,ox+34,oy+14,188,228)})}
-const ESC_CLUBE=k=>8+k; // índice do clube no atlas de escudos
+// atlas 8x4 (256 px cada): 0-7 seleções, 8-19 os 12 clubes do Brasil (fixos), 20-31 lugares que os outros clubes
+// usam quando aparecem numa partida (o que ficou mais tempo sem uso dá a vez)
+const ESC_FIXOS=12,ESC_DIN=[20,21,22,23,24,25,26,27,28,29,30,31],SLOT_K={},K_SLOT={},SLOT_USO={};let escUso=0;
+function desenhaClubes(){const g=ESC_C.getContext('2d');CLUBES.slice(0,ESC_FIXOS).forEach((c,k)=>{const i=8+k,ox=(i%8)*256,oy=(i>>3)*256;if(ESC_ARQ[i])return;g.clearRect(ox,oy,256,256);escudoClube(g,c,ox+34,oy+14,188,228)});
+  for(const i in SLOT_K)desenhaSlot(+i)}
+function desenhaSlot(i){const k=SLOT_K[i],g=ESC_C.getContext('2d'),ox=(i%8)*256,oy=(i>>3)*256,f=ESC_FILE[k];
+  if(f&&f.ok)desenhaArq(i,f.im);else{g.clearRect(ox,oy,256,256);escudoClube(g,CLUBES[k],ox+34,oy+14,188,228)}}
+const ESC_CLUBE=k=>{if(k<ESC_FIXOS)return 8+k; // índice do clube no atlas de escudos
+  let i=K_SLOT[k];
+  if(i==null){const emUso=new Set((typeof ALL!=='undefined'?ALL:[]).map(p=>p.lookAtual&&p.lookAtual.esc));
+    i=ESC_DIN.filter(x=>!emUso.has(x)).sort((a,b)=>(SLOT_USO[a]||0)-(SLOT_USO[b]||0))[0]??ESC_DIN[0];
+    if(SLOT_K[i]!=null)delete K_SLOT[SLOT_K[i]];SLOT_K[i]=k;K_SLOT[k]=i;escArquivo(k);desenhaSlot(i);if(typeof ESC_T!=='undefined')ESC_T.needsUpdate=true}
+  SLOT_USO[i]=++escUso;return i};
+// escudo por arquivo dos clubes de fora do Brasil: só é procurado quando o clube aparece (na tela ou numa partida)
+const ESC_FILE={},ESC_GEN={};let escAtualiza=null;
+function escArquivo(k){if(k<ESC_FIXOS||ESC_FILE[k])return;const im=new Image(),f=ESC_FILE[k]={im,ok:false};
+  im.onload=()=>{f.ok=true;const i=K_SLOT[k];if(i!=null){desenhaSlot(i);ESC_T.needsUpdate=true}
+    clearTimeout(escAtualiza);escAtualiza=setTimeout(()=>{if(typeof lobbyTiles==='function')lobbyTiles();if(typeof carRedesenha==='function')carRedesenha()},300)};
+  im.src='assets/escudos/'+CLUBES[k].id+'.png'}
+// imagem do escudo de qualquer clube, para as telas: o arquivo, se existir; senão, o genérico desenhado
+function escUrlK(k){if(k<ESC_FIXOS)return escImgC(8+k);escArquivo(k);const f=ESC_FILE[k];if(f&&f.ok)return f.im.src;
+  if(!ESC_GEN[k]){const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d');g.scale(.75,.75);escudoClube(g,CLUBES[k],34,14,188,228);ESC_GEN[k]=c.toDataURL()}
+  return ESC_GEN[k]}
 const corClube=k=>{const c=CLUBES[k],claro=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))>200};
   return !claro(c.cam)?c.cam:(c.cores.find(x=>!claro(x))||'#13306b')};
-const ESC_C=document.createElement('canvas');ESC_C.width=2048;ESC_C.height=1024; // atlas 8x4: seleções 0-7, clubes 8-19
+const ESC_C=document.createElement('canvas');ESC_C.width=2048;ESC_C.height=1024; // atlas 8x4: seleções 0-7, Brasil 8-19, outros 20-31
 {const g=ESC_C.getContext('2d');SELECOES.forEach((t,i)=>{const ox=(i%8)*256,oy=(i>>3)*256,x=ox+34,y=oy+14,w=188,h=228;
   g.save();escudoPath(g,x,y,w,h);g.fillStyle='#d4af37';g.fill();escudoPath(g,x+10,y+10,w-20,h-22);g.clip();bandeira(g,t.id,x+10,y+10,w-20,h-22);g.restore();
   g.save();escudoPath(g,x+10,y+10,w-20,h-22);g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.35)';g.stroke();g.restore()})}
@@ -79,7 +74,7 @@ function desenhaArq(i,im){const g=ESC_C.getContext('2d'),ox=(i%8)*256,oy=(i>>3)*
   let src=im,sw=im.width,sh=im.height;
   while(sw>w*2){const c=document.createElement('canvas');c.width=Math.max(w,Math.round(sw/2));c.height=Math.max(h,Math.round(sh/2));const cg=c.getContext('2d');cg.imageSmoothingQuality='high';cg.drawImage(src,0,0,c.width,c.height);src=c;sw=c.width;sh=c.height}
   g.clearRect(ox,oy,256,256);g.imageSmoothingQuality='high';g.drawImage(src,ox+(256-w)/2,oy+(256-h)/2,w,h)}
-for(const [id,i] of [...SELECOES.map((t,k)=>[t.id,k]),...CLUBES.map((c,k)=>[c.id,8+k])]){const im=new Image();
+for(const [id,i] of [...SELECOES.map((t,k)=>[t.id,k]),...CLUBES.slice(0,ESC_FIXOS).map((c,k)=>[c.id,8+k])]){const im=new Image();
   im.onload=()=>{ESC_ARQ[i]=im;desenhaArq(i,im);ESC_T.needsUpdate=true;for(const k in ESC_IMG)delete ESC_IMG[k];
     clearTimeout(window.__escT);window.__escT=setTimeout(()=>{if(typeof lobbyTiles==='function')lobbyTiles()},250)};im.src='assets/escudos/'+id+'.png'}
 function escudoImg(i,px=56){const c=document.createElement('canvas');c.width=px;c.height=px;const cg=c.getContext('2d');cg.imageSmoothingQuality='high';cg.drawImage(ESC_C,(i%8)*256,(i>>3)*256,256,256,0,0,px,px);return c.toDataURL()}

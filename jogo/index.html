@@ -7,18 +7,7 @@
 <meta name="claude:search" content="Protótipo de jogo 3D de futevôlei que roda no navegador. O jogador controla um atleta na areia, com a câmera atrás do próprio campo olhando para a rede, e joga em dupla com um parceiro controlado pelo computador contra outra dupla: domina e levanta com pé, peito ou cabeça e ataca com shark attack, pingo ou ataque de fundo, mirando com o teclado. Visual de estádio de areia com arquibancada cheia, placas de patrocinadores, telão e jogadores 3D animados. Tem editor de jogador com tom de pele, penteados e cores do uniforme.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/01-base.css">
-<link rel="stylesheet" href="css/02-placar.css">
-<link rel="stylesheet" href="css/03-hud-partida.css">
-<link rel="stylesheet" href="css/04-controles-toque.css">
-<link rel="stylesheet" href="css/05-lobby-e-telas.css">
-<link rel="stylesheet" href="css/06-padrao-da-casa.css">
-<link rel="stylesheet" href="css/07-janelas.css">
-<link rel="stylesheet" href="css/08-escolha-de-lado.css">
-<link rel="stylesheet" href="css/09-tela-resultado.css">
-<link rel="stylesheet" href="css/10-colecao.css">
-<link rel="stylesheet" href="css/11-tema-escuro.css">
-<link rel="stylesheet" href="css/12-carreira-condicao.css">
+<link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
 <div id="game">
@@ -122,6 +111,17 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <!-- o jogo, em partes (a ordem importa) -->
+<!-- dados: ligas, clubes e seleções (só listas) -->
+<script src="dados/00-ligas.js"></script>
+<script src="dados/01-selecoes.js"></script>
+<script src="dados/clubes-brasil.js"></script>
+<script src="dados/clubes-alemanha.js"></script>
+<script src="dados/clubes-espanha.js"></script>
+<script src="dados/clubes-inglaterra.js"></script>
+<script src="dados/clubes-italia.js"></script>
+<script src="dados/clubes-franca.js"></script>
+<script src="dados/clubes-libertadores.js"></script>
+<!-- o jogo -->
 <script src="js/01-config-e-cena.js"></script>
 <script src="js/02-estadio.js"></script>
 <script src="js/03-bolas.js"></script>

@@ -26,19 +26,17 @@ O mesmo endereço serve o jogo (a pasta `jogo/`) e as salas do modo online.
 ```
 jogo/                          tudo o que o navegador baixa
   index.html                   só a estrutura das telas (HTML) e a lista de arquivos a carregar
-  css/                         o visual, em camadas (os de número maior ajustam os de antes)
-    01-base.css                cores básicas e o corpo da página
-    02-placar.css              placar estilo Brasileirão e avisos na tela
-    03-hud-partida.css         ajuda de teclas, fôlego, força, som e painel de fps
-    04-controles-toque.css     botões de toque no celular
-    05-lobby-e-telas.css       lobby, mosaico, Copa, treino, Carreira e editor (estilos de base)
-    06-padrao-da-casa.css      padrão visual aplicado a todas as telas
-    07-janelas.css             janelas rápidas (lado, Meu craque, nível, online)
-    08-escolha-de-lado.css     fotos da escolha de lado
-    09-tela-resultado.css      tela de resultado e fonte das janelas
-    10-colecao.css             carrosséis da Coleção
-    11-tema-escuro.css         modo escuro (o padrão atual do jogo)
-    12-carreira-condicao.css   card "Condição" e linha do tempo da Carreira
+  dados/                       listas do jogo (sem lógica): um arquivo por liga; para mexer num clube, edite aqui
+    00-ligas.js                as ligas (Brasileirão, Bundesliga, La Liga, Premier League, Serie A, Ligue 1),
+                               as copas (Libertadores, Champions League) e os nomes dos estaduais
+    01-selecoes.js             as 8 seleções da Copa do Mundo (cores e força)
+    clubes-brasil.js           os 12 do Brasileirão (com o estado, para o Estadual)
+    clubes-alemanha.js ...     12 clubes por liga europeia (alemanha, espanha, inglaterra, italia, franca)
+    clubes-libertadores.js     clubes de outros países da América do Sul: só disputam a Libertadores
+  css/
+    estilo.css                 o visual do jogo inteiro (modo escuro), num arquivo só, dividido em seções:
+                               base, placar, hud da partida, controles de toque, lobby e telas, padrão da casa,
+                               janelas, escolha de lado, tela de resultado, coleção, tema escuro e carreira
   js/                          o jogo, em partes; o index.html carrega na ordem dos números
     01-config-e-cena.js        medidas da quadra e da bola, renderizador, cena e câmera
     02-estadio.js              areia, quadra, rede, placas, arquibancada, torcida e cobertura
@@ -92,7 +90,9 @@ ferramentas/                   scripts do Blender e Python para preparar os pers
 - Os arquivos de `js/` dividem o mesmo espaço de nomes: uma função criada num arquivo pode ser usada em qualquer outro.
 - **A ordem importa na hora de carregar**: um arquivo só pode *usar na carga* algo de um arquivo de número menor. Dentro de funções (botões, partidas, telas), pode usar qualquer coisa.
 - Arquivo novo de js: criar em `js/` e adicionar a linha `<script src="js/...">` no `index.html`, na posição certa.
-- Escudo ou bandeira novos: salvar em `assets/escudos/` com a sigla (`fla.png`, `bra.png`...). Sem o arquivo, o jogo desenha um escudo genérico.
+- Clube novo: uma linha no arquivo da liga, em `dados/` (o `00-ligas.js` explica cada campo).
+- Escudo ou bandeira novos: salvar em `assets/escudos/` com o `id` do clube (`fla.png`, `bayern.png`, `boca.png`, `bra.png`...). Sem o arquivo, o jogo desenha um escudo genérico com a sigla.
+- CSS: tudo fica em `css/estilo.css`. Quando duas regras iguais brigam, vale a que vem **depois**; ajuste novo vai no fim da seção certa.
 - Mude a constante `VERSAO` (em `js/13-online.js`) a cada entrega: no online, os dois jogadores precisam estar na mesma versão.
 
 ## Padrão visual (vale para toda tela nova)
