@@ -1,10 +1,10 @@
 # Futevôlei 3D
 
-Jogo de futevôlei 2x2 em 3D que roda no navegador (Three.js r128), com lobby, Copa do Mundo, treinos, progressão (XP, nível, moedas e atributos) e personagens gerados no Tripo AI.
+Jogo de futevôlei 2x2 em 3D que roda no navegador (JavaScript + Three.js r128). Tem lobby, Partida rápida, Carreira (Brasileirão), Copa do Mundo, treinos, progressão (XP, nível, moedas e atributos), coleção de bolas e arenas e um modo online por código de sala.
 
-## Como rodar
+## Como rodar no computador
 
-O jogo é uma página só. Os modelos são carregados por `fetch`, então ele precisa de um servidor local (abrir o arquivo direto no navegador não funciona):
+Os modelos são carregados por `fetch`, então o jogo precisa de um servidor local (abrir o arquivo direto no navegador não funciona):
 
 ```bash
 cd jogo
@@ -12,52 +12,103 @@ python3 -m http.server 8000
 # abra http://localhost:8000
 ```
 
+## Como publicar (site online)
+
+```bash
+cd online
+npx wrangler deploy
+```
+
+O mesmo endereço serve o jogo (a pasta `jogo/`) e as salas do modo online.
+
 ## Estrutura
 
 ```
-jogo/
-  index.html          o jogo inteiro: estádio, torcida, regras, IA, animações, lobby, Copa, treinos e progressão
-  jogador_lo.json     personagem 1 (Rafael), versão leve usada na partida (20 mil triângulos, textura 2K)
-  jogador.json        personagem 1, versão completa (45 mil triângulos, textura 4K) para o editor e as telas de perto
-  jogador2_lo.json    personagem 2 (Júlia), versão leve
-  jogador2.json       personagem 2, versão completa
-  torcida.json        torcedor (220 triângulos) com as poses sentado, em pé e agachado
-  p1_reg.png          máscara de roupa do personagem 1 (vermelho = regata, verde = bermuda)
-  p2_reg.png          máscara de roupa do personagem 2
-  placa_*.png         placas de publicidade (VERSE, IP Control, Polaris RH)
+jogo/                          tudo o que o navegador baixa
+  index.html                   só a estrutura das telas (HTML) e a lista de arquivos a carregar
+  css/                         o visual, em camadas (os de número maior ajustam os de antes)
+    01-base.css                cores básicas e o corpo da página
+    02-placar.css              placar estilo Brasileirão e avisos na tela
+    03-hud-partida.css         ajuda de teclas, fôlego, força, som e painel de fps
+    04-controles-toque.css     botões de toque no celular
+    05-lobby-e-telas.css       lobby, mosaico, Copa, treino, Carreira e editor (estilos de base)
+    06-padrao-da-casa.css      padrão visual aplicado a todas as telas
+    07-janelas.css             janelas rápidas (lado, Meu craque, nível, online)
+    08-escolha-de-lado.css     fotos da escolha de lado
+    09-tela-resultado.css      tela de resultado e fonte das janelas
+    10-colecao.css             carrosséis da Coleção
+    11-tema-escuro.css         modo escuro (o padrão atual do jogo)
+    12-carreira-condicao.css   card "Condição" e linha do tempo da Carreira
+  js/                          o jogo, em partes; o index.html carrega na ordem dos números
+    01-config-e-cena.js        medidas da quadra e da bola, renderizador, cena e câmera
+    02-estadio.js              areia, quadra, rede, placas, arquibancada, torcida e cobertura
+    03-bolas.js                estilos de bola
+    04-som-e-musica.js         som da torcida, toques e música do lobby
+    05-partida.js              placar, trajetória da bola, pontos, saque e toques
+    06-progressao.js           nível, XP, moedas, atributos e recompensas
+    07-tela-resultado.js       tela de resultado (fim de partida ou de treino)
+    08-treino.js               treinos de ataque, defesa, passe e fôlego
+    09-copa.js                 Copa do Mundo
+    10-carreira.js             Carreira: Brasileirão, calendário, tabela, energia e entrosamento
+    11-colecao.js              Coleção (arenas e bolas)
+    12-lobby.js                lobby: abas, perfil, fotos da arena e mosaico
+    13-online.js               modo online (salas e ligação direta entre os navegadores)
+    14-lado-e-arenas.js        escolha do lado, início da partida e arenas dia/noite
+    15-meu-craque.js           editor do jogador e uniforme (clube ou personalizável)
+    16-teclas-e-controles.js   teclas configuráveis e controles de toque
+    17-jogadores.js            jogadores, posições, fôlego e movimentos
+    18-ficha-e-visual.js       ficha de cada jogador e aplicação de cores e uniformes
+    19-escudos.js              seleções, clubes e escudos
+    20-modelos-3d.js           material do corpo, esqueleto, animações e carregamento dos modelos
+    21-cpu-e-fisica.js         animação, movimento, inteligência da CPU e física (step)
+    22-loop.js                 laço principal (desenha cada quadro) e início do jogo
+  assets/
+    modelos/                   personagens e torcedor (.json = .glb em base64)
+      jogador_lo.json          Rafael, versão leve (partida: 20 mil triângulos, textura 2K)
+      jogador.json             Rafael, versão completa (editor e telas de perto)
+      jogador2_lo.json / jogador2.json   Júlia
+      jogador3_lo.json / jogador3.json   Thiago
+      torcida.json             torcedor (220 triângulos)
+    texturas/
+      p1_reg.png, p2_reg.png, p3_reg.png   máscaras de roupa (vermelho = camisa, verde = bermuda)
+      placa_*.png              placas de publicidade (VERSE, IP Control, Polaris RH)
+    escudos/                   escudos dos clubes (fla.png, pal.png...) e bandeiras (bra.png, arg.png...)
 
-ferramentas/          scripts do Blender (rodam sem interface: blender -b -P script.py)
-  medir_base.py       normaliza o modelo do Tripo (1,85 m, pés no chão) e mede o corpo
-  personagens/pX/limpar.py   solda vértices, tira "espinhos" e normais com ruído (e alisa os olhos da Júlia)
-  reduzir.py          reduz os triângulos mantendo UV e textura
-  montar.py           monta o esqueleto, liga a malha e junta as animações
-  jogadas.py          animações próprias feitas pose a pose (shark, pingo, levantada de cabeça, atenção...)
-  personagens/pX/padding.py  limpa costuras e sujeiras da textura e embute no .glb
-  personagens/pX/cfg*.json   medidas do corpo de cada personagem (ombro, quadril, joelho, braços...)
-  torcida.py          gera o torcedor simplificado
-  placas.py           gera as imagens das placas
+online/                        servidor do modo online (Cloudflare Worker + Durable Object "Sala")
+  src/index.js                 salas /sala/FUT-XXXX; o resto do endereço serve a pasta jogo/
+  wrangler.toml                configuração da Cloudflare
+
+ferramentas/                   scripts do Blender e Python para preparar os personagens
+  medir_base.py                normaliza o modelo do Tripo (1,85 m, pés no chão) e mede o corpo
+  reduzir.py                   reduz os triângulos (une as costuras antes, para não abrir frestas)
+  montar.py                    esqueleto, pesos e animações
+  jogadas.py                   animações próprias (shark, pingo, levantada...)
+  torcida.py / placas.py       torcedor e imagens das placas
+  personagens/p1, p2, p3/      por personagem: limpar.py, padding.py e as medidas (cfg*.json)
 ```
 
-Os arquivos `.json` dos personagens são o `.glb` em base64 (o jogo converte de volta ao carregar).
+### Regras para mexer no código
 
-## Pipeline de um personagem novo
+- Os arquivos de `js/` dividem o mesmo espaço de nomes: uma função criada num arquivo pode ser usada em qualquer outro.
+- **A ordem importa na hora de carregar**: um arquivo só pode *usar na carga* algo de um arquivo de número menor. Dentro de funções (botões, partidas, telas), pode usar qualquer coisa.
+- Arquivo novo de js: criar em `js/` e adicionar a linha `<script src="js/...">` no `index.html`, na posição certa.
+- Escudo ou bandeira novos: salvar em `assets/escudos/` com a sigla (`fla.png`, `bra.png`...). Sem o arquivo, o jogo desenha um escudo genérico.
+- Mude a constante `VERSAO` (em `js/13-online.js`) a cada entrega: no online, os dois jogadores precisam estar na mesma versão.
 
-1. Imagem no ChatGPT: corpo inteiro, pose A, de frente, regata branca e bermuda cinza lisas.
-2. Tripo AI, modelo H2.5, com a textura refeita em 4K e "Remove Lighting"; exportar GLB.
-3. `medir_base.py` → `limpar.py` → `reduzir.py` (45 mil e 20 mil triângulos) → `montar.py` (com o `cfg.json` do personagem) → `padding.py`.
-4. Converter o `.glb` para `.json` (base64) e adicionar em `PERS` no `index.html`.
+## Personagem novo
 
-## Comandos
+1. Imagem no ChatGPT: corpo inteiro, pose A (braços ~45° para baixo), camisa e bermuda brancas lisas, descalço, fundo branco.
+2. Tripo AI, Image to 3D: textura 4K, "Remove Lighting" ligado, PBR desligado, ~300 mil polígonos; exportar GLB.
+3. `medir_base.py` → `personagens/pX/limpar.py` → `reduzir.py` (45 mil e 20 mil triângulos) → `montar.py` → `personagens/pX/padding.py`.
+4. Converter o `.glb` para `.json` (base64), salvar em `jogo/assets/modelos/` e adicionar em `PERS` (`js/18-ficha-e-visual.js`).
+
+## Comandos (padrão; dá para trocar em Ajustes)
 
 | Tecla | Ação |
 |---|---|
-| WASD | mover (perto da bola, vira mira) |
-| J | levantar/passe; segurar = passe mais alto |
-| K | shark attack |
-| L | cabeçada; toque = pingo, segurar = fundo |
-| Esc | voltar ao lobby |
+| WASD / setas | mover |
+| Z | levantada / passe (segurar = mais alto) |
+| X | shark attack (segurar = mais forte; toque curto = pingo) |
+| C | cabeçada (toque = pingo, segurar = fundo) |
 | M | ligar/desligar som |
-
-## Observação de teste
-
-`WIN=1` no `index.html` (partida termina no 1º ponto) está ligado só para testes. Para o jogo normal, volte para `WIN=12`.
+| Esc | voltar ao lobby |

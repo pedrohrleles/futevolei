@@ -1,0 +1,75 @@
+/* ===================== PADRÃO DA CASA (aplicado por último em todo o jogo) =====================
+   azul escuro #13306b · texto #0d3442 · cinza #5f7480 · areia clara #fffaf2 / #f3ece0
+   títulos: Barlow Condensed 700 em caixa alta · textos: Barlow 600 · cantos pouco arredondados */
+:root{--casa:#13306b;--casa2:#1d4b9a;--tx:#0d3442;--cz:#5f7480;--ar:#fffaf2;--ar2:#f3ece0}
+html,body{font-family:Barlow,system-ui,sans-serif}
+button:focus-visible{outline:3px solid var(--casa2);outline-offset:2px}
+/* fundo das janelas: a arena desfocada, como no lobby */
+#ladoDlg,#onDlg,#nivelup{background:rgba(13,52,66,.42);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+#ladoBox,#onBox,.nvbox{background:var(--ar);color:var(--tx);clip-path:none;border:0;border-top:.3em solid var(--casa);border-radius:.4em;box-shadow:0 1.2em 3em rgba(13,52,66,.35);font-family:Barlow,sans-serif}
+#ladoBox h3,#onBox h3,.nvbox h2{font:700 2.2em/1 'Barlow Condensed',sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.02em;color:var(--tx)}
+#ladoBox p,#onBox p,.nvbox p{color:var(--cz);font:600 1em/1.4 Barlow,sans-serif}
+/* escolha de lado */
+.lop{background:#fff;color:var(--tx);border:2px solid rgba(13,52,66,.12);border-radius:.35em}
+.lop:hover{background:#fff;border-color:rgba(19,48,107,.45)}.lop.on{background:rgba(19,48,107,.07);border-color:var(--casa)}
+.lop b{font:700 1.7em/1 'Barlow Condensed',sans-serif;font-style:normal;color:var(--tx)}.lop small{color:var(--cz);font-weight:600}
+.lop svg [fill="#c6ff3d"]{fill:var(--casa)}.lop svg [stroke="#0b0f14"]{stroke:#fff}
+#ladoBtns button,#onBox button,#nvdepois{border-radius:.25em;font:700 1.25em/1 'Barlow Condensed',sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.05em;padding:.65em 1.4em;box-shadow:none}
+#ladoOk,#onBox button.pri{background:var(--casa);color:#fff}#ladoOk:hover,#onBox button.pri:hover{background:var(--casa2)}
+#ladoVolta,#onBox button.sec,#nvdepois{background:var(--ar2);color:var(--tx);border:0}
+#onBox button{background:var(--ar2);color:var(--tx)}
+/* online */
+#onBox .cod{color:var(--casa);font:700 3em/1 'Barlow Condensed',sans-serif;font-style:normal;letter-spacing:.06em}
+#onBox input{background:#fff;border:2px solid rgba(13,52,66,.18);border-radius:.25em;color:var(--tx);font:700 1.6em 'Barlow Condensed',sans-serif;font-style:normal}
+#onBox input:focus{border-color:var(--casa)}
+#onBox .st{color:var(--tx)}#onBox .err{color:#c0392b}
+#onBox .quad{border-radius:.3em}#onBox .qs{border-radius:.25em}
+#onBox .qs b{font-style:normal}#onBox .qs.eu{background:var(--casa);border-color:var(--casa);color:#fff}#onBox .qs.ele{background:#ff9a5a;border-color:#c86a2a;color:#2a1608}
+/* subiu de nível */
+#nvlista button{background:#fff;color:var(--tx);border:2px solid rgba(13,52,66,.1);border-left:2px solid rgba(13,52,66,.1);border-radius:.35em}
+#nvlista button:hover:not([disabled]){border-color:var(--casa);background:#fff}
+#nvlista b{font:700 1.4em/1 'Barlow Condensed',sans-serif;font-style:normal;color:var(--tx)}#nvlista small{color:var(--cz)}
+#nvlista .bar{background:rgba(13,52,66,.1)}#nvlista em{font:700 1.4em 'Barlow Condensed',sans-serif;font-style:normal;color:var(--casa)}
+/* editor do jogador */
+#editor{background:var(--ar);color:var(--tx);border-radius:.4em;border-top:.3em solid var(--casa);box-shadow:0 1em 3em rgba(13,52,66,.3);font-family:Barlow,sans-serif}
+#editor h2{font:700 2.2em/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--tx)}
+#editor h3{font:700 1.15em 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--cz)}
+#editor .sw{border:3px solid rgba(13,52,66,.15)}#editor .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--casa)}
+#editor .st{background:var(--ar2);color:var(--tx);border-radius:.25em;font:700 1em Barlow,sans-serif}#editor .st.on{background:var(--casa);color:#fff}
+#ok{background:var(--casa);color:#fff;border-radius:.25em;box-shadow:none;font:700 1.5em/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.05em}
+#editor small{color:var(--cz)}
+/* menu de treino e chave da Copa: mesmo fundo e cartões da casa */
+#torneio:not(.car):not(.lado){background:linear-gradient(180deg,rgba(255,226,190,.62) 0%,rgba(255,206,160,.5) 45%,rgba(18,96,120,.6) 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#torneio:not(.car):not(.lado) #tcard{color:var(--tx)}
+#torneio:not(.car) #tcard h2{font:700 clamp(2.4em,5vw,3.4em)/1 'Barlow Condensed',sans-serif;color:var(--tx);text-shadow:none;text-transform:uppercase;letter-spacing:.02em}
+#torneio:not(.car):not(.lado) #tcard p{color:#163848;font:700 1.1em Barlow,sans-serif}
+.ex{background:var(--ar);color:var(--tx);border:2px solid transparent;border-radius:.35em;box-shadow:0 .3em 1.2em rgba(13,52,66,.12);font:600 1em Barlow,sans-serif}
+.ex:hover{border-color:var(--casa)}.ex b{font:700 1.8em 'Barlow Condensed',sans-serif;font-style:normal;color:var(--tx)}.ex small{color:var(--casa)}
+.ex[disabled]{opacity:.5}
+.col h4{font:700 1.3em 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--tx);letter-spacing:.02em}
+.jogo{background:var(--ar);border:2px solid transparent;border-radius:.35em;box-shadow:0 .2em .8em rgba(13,52,66,.12)}
+.jogo.meu{border-color:var(--casa)}
+.tm{font:700 1em Barlow,sans-serif;color:var(--tx)}.tm img{object-fit:contain}.tm.voce{color:var(--casa)}
+.camp div{font:700 1.8em 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--tx)}.camp img{object-fit:contain}
+#torneio:not(.car):not(.lado) #tbtns button{border-radius:.25em;box-shadow:none;font:700 1.3em/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:.7em 1.5em}
+#torneio:not(.car):not(.lado) #tbtns .pri{background:var(--casa);color:#fff}
+#torneio:not(.car):not(.lado) #tbtns .sec{background:var(--ar);color:var(--tx);border:0;box-shadow:0 .2em .8em rgba(13,52,66,.12)}
+/* durante a partida: avisos, ajuda, fôlego, força, som, desempenho, treino */
+#banner h2{font:700 clamp(2.6em,6vw,4.2em)/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em;color:#fff;text-shadow:0 .1em .5em rgba(6,18,38,.55)}
+#banner p{font:700 1.1em Barlow,sans-serif;text-shadow:0 1px 8px rgba(6,18,38,.6)}
+#part{font:700 2em/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#fff;text-shadow:0 .1em .5em rgba(6,18,38,.6)}
+#help{background:rgba(255,250,242,.92);color:var(--tx);border-radius:.35em;box-shadow:0 .3em 1.2em rgba(13,52,66,.2);font:600 .85em Barlow,sans-serif}
+#help kbd{background:var(--casa);color:#fff;border-radius:.2em;font:700 .95em 'Barlow Condensed',sans-serif;padding:.05em .4em}
+#stam{font:700 .8em 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+#stam .bar{border-radius:.25em;border:2px solid rgba(255,255,255,.75)}#stam .fill{border-radius:.15em}
+#pow .bar{border-radius:.25em}
+#som{border-radius:.35em;background:rgba(255,250,242,.92);color:var(--tx);box-shadow:0 .3em 1em rgba(13,52,66,.25)}#som:hover{background:#fff}
+#perf{background:rgba(255,250,242,.95);color:var(--tx);border-radius:.35em;font:600 .85em Barlow,sans-serif}#perf b{color:var(--casa)}
+#trhud{background:rgba(255,250,242,.95);color:var(--tx);border-left:0;border-top:.25em solid var(--casa);border-radius:.35em;box-shadow:0 .3em 1em rgba(13,52,66,.25);font:600 .95em Barlow,sans-serif}
+#trhud b{font:700 1.5em/1.1 'Barlow Condensed',sans-serif;font-style:normal;text-transform:uppercase;color:var(--casa)}
+#ping{background:rgba(255,250,242,.9);color:var(--tx);border-radius:.3em;font:600 .8em Barlow,sans-serif}
+#pad button,#acts button{border-radius:.35em;background:rgba(255,250,242,.85);color:var(--tx);font-family:'Barlow Condensed',sans-serif;font-weight:700}
+#acts .atk{background:var(--casa);color:#fff}
+/* resultado no lobby */
+#res .ganhos b{font:700 1.05em 'Barlow Condensed',sans-serif;font-style:normal}#res .ganhos .tot{border-top-color:rgba(13,52,66,.2)}
+#res b{font-style:normal}

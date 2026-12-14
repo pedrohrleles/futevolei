@@ -1,0 +1,20 @@
+/* Carreira: card "Condição" e linha do tempo dos próximos dias */
+#torneio.car .ccond,#torneio.car .ctl{background:#0e1319;border-radius:.35em;box-shadow:0 .4em 1.4em rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06);padding:1em 1.2em}
+#torneio.car h5{margin:0 0 .7em;font:600 .95em Saira,Barlow,sans-serif;color:#8e9bab}
+#torneio.car .cl{display:grid;grid-template-columns:7.5em 1fr 2.4em;align-items:center;gap:.8em;padding:.35em 0;cursor:default}
+#torneio.car .cl span{font:600 1em Saira,Barlow,sans-serif;color:#eef3f8}
+#torneio.car .cl i{height:.42em;border-radius:.3em;background:rgba(255,255,255,.1);overflow:hidden}#torneio.car .cl u{display:block;height:100%;border-radius:.3em}
+#torneio.car .cl b{font:700 1.25em Saira,Barlow,sans-serif;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+#torneio.car .ctl{margin-top:1em;padding-bottom:1.2em}#torneio.car .ctl h5{margin-bottom:1.3em}
+#torneio.car .linha{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#torneio.car .linha::before{content:'';position:absolute;left:calc(100%/14);right:calc(100%/14);top:calc(4.5em - 1px);height:2px;background:rgba(255,255,255,.12)}
+#torneio.car .tp{display:flex;flex-direction:column;align-items:center;gap:.3em;text-align:center}
+#torneio.car .tc{height:3.6em;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.25em;padding-bottom:.15em;box-sizing:border-box}
+#torneio.car .tc img{width:2.2em;height:2.2em;object-fit:contain}
+#torneio.car .tc em{font:700 .8em Saira,Barlow,sans-serif;font-style:normal!important;color:#eef3f8}
+#torneio.car .pt{position:relative;z-index:1;width:.7em;height:.7em;border-radius:50%;background:#3a4654;margin:.25em 0;box-shadow:0 0 0 .25em #0e1319}
+#torneio.car .t-jogo .pt{width:.95em;height:.95em;margin:.125em 0;border:2px solid rgba(255,255,255,.75);box-sizing:border-box}
+#torneio.car .tp.hoje .pt{box-shadow:0 0 0 .25em #0e1319,0 0 0 .42em #4f86ff}
+#torneio.car .tp small{font:500 .85em Saira,Barlow,sans-serif;color:#8e9bab}#torneio.car .tp.hoje small{color:#4f86ff;font-weight:700}
+#torneio.car .tp span{font:500 .8em Saira,Barlow,sans-serif}#torneio.car .t-descanso span{color:#4fb3e0}#torneio.car .t-treino span{color:#ffa53a}
+#torneio.car .t-descanso .pt{background:#4fb3e0}#torneio.car .t-treino .pt{background:#ffa53a}

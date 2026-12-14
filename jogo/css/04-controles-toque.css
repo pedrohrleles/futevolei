@@ -1,0 +1,8 @@
+#pad,#acts{position:absolute;bottom:18px;display:none;gap:8px}
+#pad{left:14px;display:none;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,58px)}
+#acts{right:14px;grid-template-columns:repeat(3,74px)}
+.tc #pad{display:grid}.tc #acts{display:grid}.tc #help{display:none}
+#pad button,#acts button{border:0;border-radius:14px;background:rgba(11,61,92,.75);color:#fff;font-weight:800;font-size:20px;touch-action:none}
+#acts button{width:74px;height:56px;font-size:13px;line-height:1.1}
+#acts .atk{background:var(--coral)}
+#pad [data-k=up]{grid-column:2}#pad [data-k=left]{grid-column:1;grid-row:2}#pad [data-k=down]{grid-column:2;grid-row:2}#pad [data-k=right]{grid-column:3;grid-row:2}

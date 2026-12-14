@@ -1,0 +1,21 @@
+/* coleção: carrosséis */
+.colgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em;padding-top:.2em}
+.carr{display:flex;flex-direction:column;align-items:center;background:var(--card,#fffaf2);border-radius:.35em;box-shadow:0 .3em 1.2em rgba(13,52,66,.12);padding:1.1em 1.2em 1.2em;text-align:center;font-family:Saira,Barlow,sans-serif}
+.ctopo2{align-self:stretch;display:flex;justify-content:space-between;align-items:baseline}
+.ctopo2 h4{margin:0;font:700 1.85em/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#0d3442}
+.ctopo2 span{font:500 .9em Saira,sans-serif;color:#5f7480}
+.vit{align-self:stretch;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6em;margin:1em 0 .6em}
+.peca{height:11em;display:grid;place-items:center}
+.peca{overflow:hidden;width:100%}
+.peca img{display:block;width:auto;height:11em;max-width:100%;object-fit:contain;filter:drop-shadow(0 .8em .8em rgba(0,0,0,.25))}
+.vit.foto .peca img{width:100%!important;max-width:none;height:11em;object-fit:cover;border-radius:.3em;filter:none;box-shadow:0 .2em .8em rgba(13,52,66,.2)}
+.peca .vazio{width:100%;height:100%;display:grid;place-items:center;border-radius:.3em;background:repeating-linear-gradient(135deg,#f3ece0 0 .8em,#efe6d6 .8em 1.6em);color:#5f7480;font:600 1.1em Saira,sans-serif}
+.seta{width:2.4em;height:2.4em;border:0;border-radius:50%;background:#fff;color:#13306b;font:600 1.6em/1 Saira,sans-serif;cursor:pointer;box-shadow:0 .2em .7em rgba(13,52,66,.18);display:grid;place-items:center;padding:0 0 .1em}
+.seta:hover{background:#13306b;color:#fff}
+.carr>b{font:700 1.5em/1.1 Saira,sans-serif;color:#0d3442}
+.carr>p{margin:.25em 0 0;font:500 .95em Saira,sans-serif;color:#5f7480}
+.carr .pts{display:flex;gap:.4em;margin:.9em 0}
+.carr .pts i{width:.5em;height:.5em;border-radius:50%;background:rgba(13,52,66,.18)}.carr .pts i.on{background:#13306b;transform:scale(1.25)}
+.usar{border:0;border-radius:.35em;padding:.65em 1.6em;min-width:9em;background:#13306b;color:#fff;font:600 1em Saira,sans-serif;cursor:pointer}
+.usar:hover:not([disabled]){background:#1d4b9a}.usar[disabled]{cursor:default;background:#f3ece0;color:#5f7480}.usar.us{background:#e3f4e9;color:#178a46}
+@media (max-width:800px){.colgrid{grid-template-columns:1fr}}

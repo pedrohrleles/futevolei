@@ -1,0 +1,142 @@
+// Modelos 3D: material do corpo, esqueleto, animações e carregamento
+// (parte 20 de 22 do jogo; os arquivos de js/ são carregados em ordem pelo index.html)
+
+function bodyMaterial(bind,map,morph,parte,normalMap){
+  const u={uBind:{value:bind},uPele:{value:new THREE.Color()},uCamisa:{value:new THREE.Color()},uBermuda:{value:new THREE.Color()},
+    tReg:{value:parte.reg},uRefCam:{value:parte.refCam},uRefBer:{value:parte.refBer},
+    tEsc:{value:ESC_T},uEscOn:{value:0},uEscI:{value:new THREE.Vector2()},uEscC:{value:new THREE.Vector3(...(parte.esc||[.08,1.31,.06]))},uEscS:{value:parte.escS||.1}};
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,map,normalMap:normalMap||null,normalScale:new THREE.Vector2(.55,.55),skinning:true,morphTargets:morph,roughness:.8,metalness:0,envMapIntensity:.8});
+  mat.userData.u=u;
+  mat.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,u);
+    sh.vertexShader='uniform mat4 uBind;varying vec3 vB;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vB=(uBind*vec4(position,1.)).xyz;');
+    sh.fragmentShader='uniform vec3 uPele,uCamisa,uBermuda,uEscC;uniform float uRefCam,uRefBer,uEscOn,uEscS;uniform vec2 uEscI;uniform sampler2D tReg,tEsc;varying vec3 vB;\n'+
+      'float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}\n'+
+      sh.fragmentShader.replace('#include <map_fragment>','').replace('vec4 diffuseColor = vec4( diffuse, opacity );',`vec4 diffuseColor = vec4( diffuse, opacity );
+  vec3 tx=pow(texture2D(map,vUv).rgb,vec3(2.2));vec3 rg=texture2D(tReg,vUv).rgb; // textura em sRGB -> linear
+  // personagem pronto: pele, rosto e cabelo ficam como vieram; só a regata (vermelho na máscara) e a bermuda (verde) mudam de cor,
+  // mantendo dobras e sombras do tecido. A posição de repouso limita cada peça à sua altura (nada de pintar olho ou dente).
+  float yb=vB.y;
+  float rCam=smoothstep(.15,.55,rg.r)*smoothstep(.9,.95,yb)*(1.-smoothstep(1.56,1.6,yb)); // borda firme: nada de meio-termo deixando o branco original aparecer
+  float rBer=smoothstep(.15,.55,rg.g)*smoothstep(.5,.55,yb)*(1.-smoothstep(1.02,1.06,yb));
+  float rPele=clamp(1.-rCam-rBer,0.,1.);
+  float L=lum(tx);
+  vec3 col=tx;
+  col=mix(col,uCamisa*clamp(L/uRefCam,0.,1.25),rCam);
+  col=mix(col,uBermuda*clamp(L/uRefBer,0.,2.5),rBer);
+  // escudo da seleção no peito esquerdo: projetado de frente na pose de repouso, só onde é camisa, com as dobras do tecido
+  if(uEscOn>.5){vec2 d=vec2(.5+(vB.x-uEscC.x)/uEscS,.5+(vB.y-uEscC.y)/(uEscS*1.15));
+    if(vB.z>uEscC.z&&d.x>0.&&d.x<1.&&d.y>0.&&d.y<1.){vec4 e=texture2D(tEsc,vec2((uEscI.x+d.x)/8.,1.-(uEscI.y+1.-d.y)/4.));
+      col=mix(col,pow(e.rgb,vec3(2.2))*clamp(L/uRefCam,.55,1.1),e.a*smoothstep(.3,.7,rCam));}}
+  diffuseColor.rgb=col;`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(.92,.72,rPele);');
+  };
+  mat.customProgramCacheKey=()=>'corpo-jogador-p-esc4';
+  return mat;
+}
+function makeRig(gltf,p,look,pers=0){
+  if(p.rig){scene.remove(p.rig.root);p.rig=null} // troca de personagem: tira o boneco antigo
+  const root=THREE.SkeletonUtils.clone(gltf.scene),allMats=[],skinned=[];
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    o.castShadow=true;o.frustumCulled=false;if(o.isSkinnedMesh)skinned.push(o);
+    // pose de repouso (o boneco ainda está na origem): base das regiões e do rosto
+    const m0=Array.isArray(o.material)?o.material[0]:o.material;
+    const c=bodyMaterial(o.matrixWorld.clone(),m0&&m0.map,!!o.morphTargetInfluences,PARTES[PERS[pers].parte],m0&&m0.normalMap);allMats.push(c);
+    o.material=Array.isArray(o.material)?o.material.map(()=>c):c;
+  });
+  // ponto de encaixe dos penteados, preso ao osso da cabeça (calculado na pose de repouso)
+  boneMap(root);root.updateMatrixWorld(true);
+  const hb=root.userData.bones.head,anchor=new THREE.Object3D(),q=new THREE.Quaternion(),sc=new THREE.Vector3();
+  hb.add(anchor);anchor.position.copy(hb.worldToLocal(HEADC.clone()));hb.getWorldQuaternion(q);anchor.quaternion.copy(q.invert());
+  hb.getWorldScale(sc);anchor.scale.set(1/sc.x,1/sc.y,1/sc.z);
+  scene.add(root);
+  const mixer=new THREE.AnimationMixer(root),acts={},clip=n=>gltf.animations.find(a=>a.name===n||a.name.startsWith(n));
+  for(const n of['idle','atento','run','back','left','right']){const c=clip(n);if(c){acts[n]=mixer.clipAction(c);acts[n].play();acts[n].setEffectiveWeight(n==='idle'?1:0)}}
+  for(const [k,[n,a,b]] of Object.entries(CLIPS)){const c=clip(n);if(c){const sc=a==null?c:THREE.AnimationUtils.subclip(c,k,a,b,30);const ac=mixer.clipAction(sc);ac.setLoop(THREE.LoopOnce);ac.clampWhenFinished=true;acts[k]=ac}}
+  p.m.g.visible=false;
+  p.off=(MODELOS[pers]||{}).off;p.pers=pers;
+  p.rig={root,mixer,acts,loco:'idle',one:null,oneT:0,seen:p.actN||0,mats:allMats,skinned,anchor,hairMat:new THREE.MeshStandardMaterial({roughness:.85,metalness:0})};
+  applyLook(p,look);
+}
+// mede, num boneco invisível, onde fica a parte do corpo no quadro do contato de cada jogada
+function measure(gltf,out=OFF){
+  const root=THREE.SkeletonUtils.clone(gltf.scene),mixer=new THREE.AnimationMixer(root);boneMap(root);
+  for(const [an,c] of Object.entries(CONTACT)){
+    const [n,a,b]=CLIPS[an],cl0=gltf.animations.find(x=>x.name===n||x.name.startsWith(n));if(!cl0)continue;
+    const cl=a==null?cl0:THREE.AnimationUtils.subclip(cl0,an+'_m',a,b,30);
+    mixer.stopAllAction();mixer.clipAction(cl).play();mixer.setTime(c.f/30);root.updateMatrixWorld(true);
+    const v=partLocal(root,c.part);out[an]={x:v.x,y:v.y,z:v.z};
+  }
+}
+function rigAnimate(p,dt,jump){
+  const r=p.rig,face=p.team==='p'?-1:1; // direção para onde o boneco olha (eixo z)
+  r.root.position.set(p.x,jump,p.z);r.root.rotation.y=(p.team==='p'?Math.PI:0)+(p===P&&vitrine()?Math.PI+editSpin:0);
+  // jogada nova: toca o trecho dela por cima da corrida
+  if((p.actN||0)!==r.seen){
+    r.seen=p.actN||0;const a=r.acts[p.anim];
+    if(a){const ts=((CONTACT[p.anim]||{}).ts||1)*(p.animSpeed||1);if(r.one&&r.one!==a)r.one.fadeOut(.14);a.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(.13).play();r.one=a;r.oneT=a.getClip().duration/ts-.32}
+  }
+  if(r.one){const ts=((CONTACT[p.anim]||{}).ts||1)*(p.animSpeed||1);r.one.setEffectiveTimeScale(p.animHold?0:ts)} // segurando no quadro do contato
+  if(r.one&&!p.animHold&&(r.oneT-=dt)<=0){r.one.fadeOut(.42);r.one=null}
+  // corrida: escolhe frente, trás ou lado conforme a velocidade em relação ao corpo
+  // corrida em "espaço de mistura": frente, trás e lados somam conforme a direção (diagonal = mistura), e o parado some aos poucos com a velocidade
+  const sp=Math.hypot(p.vx,p.vz),fwd=p.vz*face,side=-p.vx*face;
+  const mv=clamp((sp-.15)/1.4,0,1),ax=Math.abs(fwd)+Math.abs(side)||1;
+  const at=S.state==='play'&&r.acts.atento?1:0; // bola em jogo: posição de atenção; saque/menu: o parado solto de antes
+  const tw={idle:(1-mv)*(1-at),atento:(1-mv)*at,run:mv*Math.max(0,fwd)/ax,back:mv*Math.max(0,-fwd)/ax,right:mv*Math.max(0,side)/ax,left:mv*Math.max(0,-side)/ax};
+  // todas as corridas andam na mesma fase do passo, então misturar não embaralha os pés
+  r.ph=((r.ph||0)+dt*clamp(sp/3.4,.75,1.8))%1;
+  for(const n of['idle','atento','run','back','left','right']){
+    const a=r.acts[n];if(!a)continue;
+    const w=tw[n]*(r.one?0:1),cur=a.getEffectiveWeight();
+    a.setEffectiveWeight(cur+(w-cur)*Math.min(1,dt*(r.one?12:8)));
+    if(n!=='idle'&&n!=='atento'){a.setEffectiveTimeScale(0);a.time=r.ph*a.getClip().duration}
+  }
+  // inclinação do corpo: para frente ao acelerar e correr, para o lado nas trocas de direção
+  const lvx=fwd,lvz=side,pa=r.pv||[lvx,lvz];r.pv=[lvx,lvz];
+  const acF=(lvx-pa[0])/Math.max(dt,1e-3),acS=(lvz-pa[1])/Math.max(dt,1e-3),k=r.one?.4:1;
+  const tP=clamp((lvx*.022+acF*.006)*k,-.14,.16),tR=clamp((lvz*.02+acS*.005)*k,-.13,.13);
+  r.lp=(r.lp||0)+(tP-(r.lp||0))*Math.min(1,dt*7);r.lr=(r.lr||0)+(tR-(r.lr||0))*Math.min(1,dt*7);
+  r.root.rotation.order='YXZ';r.root.rotation.x=r.lp;r.root.rotation.z=r.lr;
+  r.mixer.update(dt);
+  // de olho na bola: com a bola em jogo e sem jogada em andamento, pescoço e cabeça viram para ela
+  {const on=S.state==='play'&&!r.one?1:0;r.lk=(r.lk||0)+(on-(r.lk||0))*Math.min(1,dt*5);
+   if(r.lk>.01){r.root.updateMatrixWorld(true);const lb=r.root.worldToLocal(new THREE.Vector3(B.x,B.y,B.z));
+     const yaw=clamp(Math.atan2(lb.x,lb.z),-1.1,1.1),pit=clamp(-Math.atan2(lb.y-1.6,Math.hypot(lb.x,lb.z)),-.5,.35);
+     r.ly=(r.ly||0)+(yaw-(r.ly||0))*Math.min(1,dt*6);r.lpt=(r.lpt||0)+(pit-(r.lpt||0))*Math.min(1,dt*6);
+     const bn=root=>r.root.userData.bones,hd=bn().head,nk=bn().neck;
+     if(nk)nk.rotateY(r.ly*.4*r.lk);if(hd){hd.rotateY(r.ly*.6*r.lk);hd.rotateX(r.lpt*.7*r.lk)}}}
+}
+// carrega o modelo; até lá (ou se falhar) ficam os bonecos simples
+try{
+  // o modelo vem como texto (base64) num .json; aqui ele volta a ser o arquivo .glb
+  const fail=()=>{$('load').textContent=''};
+  // os personagens prontos (Tripo): cada um num .json; carregam juntos e cada jogador usa o seu
+  const baixa=(arq,k,mostra=true)=>fetch(arq).then(async r=>{
+    const total=+r.headers.get('content-length')||4e6,rd=r.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(!mostra)continue;PROG[k]=got/total;
+      $('load').textContent='Carregando jogadores '+Math.min(99,Math.round(PROG.reduce((a,b)=>a+b,0)/PROG.length*100))+'%'}
+    const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    const bin=atob(JSON.parse(txt).glb),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+    return new Promise((ok,no)=>new THREE.GLTFLoader().parse(buf.buffer,'',ok,no));
+  });
+  const PROG=PERS.map(()=>0);
+  Promise.all(PERS.map((pp,k)=>baixa(pp.arq,k).catch(()=>null))).then(gs=>{
+    gs.forEach((g,k)=>{if(g){const off={...OFF};measure(g,off);MODELOS[k]={g,off}}});
+    if(!MODELOS.some(Boolean))return fail();
+    for(const [k,p] of Object.entries({P,Q,C1,C2}))montaJogador(p,LOOK[k]);
+    try{applyLook(P,lookMeu());applyLook(Q,lookParc())}catch(e){}
+    $('load').textContent='';
+    setTimeout(()=>{if(typeof lobbyTiles==='function')lobbyTiles()},1200); // tira as fotos do lobby quando os jogadores já estão na quadra
+  });
+  // versão completa, só quando a câmera chega perto do seu jogador
+  window.carregaHi=k=>MODELOS_HI[k]?Promise.resolve(MODELOS_HI[k]):(MODELOS_HI[k]=baixa(PERS[k].hi,k,false).then(g=>{const off={...OFF};measure(g,off);return MODELOS_HI[k]={g,off}}).catch(()=>MODELOS_HI[k]=null));
+}catch(e){}
+
+// monta (ou troca) o boneco de um jogador com o personagem da ficha dele
+function montaJogador(p,look,hi=false){
+  let k=+look.pers||0;if(!MODELOS[k])k=MODELOS.findIndex(Boolean);if(k<0||!MODELOS[k])return;
+  const M=hi&&MODELOS_HI[k]&&MODELOS_HI[k].g?MODELOS_HI[k]:MODELOS[k];
+  makeRig(M.g,p,look,k);p.hi=M!==MODELOS[k];
+  if(p===P){P.rig.root.add(you);you.position.y=2.25}
+}

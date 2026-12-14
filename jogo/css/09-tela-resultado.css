@@ -1,0 +1,92 @@
+/* tela de resultado: por cima da quadra, que fica desfocada e escura */
+#fimDlg{position:absolute;inset:0;z-index:35;display:grid;place-items:center;background:rgba(4,12,22,.58);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);font-size:clamp(15px,min(1.15vw,1.9vh),22px);font-family:Barlow,sans-serif;animation:fimEntra .25s ease-out}
+#fimDlg.off{display:none}
+@keyframes fimEntra{from{opacity:0}to{opacity:1}}
+#fimBox{width:min(31em,94vw);background:var(--ar);color:var(--tx);border-radius:.6em;overflow:hidden;box-shadow:0 1.5em 4em rgba(0,0,0,.5);animation:fimSobe .3s ease-out;font-family:Saira,Barlow,sans-serif}
+@keyframes fimSobe{from{transform:translateY(1em);opacity:0}to{transform:none;opacity:1}}
+#fimBox header{padding:1.1em 1.5em 1em;color:#fff;background:linear-gradient(120deg,#13306b,#1d4b9a)}
+#fimBox header.ok{background:linear-gradient(120deg,#0f6b3a 0%,#1a9a55 100%)}#fimBox header.no{background:linear-gradient(120deg,#7a1f1a 0%,#b8382e 100%)}
+#fimBox header span{font:500 .9em Saira,sans-serif;opacity:.85}
+#fimBox header h3{margin:.1em 0 0;font:700 1.9em/1.1 Saira,sans-serif;letter-spacing:-.01em}
+#fimBox .corpo{padding:1.2em 1.5em 1.3em}
+#fimBox .topo{display:flex;align-items:center;gap:1.2em}
+#fimBox .plc{flex:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.6em}
+#fimBox .eq{display:flex;flex-direction:column;align-items:center;gap:.35em;font:600 .95em Saira,sans-serif;text-align:center}
+#fimBox .eq img{width:3.6em;height:3.6em;object-fit:contain}#fimBox .eq .cor{width:2.6em;height:2.6em;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(13,52,66,.25)}
+#fimBox .pts{display:flex;align-items:center;gap:.35em}#fimBox .pts b{font:700 2.8em/1 Saira,sans-serif;font-variant-numeric:tabular-nums}#fimBox .pts i{font-style:normal;color:var(--cz);font-size:1.6em}
+#fimBox .anel{position:relative;width:7em;height:7em;flex:none}
+#fimBox .anel svg{width:100%;height:100%;transform:rotate(0)}
+#fimBox .anel circle{fill:none;stroke-width:9}#fimBox .anel .fundo{stroke:rgba(13,52,66,.1)}
+#fimBox .anel .prog{stroke:#1a9a55;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .6s}
+#fimBox header.no~.corpo .anel .prog{stroke:#c0453a}
+#fimBox .anel .meta{stroke:var(--tx);stroke-width:2.4;stroke-linecap:round}
+#fimBox .anel>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#fimBox .anel b{font:700 2.2em/1 Saira,sans-serif}#fimBox .anel small{font:500 .85em Saira,sans-serif;color:var(--cz)}
+#fimBox .stats{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5em,1fr));gap:.5em}
+#fimBox .topo.col{flex-direction:column;align-items:stretch;gap:1em}#fimBox .topo.col .stats{grid-template-columns:repeat(3,1fr)}
+#fimBox .stats div{background:#fff;border-radius:.4em;padding:.55em .7em;box-shadow:0 .15em .6em rgba(13,52,66,.08)}
+#fimBox .stats small{display:block;font:500 .8em Saira,sans-serif;color:var(--cz)}#fimBox .stats b{font:700 1.35em/1.2 Saira,sans-serif}
+#fimBox .linha{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;margin-top:.9em}
+#fimBox section{margin-top:1.1em}
+#fimBox h4{margin:0 0 .5em;font:600 .85em Saira,sans-serif;color:var(--cz)}
+#fimBox .evo{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.8em;background:#fff;border-radius:.4em;padding:.7em .9em;box-shadow:0 .15em .6em rgba(13,52,66,.08);font:600 1em Saira,sans-serif}
+#fimBox .evo i,#fimBox .nvl i{position:relative;height:.45em;border-radius:.3em;background:rgba(13,52,66,.1);overflow:hidden}
+#fimBox .evo u,#fimBox .nvl u{position:absolute;left:0;top:0;bottom:0;background:var(--casa);border-radius:.3em}
+#fimBox .evo s{position:absolute;top:0;bottom:0;background:#1a9a55;min-width:.35em}
+#fimBox .evo b{font:700 1em Saira,sans-serif;color:#178a46}
+#fimBox .recs{display:grid;grid-template-columns:1.4fr 1fr;gap:.6em}
+#fimBox .rec{background:#fff;border-radius:.4em;padding:.7em .9em;box-shadow:0 .15em .6em rgba(13,52,66,.08)}
+#fimBox .rec small{display:block;font:500 .8em Saira,sans-serif;color:var(--cz)}
+#fimBox .rec>b{display:flex;align-items:center;gap:.3em;font:700 1.5em/1.2 Saira,sans-serif;color:var(--casa)}
+#fimBox .moeda{width:.8em;height:.8em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe27a,#e0a100);box-shadow:inset 0 0 0 .1em #c78c00}
+#fimBox .nvl{display:flex;align-items:center;gap:.5em;margin-top:.35em;font:500 .78em Saira,sans-serif;color:var(--cz)}#fimBox .nvl i{flex:1}#fimBox .nvl em{font-style:normal}
+#fimBox .det{display:grid;grid-template-columns:1fr auto auto;gap:.25em 1em;margin-top:.6em;font:500 .8em Saira,sans-serif;color:var(--cz)}
+#fimBox .det span:nth-child(3n+2),#fimBox .det span:nth-child(3n){text-align:right}
+#fimBox .nada{margin:0;font:500 .95em Saira,sans-serif;color:var(--cz)}
+#fimBox .btns{display:flex;justify-content:flex-end;gap:.6em;margin-top:1.4em}
+#fimBox button{border:0;border-radius:.4em;padding:.75em 1.4em;font:600 1em Saira,sans-serif;cursor:pointer;background:var(--ar2);color:var(--tx)}
+#fimBox button.pri{background:var(--casa);color:#fff}#fimBox button.pri:hover{background:var(--casa2)}#fimBox button:not(.pri):hover{background:#e9dfcd}
+/* MEU CRAQUE em modo escuro (aba do lobby e janela do editor) */
+#lobby .tab[data-tab=jogador] .cd{background:#0e1319;color:#eef3f8;box-shadow:0 .4em 1.4em rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06)}
+#lobby .tab[data-tab=jogador] .cd:hover{background:#131a22}
+#lobby .tab[data-tab=jogador] .cd b{color:#fff}#lobby .tab[data-tab=jogador] .cd small{color:#8e9bab}
+#lobby .tab[data-tab=jogador] .cd .seta{color:#4f86ff}
+#lobby .tab[data-tab=jogador] .cd.lock{opacity:.55}#lobby .tab[data-tab=jogador] .cd.lock b{color:#c9d3df}
+#lobby .tab[data-tab=jogador] .cd .tag{background:#1f2832;color:#c9d3df}
+#cardatr .attr{color:#eef3f8!important}#cardatr .attr>span{color:#c9d3df}#cardatr .attr b{color:#fff!important}
+#cardatr .attr i{background:rgba(255,255,255,.1)!important}
+#cardatr.temponto{outline:2px solid #4f86ff!important}#cardatr.temponto small{color:#4f86ff!important}
+#editor{background:#0e1319!important;color:#eef3f8;box-shadow:0 1.5em 4em rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)!important}
+#editor h2{color:#fff!important}#editor h3{color:#8e9bab!important}
+#editor .op{background:#171e26;color:#eef3f8;box-shadow:0 0 0 1px rgba(255,255,255,.06)}#editor .op b{color:#fff!important}#editor .op small{color:#8e9bab!important}
+#editor .op:hover{background:#1c252f}
+#editor .op.on{background:#2f6fe0!important}#editor .op.on small{color:rgba(255,255,255,.85)!important}
+#lobby .cd .seta{background:none!important;box-shadow:none!important;width:auto!important;height:auto!important;display:block}
+#editor .sw{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}#editor .sw.on{box-shadow:0 0 0 .15em #0e1319,0 0 0 .3em #4f86ff}
+#editor .op .kit i{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+#ok{background:#2f6fe0!important}#ok:hover{background:#4a84f0!important}
+/* tela de resultado em modo escuro */
+#fimBox{--tx:#eef3f8;--cz:#8e9bab;background:#0e1319;color:var(--tx);box-shadow:0 1.5em 4em rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.06)}
+#fimBox .stats div,#fimBox .evo,#fimBox .rec{background:#171e26;box-shadow:none;border:1px solid rgba(255,255,255,.06)}
+#fimBox .eq .cor{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+#fimBox .pts b,#fimBox .anel b{color:#fff}
+#fimBox .anel .fundo{stroke:rgba(255,255,255,.1)}#fimBox .anel .meta{stroke:#fff}
+#fimBox .evo i,#fimBox .nvl i{background:rgba(255,255,255,.1)}#fimBox .evo u,#fimBox .nvl u{background:#4f86ff}
+#fimBox .evo b{color:#3ddc84}#fimBox .evo s{background:#3ddc84}
+#fimBox .rec>b{color:#fff}
+#fimBox .itens .tot{border-top-color:rgba(255,255,255,.12)}
+#fimBox button{background:#1f2832;color:#eef3f8}#fimBox button:not(.pri):hover{background:#2a3542}
+#fimBox button.pri{background:#2f6fe0;color:#fff}#fimBox button.pri:hover{background:#4a84f0}
+#res{display:none!important}
+/* janelas: fonte Saira (esportiva e limpa), sem tudo em maiúsculas, peso médio */
+#ladoBox,#onBox,.nvbox,#editor,#ladoBox *,#onBox *,.nvbox *,#editor *{font-family:Saira,Barlow,sans-serif!important}
+#ladoBox h3,#onBox h3,.nvbox h2,#editor h2{font:700 1.8em/1.15 Barlow,sans-serif!important;text-transform:none!important;letter-spacing:-.01em!important}
+#editor h3{font:600 .95em Barlow,sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:var(--cz)}
+.op b,.lop b,#nvlista b{font:600 1.05em/1.2 Barlow,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+.op small,.lop small,#nvlista small{font:500 .85em/1.3 Barlow,sans-serif!important}
+#nvlista em{font:700 1.1em Barlow,sans-serif!important}
+#ladoBtns button,#onBox button,#nvdepois,#ok{font:600 1em Barlow,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+#ok{padding:.8em!important}
+#onBox .cod{font:700 2.4em/1 Barlow,sans-serif!important;letter-spacing:.04em!important}
+#onBox input{font:600 1.3em Barlow,sans-serif!important;text-transform:uppercase}
+#onBox .qs b{font:600 1.05em Barlow,sans-serif!important;text-transform:none!important}

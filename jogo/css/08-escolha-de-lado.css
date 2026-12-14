@@ -1,0 +1,3 @@
+.lop img.lf{display:none;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:.25em;margin-bottom:.8em}
+.lop.foto img.lf{display:block}.lop.foto svg{display:none}
+.lop.on img.lf{box-shadow:0 0 0 .15em #c6ff3d}

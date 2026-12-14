@@ -1,0 +1,93 @@
+/* ===================== MODO ESCURO (padrão do jogo) =====================
+   cards #0e1319 · blocos #171e26 · texto #eef3f8 · cinza #8e9bab · azul de destaque #2f6fe0 / #4f86ff
+   os cards com foto (Carreira, Partida rápida, Treino, Online) ficam como estão */
+:root{--ar:#0e1319;--ar2:#171e26;--tx:#eef3f8;--cz:#8e9bab;--casa:#2f6fe0;--casa2:#4a84f0}
+/* fundo do lobby e das telas: a arena desfocada e escurecida */
+#menu,#torneio.car,#torneio:not(.car):not(.lado){background:linear-gradient(180deg,rgba(6,10,16,.55) 0%,rgba(6,10,16,.78) 100%)!important}
+#ladoDlg,#onDlg,#nivelup{background:rgba(4,10,18,.6)!important}
+/* topo do lobby */
+#lobby{--card:#0e1319;--nv:#eef3f8;--mut:#8e9bab;--sol:#2f6fe0;--az:#2f6fe0;color:#eef3f8}
+#ltop .logo{color:#fff!important}#ltop .logo span{color:#4f86ff!important}
+#ltop .perfil,#ltop .moedas{background:#0e1319!important;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.07)!important}
+.pinfo b{color:#fff!important}.xp{color:#8e9bab}.xp .barra{background:rgba(255,255,255,.12)!important}.xp .barra i{background:#4f86ff!important}
+#ltop .nv{background:#2f6fe0!important;color:#fff}
+#ltabs button{background:rgba(14,19,25,.88)!important;color:#aab6c4!important;border-color:rgba(255,255,255,.08)!important}
+#ltabs button:hover{background:#171e26!important;color:#fff!important}
+#ltabs button.on{background:#2f6fe0!important;border-color:#2f6fe0!important;color:#fff!important}
+#load{color:#8e9bab!important}
+/* cards claros do mosaico (Copa do Mundo e Meu craque) */
+.tl:not(.foto):not(.destaque){background:#0e1319!important;color:#eef3f8!important;box-shadow:0 .4em 1.4em rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06)}
+.tl:not(.foto):not(.destaque) .sub,.tl:not(.foto):not(.destaque) .rod{color:#8e9bab!important}
+#mcraque.comfoto{background-image:linear-gradient(90deg,#0e1319 0%,#0e1319 46%,rgba(14,19,25,0) 64%),var(--foto)!important}
+.mini{color:#aab6c4!important}.mini i{background:rgba(255,255,255,.12)!important}.mini b,.geral b{color:#fff!important}
+.vs em{border-color:rgba(255,255,255,.2)!important;color:#8e9bab!important}
+.tl:hover,.tl:focus-visible,#lobby .cd:hover{box-shadow:0 0 0 .14em rgba(255,255,255,.85),0 0 1.6em .25em rgba(79,134,255,.55),0 .6em 1.6em rgba(0,0,0,.35)!important}
+/* demais abas */
+#lobby .cd{background:#0e1319!important;color:#eef3f8;box-shadow:0 .4em 1.4em rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06)!important}
+#lobby .cd:hover{background:#131a22!important}
+#lobby .cd b{color:#fff!important}#lobby .cd small{color:#8e9bab!important}#lobby .cd b em{color:#4f86ff!important}
+#lobby .cd .tag{background:#1f2832!important;color:#c9d3df!important}#lobby .cd.lock{opacity:.55}
+#lobby .tab h3{color:#8e9bab!important}
+#lobby .teclas{color:#c9d3df!important}
+#lobby .teclas button.tk,#lobby .teclas kbd{border-color:rgba(79,134,255,.5)!important;color:#4f86ff!important;background:none}
+#lobby .teclas button.tk:hover{background:rgba(79,134,255,.12)!important}#lobby .teclas button.tk.esperando{background:#2f6fe0!important;color:#fff!important}
+#tecpad{border-color:rgba(255,255,255,.25)!important;color:#eef3f8!important}
+/* coleção */
+.carr{background:#0e1319!important;box-shadow:0 .4em 1.4em rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06)!important}
+.ctopo2 h4,.carr>b{color:#fff!important}.ctopo2 span,.carr>p{color:#8e9bab!important}
+.seta{background:#171e26!important;color:#4f86ff!important;box-shadow:0 0 0 1px rgba(255,255,255,.08)!important}.seta:hover{background:#2f6fe0!important;color:#fff!important}
+.carr .pts i{background:rgba(255,255,255,.2)!important}.carr .pts i.on{background:#4f86ff!important}
+.usar{background:#2f6fe0!important}.usar:hover:not([disabled]){background:#4a84f0!important}.usar[disabled]{background:#171e26!important;color:#8e9bab!important}
+.usar.us{background:rgba(61,220,132,.12)!important;color:#3ddc84!important}
+.peca .vazio{background:repeating-linear-gradient(135deg,#171e26 0 .8em,#141a21 .8em 1.6em)!important;color:#8e9bab!important}
+/* carreira */
+#torneio.car{--card:#0e1319;--card2:#171e26;--nv:#eef3f8;--mut:#8e9bab;--sol:#2f6fe0}
+#torneio.car .ctopo h2{color:#fff!important}#torneio.car .ctopo span{color:#aab6c4!important;text-shadow:none!important}
+#torneio.car .cnum,#torneio.car .cdia,#torneio.car .cst,#torneio.car .ctab,#torneio.car .cpd,#torneio.car .cmsg,#torneio.car #tbtns .sec{box-shadow:0 .4em 1.4em rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06)!important}
+#torneio.car .cmsg{background:#0e1319!important;border-left:0!important}
+#torneio.car .cdia{border-top:0!important}#torneio.car .cdia p,#torneio.car .cst span{color:#c9d3df!important}
+#torneio.car .cnum.hl b{color:#4f86ff!important}
+#torneio.car .cbar{background:rgba(255,255,255,.1)!important}
+#torneio.car .ctab th{border-bottom-color:rgba(255,255,255,.1)!important}#torneio.car .ctab td{border-bottom-color:rgba(255,255,255,.05)!important}
+#torneio.car .ctab tr.eu td{background:rgba(47,111,224,.18)!important}#torneio.car .ctab tr.eu td:first-child{box-shadow:inset .25em 0 0 #4f86ff!important;color:#4f86ff!important}
+#torneio.car .ctab tr.lider td:first-child{color:#ffc94a!important}
+#torneio.car .cpd.hoje{background:#1c252f!important;outline-color:#4f86ff!important}#torneio.car .cpd.hoje small{color:#4f86ff!important}
+#torneio.car .cpd.d-descanso .ico,#torneio.car .cpd.d-descanso b{color:#4fb3e0!important}#torneio.car .cpd.d-treino .ico,#torneio.car .cpd.d-treino b{color:#ffa53a!important}
+#torneio.car .cacoes .sec,#torneio.car #tbtns .sec{background:#171e26!important;color:#eef3f8!important}
+#torneio.car .cacoes .sec:hover,#torneio.car #tbtns .sec:hover{background:#1f2832!important}
+#torneio.car .cacoes .pri:hover{background:#4a84f0!important}
+#torneio.car .cexs button{background:#171e26!important;color:#eef3f8!important}#torneio.car .cexs button:hover{border-color:#4f86ff!important;background:#1c252f!important}
+#torneio.car .cexs button small{color:#4f86ff!important}#torneio.car .cpj{border-top-color:rgba(255,255,255,.08)!important}
+#torneio.car .cpd.d-jogo:not([style]){border-bottom-color:#4f86ff}
+/* escolha de clube / seleção (painel ao lado do jogador) */
+#torneio.lado{background:rgba(14,19,25,.95)!important;color:#eef3f8!important;box-shadow:0 1em 3em rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)!important}
+#torneio.lado #tcard h2{color:#fff!important}#torneio.lado #tcard p{color:#8e9bab!important}
+#torneio.lado .tsel{background:#171e26!important;color:#eef3f8!important;border-color:rgba(255,255,255,.08)!important}
+#torneio.lado .tsel:hover{border-color:rgba(79,134,255,.6)!important}#torneio.lado .tsel.on{border-color:#4f86ff!important;background:rgba(47,111,224,.18)!important}
+#torneio.lado #tbtns .pri{background:#2f6fe0!important}#torneio.lado #tbtns .sec{color:#eef3f8!important;border-color:rgba(255,255,255,.25)!important}
+/* chave da Copa e menu de treino */
+#torneio:not(.car):not(.lado) #tcard{color:#eef3f8!important}
+#torneio:not(.car) #tcard h2{color:#fff!important}#torneio:not(.car):not(.lado) #tcard p{color:#aab6c4!important}
+.ex,.jogo{background:#0e1319!important;color:#eef3f8!important;box-shadow:0 .4em 1.4em rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06)!important}
+.ex b,.col h4,.camp div,.tm{color:#fff!important}.ex small,.tm.voce{color:#4f86ff!important}.jogo.meu{border-color:#4f86ff!important}
+#torneio:not(.car):not(.lado) #tbtns .sec{background:#171e26!important;color:#eef3f8!important}
+/* janelas */
+#ladoBox,#onBox,.nvbox{background:#0e1319!important;color:#eef3f8!important;box-shadow:0 1.5em 4em rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)!important}
+#ladoBox h3,#onBox h3,.nvbox h2{color:#fff!important}#ladoBox p,#onBox p,.nvbox p{color:#8e9bab!important}
+.lop,#nvlista button{background:#171e26!important;color:#eef3f8!important;box-shadow:0 0 0 1px rgba(255,255,255,.06)!important}
+.lop:hover,#nvlista button:hover:not([disabled]){background:#1c252f!important}
+.lop b,#nvlista b{color:#fff!important}.lop small,#nvlista small{color:#8e9bab!important}
+.lop.on{background:#2f6fe0!important}.lop.on small{color:rgba(255,255,255,.85)!important}
+#nvlista .bar{background:rgba(255,255,255,.1)!important}#nvlista em{color:#4f86ff!important}
+#ladoOk,#onBox button.pri{background:#2f6fe0!important;color:#fff!important}#ladoOk:hover,#onBox button.pri:hover{background:#4a84f0!important}
+#ladoVolta,#nvdepois{color:#eef3f8!important}
+#onBox button{background:#171e26!important;color:#eef3f8!important}
+#onBox input{background:#171e26!important;border-color:rgba(255,255,255,.15)!important;color:#fff!important}#onBox input:focus{border-color:#4f86ff!important}
+#onBox .cod{color:#4f86ff!important}#onBox .st{color:#c9d3df!important}#onBox .err{color:#ff7a6e!important}
+/* durante a partida */
+#help{background:rgba(14,19,25,.9)!important;color:#c9d3df!important;box-shadow:0 .3em 1.2em rgba(0,0,0,.35)!important}#help kbd{background:#2f6fe0!important}
+#som{background:#0e1319!important;color:#fff!important}#som:hover{background:#171e26!important}
+#perf{background:rgba(14,19,25,.95)!important;color:#eef3f8!important}#perf b{color:#4f86ff!important}
+#trhud{background:rgba(14,19,25,.95)!important;color:#eef3f8!important;border-top-color:#2f6fe0!important}#trhud b{color:#4f86ff!important}
+#ping{background:rgba(14,19,25,.9)!important;color:#c9d3df!important}
+#pad button,#acts button{background:rgba(14,19,25,.8)!important;color:#fff!important}#acts .atk{background:#2f6fe0!important}

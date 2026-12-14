@@ -1,0 +1,8 @@
+:root{color-scheme:light dark;--sea:#0b3d5c;--sun:#ffd23f;--coral:#ff5a36;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b3d5c;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+#game{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
