@@ -944,3 +944,24 @@ button:focus-visible{outline:3px solid var(--casa2);outline-offset:2px}
 #torneio.car .creset .lk.vermelho{margin:0;color:#ff7a7a}#torneio.car .creset .lk.vermelho:hover{color:#ffb0b0}
 #torneio.car .creset button.perigo{border:0;border-radius:.35em;padding:.65em 1.1em;background:#d23c3c;color:#fff;font:600 .95em Saira,Barlow,sans-serif;cursor:pointer}
 #torneio.car .creset button.perigo:hover{background:#e65050}
+#torneio.car .cst.ent{margin:.7em 0 0;font-size:.85em}
+/* prêmios e estatísticas; negociação e multa na janela */
+#torneio.car .rnums.r6{grid-template-columns:repeat(3,minmax(0,1fr))}
+#torneio.car .cprem .mr{grid-template-columns:1.8em 1fr auto}
+#torneio.car .cprem .mr span small{color:#8e9bab;font-size:.85em}
+#torneio.car .cprem .mr .pn{color:#ffc94a;font-weight:600}
+#torneio.car .cprem .mr.dupla{display:block;margin-top:.3em;padding:.5em;border-top:1px solid rgba(255,255,255,.06);color:#aab6c4}
+#torneio.car .cprem .mr.dupla b{color:#eef3f8}#torneio.car b.ouro,#torneio.car .cprem .mr.dupla b.ouro{color:#ffc94a}
+#torneio.car .trof.med{width:3.4em;height:3.4em}
+#torneio.car .ccarr .ccol .ccond+.ccond{margin-top:0}
+#torneio.car .prop .pbtns{display:flex;gap:.4em;align-items:center}
+#torneio.car .prop button.neg{background:#0e1319;color:#cfd8e3;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+#torneio.car .prop button.neg:hover{background:#1f2832;color:#fff}
+#torneio.car .prop button:disabled{opacity:.45;cursor:not-allowed}
+#torneio.car .prop.off{opacity:.5}
+#torneio.car .negops{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.4em;padding-top:.5em;border-top:1px solid rgba(255,255,255,.06)}
+#torneio.car .negops span{font:500 .85em Saira,Barlow,sans-serif;color:#8e9bab;margin-right:.2em}
+#torneio.car .negops button{border:0;border-radius:.3em;padding:.45em .8em;background:#2f6fe0;color:#fff;font:600 .85em Saira,Barlow,sans-serif;cursor:pointer}
+#torneio.car .negops button:hover{background:#4a84f0}#torneio.car .negops button.x{background:transparent;color:#8e9bab}
+#torneio.car .jmulta{margin:-.3em 0 .8em;padding:.55em .75em;border-radius:.3em;background:rgba(255,201,74,.08);color:#e9d9a8;font:500 .88em Saira,Barlow,sans-serif}
+#torneio.car .jmulta b{color:#ffc94a}

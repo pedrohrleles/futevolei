@@ -111,7 +111,8 @@ function hit(pl,mv,pow,good){
   // DEFESA: ataque muito forte pode escapar no toque (quanto mais defesa, menos chance)
   if(first&&S.state==='play'&&vin>13&&Math.random()<clamp((vin-13)/9,0,.8)*(1-(a10(pl).def-1)/12))good=false;
   if(first){S.side=team;S.touches=1}else S.touches++;
-  S.lastPl=pl;S.hitT=S.clk;pl.cd=.3;
+  S.lastPl=pl;S.lastMv=mv;S.hitT=S.clk;pl.cd=.3;
+  if(typeof CST!=='undefined'&&CST&&pl===P&&first&&S.state==='play'&&vin>9)CST.def++; // carreira: defesa (1º toque numa bola forte do adversário)
   thump(m.s);
   if(pl===P&&mv==='shark'&&P.csh>0&&S.side!==null)pow=P.csh;
   if(pl===P)popPart(!good?'Toque ruim':pow>.9?'Forte demais!':mv==='shark'&&pow<PINGO?'Pingo de shark':m.n);
@@ -167,6 +168,8 @@ function point(w,why){
   if(S.state!=='play')return;
   S.state='point';S.timer=1.9;B.live=false;
   if(w==='p')S.ps++;else S.cs++;
+  // carreira: o ponto é seu quando foi a sua bola que caiu no campo adversário (de saque, é ace)
+  if(typeof CST!=='undefined'&&CST&&w==='p'&&S.lastPl===P&&/caiu no campo/.test(why||'')){CST.pts++;if(S.lastMv==='saque')CST.aces++}
   cheer=2.2;
   if(S.server!==w){S.srv[w]^=1;S.server=w} // recuperou o saque: troca quem saca
   banner(w==='p'?'Ponto da sua dupla!':'Ponto '+(advN()==='CPU'?'da CPU':'do adversário'),why);
@@ -183,7 +186,7 @@ function serveSetup(){
 function alvoSaque(pow){const a=aim(),p=pow==null?.55:pow;
   return{x:a.ax*3*F,z:-F*(p<=.9?3.3+p/.9*4.9:9.6)}}
 function serve(pl,pow){
-  S.state='play';S.side=pl.team;S.touches=1;S.lastPl=pl;B.live=true;pl.cd=.3;thump(150);
+  S.state='play';S.side=pl.team;S.touches=1;S.lastPl=pl;S.lastMv='saque';B.live=true;pl.cd=.3;thump(150);
   let tx,tz;
   if(pl===P){
     const t=alvoSaque(pow);tx=clamp(t.x+rnd(-.5,.5),-HW+.4,HW-.4);tz=t.z+rnd(-.4,.4);

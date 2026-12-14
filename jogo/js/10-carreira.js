@@ -1,10 +1,10 @@
 // Carreira: ligas (Brasileirão e as 5 europeias), Estadual, Libertadores, Champions League e Copa do Mundo;
-// calendário, tabela, energia, entrosamento, contrato, reputação, janela, lesões, notícias e a central
+// calendário, tabela, entrosamento, contrato, reputação, janela, notícias e a central
 // (parte 10 de 22 do jogo; os arquivos de js/ são carregados em ordem pelo index.html; clubes e ligas ficam em dados/)
 
-// ===== ritmo: jogo → descanso → treino; CAR fica salvo no navegador; CR guarda a partida ou o treino em andamento =====
+// ===== ritmo: jogo → treino (nas semanas de copa: jogo → jogo → treino); CAR fica salvo no navegador; CR guarda a partida ou o treino em andamento =====
+// a condição do jogador na carreira é só o entrosamento com o parceiro (energia e lesões saíram do jogo)
 const CAR_KEY='futevolei.carreira.v1',RODADAS=11;
-const ENERGIA={jogo:-30,treino:-15,descanso:40,folga:10};
 // salário (moedas por jogo) = base + pela força do clube + pela sua reputação. Ajuste estes números à vontade.
 const SALARIO={base:8,porForca:1.4,porRep:.25};
 // reputação (0 a 100): sobe com vitórias e boas campanhas; é ela que decide quem faz proposta
@@ -18,9 +18,13 @@ const COMP_CURTO={est:'Estadual',lib:'Libertadores',ucl:'Champions',cdm:'Seleç�
 const COMP_COR={liga:'#4f86ff',est:'#2fdf6a',lib:'#ffc94a',ucl:'#9d8cff',cdm:'#1fd1a0',cdb:'#ffc94a',ver:'#ff8a3d'};
 // prêmio de cada título (ajustável): XP, moedas e reputação
 const PREMIO_COPA={est:{xp:120,moedas:100,rep:4},lib:{xp:300,moedas:300,rep:10},ucl:{xp:350,moedas:350,rep:12},cdm:{xp:400,moedas:400,rep:15},cdb:{xp:250,moedas:250,rep:8},ver:{xp:100,moedas:150,rep:3}};
-// lesões leves: só com a energia baixa antes do jogo; ficam de 2 a 6 dias fora
-const LESAO={chance30:.15,chance15:.30,diasMin:2,diasMax:6,fisio:20,semMim:6};
-const LESOES=['Torção leve no tornozelo','Dor na panturrilha','Desconforto no ombro','Lesão muscular leve','Dor no joelho'];
+// prêmios individuais no fim de cada temporada (ajustável): XP, moedas e reputação
+const PREMIO_IND={bola:{xp:300,moedas:300,rep:10},craque:{xp:150,moedas:150,rep:6},artilheiro:{xp:80,moedas:80,rep:3},dupla:{xp:50,moedas:50,rep:2}};
+// multa rescisória para sair com contrato em andamento: salário × este número × temporadas que faltam (metade se você pediu para ser negociado)
+const MULTA={porTemporada:3};
+// negociação na janela: chance de o clube aceitar = base + interesse do clube (de 15% a 85%)
+const NEGOCIA={base:.35,aumento:.2,contra:.1};
+let CST=null; // seus números na partida de carreira em andamento (o jogo conta: pontos, aces e defesas)
 // Seleção: Copa do Mundo a cada 2 temporadas (nas pares), depois da liga. Convocação pela reputação ou pela campanha.
 const SELECAO={cada:2,rep:40,top:3};
 // jogos das copas continentais: no dia de descanso depois das rodadas 2, 4, 6 e 8 da liga (semana com 2 jogos)
@@ -72,25 +76,29 @@ function carGarante(){if(!CAR)return;
     if(CAR.fim&&CAR.pos===1)CAR.conq.push({c:'liga',liga:'bra',k:CAR.clube,temp:CAR.temp,nome:'Brasileirão'});
     for(const c of ['est','cdb','ver'])for(let i=0;i<(CAR.tit[c]||0);i++)CAR.conq.push({c,k:k0,temp:null,nome:COMP_NOME[c]})}
   if(!CAR.hist)CAR.hist=[];if(CAR.sv==null){CAR.sv=carEuTab().v;CAR.sd=carEuTab().d}
-  if(!CAR.news)CAR.news=[];if(CAR.repIni==null)CAR.repIni=CAR.rep;if(CAR.moedasT==null)CAR.moedasT=CAR.ganhos||0}
+  if(!CAR.news)CAR.news=[];if(CAR.repIni==null)CAR.repIni=CAR.rep;if(CAR.moedasT==null)CAR.moedasT=CAR.ganhos||0;
+  delete CAR.lesao;delete CAR.energia;delete CAR.nLes; // energia e lesões saíram
+  if(!CAR.stat)CAR.stat={j:CAR.sv+CAR.sd,v:CAR.sv,pts:0,aces:0,def:0,lj:0,lpts:0};if(!CAR.ind)CAR.ind=[];
+  if(!CAR.fim&&carTipo()==='descanso')carAvanca()} // carreira antiga parada num dia de descanso: segue para o próximo
 // propostas da janela: clubes das 6 ligas que se interessam pela sua reputação e pela campanha (pedir para ser negociado ajuda)
 function carGeraPropostas(){
   const at=CAR.rep*.7+(13-CAR.pos)*2.5+(CAR.pedido?REPUT.pedido:0);
   const outros=LIGAS_JOGAVEIS.flatMap(clubesDa).filter(k=>k!==CAR.clube);
   let ok=embaralha(outros.filter(k=>at+sorteia(-12,12)>=exigencia(k))).slice(0,CAR.pedido?4:3).sort((x,y)=>CLUBES[y].f-CLUBES[x].f);
   if(CAR.pedido&&!ok.length)ok=[outros.sort((x,y)=>exigencia(x)-exigencia(y))[0]]; // quem pede sempre recebe ao menos uma
-  return ok.map(k=>({k,salario:salarioDe(k,CAR.rep)+Math.round(sorteia(0,6)),anos:1+(Math.random()*3|0)}));
+  return ok.map(k=>({k,salario:salarioDe(k,CAR.rep)+Math.round(sorteia(0,6)),anos:1+(Math.random()*3|0),int:at-exigencia(k)}));
 }
 // ---- calendário da temporada: um item por dia ----
-// {t:'jogo',c:'est'|'liga'|'lib'|'ucl'|'cdm',k:rodada ou fase,b:bloco} · {t:'descanso',b} · {t:'treino',b}
+// {t:'jogo',c:'est'|'liga'|'lib'|'ucl'|'cdm',k:rodada ou fase,b:bloco} · {t:'treino',b}
+// (carreiras antigas ainda têm dias {t:'descanso'}: eles passam sozinhos)
 function carMontaCal(liga,temp){const cal=[],copa=LIGAS[liga].copa,sel=temp%SELECAO.cada===0;
-  if(LIGAS[liga].estadual)cal.push({t:'jogo',c:'est',k:0,b:'est'},{t:'descanso',b:'est'},{t:'treino',b:'est'},{t:'jogo',c:'est',k:1,b:'est'},{t:'descanso',b:'est'},{t:'treino',b:'est'});
+  if(LIGAS[liga].estadual)cal.push({t:'jogo',c:'est',k:0,b:'est'},{t:'treino',b:'est'},{t:'jogo',c:'est',k:1,b:'est'},{t:'treino',b:'est'});
   const n=clubesDa(liga).length-1;
   for(let r=0;r<n;r++){const ci=COPA_SLOTS.indexOf(r);cal.push({t:'jogo',c:'liga',k:r,b:'liga'});
-    if(r<n-1)cal.push(ci>=0?{t:'jogo',c:copa,k:ci,b:'liga'}:{t:'descanso',b:'liga'},{t:'treino',b:'liga'});
-    else if(sel)cal.push({t:'descanso',b:'cdm'},{t:'treino',b:'cdm'})}
+    if(r<n-1){if(ci>=0)cal.push({t:'jogo',c:copa,k:ci,b:'liga'});cal.push({t:'treino',b:'liga'})} // semana de copa: 2 jogos seguidos
+    else if(sel)cal.push({t:'treino',b:'cdm'})}
   // Copa do Mundo (só acontece se você for convocado; senão a temporada termina com a liga)
-  if(sel)for(let k=0;k<3;k++){cal.push({t:'jogo',c:'cdm',k,b:'cdm'});if(k<2)cal.push({t:'descanso',b:'cdm'},{t:'treino',b:'cdm'})}
+  if(sel)for(let k=0;k<3;k++){cal.push({t:'jogo',c:'cdm',k,b:'cdm'});if(k<2)cal.push({t:'treino',b:'cdm'})}
   return cal}
 // temporada começada antes da fase 3: só o Brasileirão, no ritmo antigo
 function carCalAntigo(){const cal=[];for(let r=0;r<RODADAS;r++){cal.push({t:'jogo',c:'liga',k:r,b:'liga'});if(r<RODADAS-1)cal.push({t:'descanso',b:'liga'},{t:'treino',b:'liga'})}return cal}
@@ -149,7 +157,7 @@ function carCompSimula(c,k){const C=CAR.comp[c];if(!C||!C.fases[k])return null;
   if(!meu)return null;
   if(C.campeao===eu)return {titulo:carTitulo(c)};
   if(!venc.includes(eu)){carNoticia(`${OT(eu)} ${k===C.nomesF.length-1?'perde a final':'cai '+(C.nomesF[k].startsWith('Oitavas')||C.nomesF[k].startsWith('Quartas')?'nas ':'na ')+C.nomesF[k].toLowerCase()} ${compDo(c)}.`,'res');
-    C.fora=true;C.caiu=k;while(C.campeao==null)carCompSimula(c,C.fases.length-1); // você caiu: o resto da copa é simulado
+    C.fora=true;C.caiu=k; // você caiu: o resto da copa segue no calendário, sem você
     return {msg:(k===C.nomesF.length-1?'Vice-campeão ':'Eliminado ')+compDo(c)+(k===C.nomesF.length-1?'.':' ('+C.nomesF[k].toLowerCase()+').')}}
   return {msg:'Classificado '+compNo(c)+': próxima fase, '+C.nomesF[k+1].toLowerCase()+'.'}
 }
@@ -167,12 +175,23 @@ function carCompRes(c){if(c==='liga')return CAR.fim?(CAR.pos===1?'Campeão':CAR.
   if(C.fases.length===1&&C.fases[0].every(j=>j.pa==null))return 'Ainda não começou';
   return C.campeao!=null?'—':'Disputando: '+C.nomesF[C.fases.length-1].toLowerCase()}
 const totalTit=()=>CAR.conq?CAR.conq.length:0;
+// negociação na janela: o clube aceita, faz contraproposta (só no salário) ou recusa (o seu clube nunca retira a renovação)
+function carNegocia(q,op,proprio){if(q.neg)return null;q.neg=true;
+  const p=clamp(NEGOCIA.base+(q.int||0)/50+(op==='menos'?.2:0),.15,.85),r=Math.random(),nome=OT(q.k??CAR.clube);
+  if(r<p){if(op==='sal')q.salario=Math.round(q.salario*(1+NEGOCIA.aumento));else if(op==='mais')q.anos=Math.min(4,q.anos+1);else q.anos=Math.max(1,q.anos-1);
+    return `${nome} aceitou: ${q.salario} moedas por jogo, ${q.anos} ${q.anos>1?'temporadas':'temporada'}.`}
+  if(op==='sal'&&r<p+.25){q.salario=Math.round(q.salario*(1+NEGOCIA.contra));return `${nome} fez uma contraproposta: ${q.salario} moedas por jogo (metade do aumento que você pediu).`}
+  if(proprio)return `${nome} não aceitou e manteve a oferta original.`;
+  q.retirada=true;return `${nome} não gostou do pedido e retirou a proposta.`}
+// multa rescisória para aceitar outro clube com contrato em andamento
+const carMulta=()=>CAR.contrato.anos>0?Math.round(CAR.contrato.salario*MULTA.porTemporada*CAR.contrato.anos*(CAR.pedido?.5:1)):0;
+let carNegAberta=null;
 function carNova(clube,manterParceiro,contrato){
   if(CAR)carGarante();
   const ent=manterParceiro&&CAR&&CAR.clube===clube?CAR.ent:20,temp=CAR?(CAR.temp||1)+(CAR.fim?1:0):1,rep=CAR?CAR.rep:REPUT.inicio,liga=ligaDe(clube);
   const clubes=[...((CAR&&CAR.clubes)||[])];if(!clubes.length||clubes[clubes.length-1].k!==clube)clubes.push({k:clube,temp});
-  CAR={clube,liga,temp,dia:1,energia:100,ent,L:carNovasLigas(),ult:(CAR&&CAR.ult)||{},fim:false,premio:null,titulos:(CAR&&CAR.titulos)||0,
-    tit:{...((CAR&&CAR.tit)||{})},cal:carMontaCal(liga,temp),comp:null,conq:(CAR&&CAR.conq)||[],hist:(CAR&&CAR.hist)||[],sv:0,sd:0,news:((CAR&&CAR.news)||[]).slice(0,12),repIni:rep,moedasT:0,melhor:null,nLes:0,lesao:null,conv:null,lider:null,rumor:false,
+  CAR={clube,liga,temp,dia:1,ent,L:carNovasLigas(),ult:(CAR&&CAR.ult)||{},fim:false,premio:null,titulos:(CAR&&CAR.titulos)||0,
+    tit:{...((CAR&&CAR.tit)||{})},cal:carMontaCal(liga,temp),comp:null,conq:(CAR&&CAR.conq)||[],hist:(CAR&&CAR.hist)||[],ind:(CAR&&CAR.ind)||[],stat:{j:0,v:0,pts:0,aces:0,def:0,lj:0,lpts:0},premios:null,sv:0,sd:0,news:((CAR&&CAR.news)||[]).slice(0,12),repIni:rep,moedasT:0,melhor:null,conv:null,lider:null,rumor:false,
     rep,contrato:contrato||{anos:2,salario:salarioDe(clube,rep)},pedido:false,propostas:null,renova:null,ganhos:0,clubes};
   CAR.comp=carMontaComps();
   const g0=carProxJogo(true);carNoticia(`Começa a temporada ${temp}: ${oT(clube)} estreia ${compNo(g0.c)} contra ${oT(carAdv(g0.j,g0.c))}.`,'liga');
@@ -190,10 +209,10 @@ function carRegistraMeu(g,meus,deles){const j=g.j,souA=j.a===carEu(g.c);if(g.c==
 const carPVence=(fa,fb)=>1/(1+Math.pow(10,(fb-fa)/12));
 function carPlacar(fa,fb){const p=carPVence(fa,fb),aVence=Math.random()<p,perto=1-Math.abs(p-.5)*1.4;
   const perd=Math.max(0,Math.min(WIN-1,Math.round((WIN-1)*perto*(.35+Math.random()*.75))));return aVence?[WIN,perd]:[perd,WIN]}
-// a sua dupla: metade o clube, metade você (geral + 25 deixa na mesma escala), e ainda o entrosamento e a energia
-const carMinhaForca=()=>CLUBES[CAR.clube].f*.5+(geral(PERFIL.atr)+25)*.5+(CAR.ent-50)*.06+(CAR.energia-60)*.05;
-const carMinhaForcaSel=()=>SELECOES[0].f*.5+(geral(PERFIL.atr)+25)*.5+(CAR.energia-60)*.05;
-const carForca=t=>t===CAR.clube?(CAR.lesao?CLUBES[t].f-LESAO.semMim:carMinhaForca()):t===BRASIL&&CAR.comp.cdm?(CAR.lesao?SELECOES[0].f-LESAO.semMim:carMinhaForcaSel()):T(t).f;
+// a sua dupla: metade o clube, metade você (geral + 25 deixa na mesma escala), e ainda o entrosamento
+const carMinhaForca=()=>CLUBES[CAR.clube].f*.5+(geral(PERFIL.atr)+25)*.5+(CAR.ent-50)*.06;
+const carMinhaForcaSel=()=>SELECOES[0].f*.5+(geral(PERFIL.atr)+25)*.5;
+const carForca=t=>t===CAR.clube?carMinhaForca():t===BRASIL&&CAR.comp.cdm?carMinhaForcaSel():T(t).f;
 // rodada r de todas as ligas (a sua e as outras); notícias só da sua
 function carSimulaResto(r){let zebra=null;
   for(const l of LIGAS_JOGAVEIS){const R=CAR.L[l].rod[r];if(!R)continue;
@@ -209,9 +228,8 @@ function carClassif(l=CAR.liga){const tb=CAR.L[l].tab;return clubesDa(l).slice()
   return b.pts-a.pts||b.v-a.v||(b.pp-b.pc)-(a.pp-a.pc)||b.pp-a.pp||CLUBES[y].f-CLUBES[x].f})}
 const carPos=()=>carClassif().indexOf(CAR.clube)+1;
 // passa para o dia seguinte: o que ficou para trás sem você (rodadas, copas sem você, fases depois de cair) é simulado
-function carAvanca(){
+function carAvanca(){do{
   CAR.dia++;
-  if(CAR.lesao&&--CAR.lesao.dias<=0){carNoticia('Recuperado: você está liberado pelo departamento médico.','les');CAR.lesao=null}
   for(let d=1;d<CAR.dia&&d<=CAR.cal.length;d++){const s=CAR.cal[d-1];if(s.t!=='jogo')continue;
     if(s.c==='liga')carSimulaResto(s.k);
     else if(s.c==='lib'||s.c==='ucl'){carCompSimula('lib',s.k);carCompSimula('ucl',s.k)} // as duas copas continentais andam juntas
@@ -220,45 +238,63 @@ function carAvanca(){
   // depois da liga: sem Seleção (ou eliminado/campeão na Copa do Mundo, ou no Verão das carreiras antigas) a temporada termina
   const s=carSlot(),V=s&&(s.b==='cdm'||s.b==='ver')&&(CAR.comp[s.b]||null);
   if(!CAR.fim&&(CAR.dia>CAR.cal.length||(s&&(s.b==='cdm'||s.b==='ver')&&(!V||V.fora||V.campeao!=null))))carFechaTemporada();
+  }while(!CAR.fim&&carTipo()==='descanso'); // dia sem nada para você (sem jogo de copa, dias de descanso das carreiras antigas): passa sozinho
 }
-// energia, entrosamento, reputação e salário depois do jogo; fecha a fase e passa o dia
-function carDepoisDoJogo(venceu,g,semMim){
-  carGarante();const eAntes=CAR.energia,eu=carEu(g.c),adv=carAdv(g.j,g.c),pe=g.j.a===eu?g.j.pa:g.j.pb,pd=g.j.a===eu?g.j.pb:g.j.pa;
-  if(semMim)CAR.energia=clamp(CAR.energia+15,0,100); // lesionado: o clube joga sem você e você só se recupera
-  else{CAR.energia=clamp(CAR.energia+ENERGIA.jogo,0,100);if(g.c!=='cdm')CAR.ent=clamp(CAR.ent+(venceu?8:5),0,100);
-    CAR.rep=clamp(CAR.rep+(venceu?REPUT.vitoria:REPUT.derrota),0,100);if(venceu)CAR.sv=(CAR.sv||0)+1;else CAR.sd=(CAR.sd||0)+1;
-    if(venceu&&(!CAR.melhor||pe-pd>CAR.melhor.s))CAR.melhor={s:pe-pd,pe,pd,eu,adv,rot:carRotulo(g)}}
+// entrosamento, reputação e salário depois do jogo; fecha a fase e passa o dia
+// seus números num jogo simulado: uma parte dos pontos da dupla (mais com ataque alto), aces e defesas
+function carStatSim(pe){const A=PERFIL.atr,pts=Math.round(pe*clamp(.5+(A.atq-50)/250+sorteia(-.1,.1),.25,.8));let aces=0;
+  for(let i=0;i<pts;i++)if(Math.random()<.1+(A.atq-50)/500)aces++; // cada ponto tem uma chance de ter sido de saque
+  return {pts,aces,def:Math.max(0,Math.round(sorteia(1,5)+(A.def-50)/20))}}
+function carDepoisDoJogo(venceu,g,st){
+  carGarante();const eu=carEu(g.c),adv=carAdv(g.j,g.c),pe=g.j.a===eu?g.j.pa:g.j.pb,pd=g.j.a===eu?g.j.pb:g.j.pa;
+  st=st||carStatSim(pe);const E=CAR.stat;E.j++;if(venceu)E.v++;E.pts+=st.pts;E.aces+=st.aces;E.def+=st.def;if(g.c==='liga'){E.lj++;E.lpts+=st.pts}
+  if(g.c!=='cdm')CAR.ent=clamp(CAR.ent+(venceu?8:5),0,100);
+  CAR.rep=clamp(CAR.rep+(venceu?REPUT.vitoria:REPUT.derrota),0,100);if(venceu)CAR.sv=(CAR.sv||0)+1;else CAR.sd=(CAR.sd||0)+1;
+  if(venceu&&(!CAR.melhor||pe-pd>CAR.melhor.s))CAR.melhor={s:pe-pd,pe,pd,eu,adv,rot:carRotulo(g)};
   const sal=CAR.contrato.salario;PERFIL.moedas+=sal;CAR.ganhos=(CAR.ganhos||0)+sal;CAR.moedasT=(CAR.moedasT||0)+sal;salvaPerfil();perfilLobby(); // salário do jogo
-  carNoticia(`${T(eu).nome} ${venceu?'vence '+oT(adv):'perde para '+oT(adv)} por ${pe} x ${pd} (${carRotulo(g)})${semMim?', sem você em quadra':''}.`,'res');
+  carNoticia(`${T(eu).nome} ${venceu?'vence '+oT(adv):'perde para '+oT(adv)} por ${pe} x ${pd} (${carRotulo(g)}).`,'res');
   const extra=g.c==='liga'?(carSimulaResto(g.k),null):carCompSimula(g.c,g.k)||{};
-  // lesão: só com a energia baixa antes do jogo
-  let lesMsg=null;if(!semMim){const p=eAntes<15?LESAO.chance15:eAntes<30?LESAO.chance30:0;
-    if(p&&Math.random()<p){const dias=LESAO.diasMin+(Math.random()*(LESAO.diasMax-LESAO.diasMin+1)|0),nome=LESOES[Math.random()*LESOES.length|0];
-      CAR.lesao={dias,nome};CAR.nLes=(CAR.nLes||0)+1;carNoticia(`Lesão: ${nome.toLowerCase()}. Você fica ${dias} dias fora.`,'les');
-      lesMsg=`Lesão: ${nome.toLowerCase()} (${dias} dias fora). Jogar cansado aumenta o risco.`}}
-  carAvanca();carSalva();carCard();return {sal,extra:extra&&(extra.msg||extra.titulo)?extra:null,lesMsg};
+  carAvanca();carSalva();carCard();return {sal,st,extra:extra&&(extra.msg||extra.titulo)?extra:null};
 }
+// prêmios individuais: os candidatos são o jogador de cada clube (o parceiro de dupla de lá) e você
+function carPremios(){
+  const E=CAR.stat,euNome=PERFIL.nome||'Você',titulo=(k,l)=>(CAR.ult[l][0]===k?4:0)+(['lib','ucl'].some(c=>CAR.comp[c]&&CAR.comp[c].campeao===k)?4:0);
+  const cand=l=>clubesDa(l).map(k=>{const t=CAR.L[l].tab[k],pos=CAR.ult[l].indexOf(k)+1,eu=k===CAR.clube,pts=eu?Math.max(0,t.pp-E.lpts):Math.round(t.pp*sorteia(.4,.6));
+      return {nome:CLUBES[k].par,k,pts,r:pts/Math.max(1,t.j)+t.v/Math.max(1,t.j)*6+(13-pos)*.3+sorteia(0,1.2),b:titulo(k,l)}})
+    .concat(l===CAR.liga?[(()=>{const t=carEuTab();return {nome:euNome,k:CAR.clube,eu:true,pts:E.lpts,r:E.lpts/Math.max(1,E.lj)+t.v/Math.max(1,t.j)*6+(13-CAR.pos)*.3+sorteia(0,1.2),
+      b:titulo(CAR.clube,CAR.liga)+(CAR.comp.cdm&&CAR.comp.cdm.campeao===BRASIL?6:0)}})()]:[]);
+  const minha=cand(CAR.liga).sort((a,b)=>b.r-a.r),art=minha.slice().sort((a,b)=>b.pts-a.pts)[0];
+  const todos=LIGAS_JOGAVEIS.flatMap(l=>cand(l).sort((a,b)=>b.r-a.r).slice(0,3)).map(x=>({...x,rb:x.r+x.b})).sort((a,b)=>b.rb-a.rb);
+  const P0=CAR.premios={bola:todos[0],craque:minha[0],artilheiro:art,dupla:minha.slice(0,2)};
+  const nomeP={bola:'Bola de Ouro',craque:'Craque '+compDo('liga'),artilheiro:'Artilheiro '+compDo('liga'),dupla:'Dupla da temporada · '+LIGAS[CAR.liga].curto};
+  for(const p of ['bola','craque','artilheiro','dupla']){const ganhou=p==='dupla'?P0.dupla.some(x=>x.eu):P0[p].eu;if(!ganhou)continue;
+    const pr=PREMIO_IND[p];CAR.ind.push({p,nome:nomeP[p],temp:CAR.temp,k:CAR.clube});CAR.rep=clamp(CAR.rep+pr.rep,0,100);
+    PERFIL.xp+=pr.xp;PERFIL.moedas+=pr.moedas;CAR.moedasT=(CAR.moedasT||0)+pr.moedas;while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++}
+    carNoticia(`Prêmio: você é ${p==='dupla'?'eleito para a '+nomeP[p]:p==='bola'?'o vencedor da Bola de Ouro':'o '+nomeP[p]}! +${pr.xp} XP, +${pr.moedas} moedas.`,'tit')}
+  if(!P0.bola.eu)carNoticia(`Bola de Ouro: ${P0.bola.nome} (${CLUBES[P0.bola.k].nome}).`,'liga');
+  salvaPerfil()}
 function carFechaTemporada(){
   if(CAR.fim)return;
   for(let r=0;r<nRod();r++)carSimulaResto(r); // garante as ligas completas
-  for(const c of ['lib','ucl'])while(CAR.comp[c]&&CAR.comp[c].campeao==null)carCompSimula(c,CAR.comp[c].fases.length-1);
+  for(const c of ['est','lib','ucl','cdm','cdb','ver'])while(CAR.comp[c]&&CAR.comp[c].campeao==null)carCompSimula(c,CAR.comp[c].fases.length-1); // o que faltar das copas
   const pos=carPos();CAR.fim=true;CAR.pos=pos;for(const l of LIGAS_JOGAVEIS)CAR.ult[l]=carClassif(l);
   const lc=LIGAS[CAR.liga].nome;
   carNoticia(pos===1?`${OT(CAR.clube)} é campeão ${compDo('liga')}, com você!`:`${OT(carClassif()[0])} é campeão ${compDo('liga')}. ${OT(CAR.clube)} termina em ${pos}º.`,'tit');
   const pr=pos===1?{nome:'Campeão '+compDo('liga'),xp:300,moedas:300}:pos<=4?{nome:pos+'º lugar '+compNo('liga'),xp:150,moedas:120}:{nome:pos+'º lugar '+compNo('liga'),xp:50,moedas:40};
   if(pos===1){if(CAR.liga==='bra')CAR.titulos=(CAR.titulos||0)+1;CAR.conq.push({c:'liga',liga:CAR.liga,k:CAR.clube,temp:CAR.temp,nome:lc})}
+  carPremios();
   // histórico da temporada (aba Carreira)
   const cp=minhaCopa(),res=c=>CAR.comp[c]?carCompRes(c):null;
-  CAR.hist.push({temp:CAR.temp,k:CAR.clube,liga:CAR.liga,pos,est:res('est'),estN:CAR.comp.est?CAR.comp.est.nome:null,copa:cp,cont:res(cp),cdb:res('cdb'),ver:res('ver'),cdm:res('cdm'),v:CAR.sv||0,d:CAR.sd||0});
+  CAR.hist.push({temp:CAR.temp,k:CAR.clube,liga:CAR.liga,pos,est:res('est'),estN:CAR.comp.est?CAR.comp.est.nome:null,copa:cp,cont:res(cp),cdb:res('cdb'),ver:res('ver'),cdm:res('cdm'),v:CAR.sv||0,d:CAR.sd||0,st:{pts:CAR.stat.pts,aces:CAR.stat.aces,def:CAR.stat.def},prem:CAR.ind.filter(x=>x.temp===CAR.temp).map(x=>x.p)});
   CAR.rep=clamp(CAR.rep+(pos===1?REPUT.campeao:pos<=4?REPUT.g4:pos>=10?REPUT.z3:0),0,100);
   // contrato: menos uma temporada; abre a janela de transferências
   CAR.contrato.anos--;CAR.propostas=carGeraPropostas();
-  CAR.renova=CAR.contrato.anos<=0?{anos:2,salario:salarioDe(CAR.clube,CAR.rep)}:null; // contrato acabou: o seu clube oferece renovação
+  CAR.renova=CAR.contrato.anos<=0?{k:CAR.clube,anos:2,salario:salarioDe(CAR.clube,CAR.rep),int:CAR.rep*.7+(13-pos)*2.5-exigencia(CAR.clube)+15}:null; // contrato acabou: o seu clube oferece renovação
   PERFIL.xp+=pr.xp;PERFIL.moedas+=pr.moedas;CAR.moedasT=(CAR.moedasT||0)+pr.moedas;let subiu=0;
   while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++;subiu++}
   salvaPerfil();perfilLobby();CAR.premio={...pr,subiu};
 }
-// ---- partida de verdade: uniformes dos dois times, escudo no peito, fôlego pela energia, parceiro pelo entrosamento ----
+// ---- partida de verdade: uniformes dos dois times, escudo no peito, parceiro pelo entrosamento ----
 function carUniformes(adv,eu=CAR.clube){
   const me=T(eu),ad=adv!=null?T(adv):null;
   const L=(base,cam,ber,esc)=>({...base,camisa:cam,bermuda:ber,esc});
@@ -270,21 +306,20 @@ function carUniformes(adv,eu=CAR.clube){
 function carAtributos(adv,sel){
   const e=sel?60:CAR.ent;Q.atr={pas:Math.round(40+e*.4),atq:Math.round(50+e*.15),def:Math.round(50+e*.15),fol:50};
   const b=T(adv).f-25;C1.atr={atq:b+2,def:b,pas:b,fol:b};C2.atr={atq:b,def:b+2,pas:b,fol:b};
-  P.stMax=.55+.45*CAR.energia/100;
 }
 function carLimpa(){delete Q.atr;delete C1.atr;delete C2.atr;delete P.stMax;uniformesNormais()}
 function carreiraJogar(){
-  const g=carJogoDoDia();CR.g=g;CR.eu=carEu(g.c);CR.adv=carAdv(g.j,g.c);CR.jogo=true;carUniformes(CR.adv,CR.eu);carAtributos(CR.adv,g.c==='cdm');
+  const g=carJogoDoDia();CR.g=g;CR.eu=carEu(g.c);CST={pts:0,aces:0,def:0};CR.adv=carAdv(g.j,g.c);CR.jogo=true;carUniformes(CR.adv,CR.eu);carAtributos(CR.adv,g.c==='cdm');
   $('torneio').classList.add('off');start();
 }
 function carreiraFim(){
   const g=CR.g||carJogoDoDia(),venceu=S.ps>S.cs,adv=CR.adv,eu=carEu(g.c),rot=carRotulo(g);
-  carRegistraMeu(g,S.ps,S.cs);CR.jogo=false;CR.g=null;carLimpa();
-  const r=recompensa(S.ps,S.cs),{sal,extra,lesMsg}=carDepoisDoJogo(venceu,g);r.itens.push(['Salário '+doT(CAR.clube),0,sal]);r.moedas+=sal;
+  carRegistraMeu(g,S.ps,S.cs);CR.jogo=false;CR.g=null;carLimpa();const st=CST||{pts:0,aces:0,def:0};CST=null;
+  const r=recompensa(S.ps,S.cs),{sal,extra}=carDepoisDoJogo(venceu,g,st);r.itens.push(['Salário '+doT(CAR.clube),0,sal]);r.moedas+=sal;
   if(extra&&extra.titulo){const t=extra.titulo;r.itens.push([t.nome,t.xp,t.moedas]);r.xp+=t.xp;r.moedas+=t.moedas}
-  const msg=(venceu?'Vitória! ':'Derrota. ')+T(eu).sig+' '+S.ps+' x '+S.cs+' '+T(adv).sig+'  ·  '+rot+'  ·  +'+r.xp+' XP  ·  +'+r.moedas+' moedas'+carExtraTxt(extra)+(lesMsg?'  ·  '+lesMsg:'');
+  const msg=(venceu?'Vitória! ':'Derrota. ')+T(eu).sig+' '+S.ps+' x '+S.cs+' '+T(adv).sig+'  ·  '+rot+'  ·  +'+r.xp+' XP  ·  +'+r.moedas+' moedas'+carExtraTxt(extra);
   telaFim({tipo:rot,tit:extra&&extra.titulo?extra.titulo.nome+'!':venceu?'Vitória!':'Derrota',ok:venceu,
-    plc:{a:T(eu).nome,b:T(adv).nome,pa:S.ps,pb:S.cs,ia:tUrl(eu),ib:tUrl(adv)},r,btns:[['Continuar',()=>carreiraCentral(msg),true]]});
+    plc:{a:T(eu).nome,b:T(adv).nome,pa:S.ps,pb:S.cs,ia:tUrl(eu),ib:tUrl(adv)},stats:[['Seus pontos',st.pts],['Aces',st.aces],['Defesas',st.def]],r,btns:[['Continuar',()=>carreiraCentral(msg),true]]});
 }
 const carExtraTxt=x=>!x?'':x.titulo?'  ·  '+x.titulo.nome+'! +'+x.titulo.xp+' XP, +'+x.titulo.moedas+' moedas':x.msg?'  ·  '+x.msg:'';
 function carreiraSimular(){
@@ -292,22 +327,16 @@ function carreiraSimular(){
   carRegistraMeu(g,a,b);
   const xp=10+(venceu?20:0),moedas=5+(venceu?15:0);PERFIL.xp+=xp;PERFIL.moedas+=moedas;let subiu=0;
   while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++;subiu++}salvaPerfil();perfilLobby();
-  const {sal,extra,lesMsg}=carDepoisDoJogo(venceu,g);
-  carreiraCentral('Simulado: '+(venceu?'vitória ':'derrota ')+T(eu).sig+' '+a+' x '+b+' '+T(adv).sig+'  ·  '+rot+'  ·  +'+xp+' XP  ·  +'+(moedas+sal)+' moedas (salário '+sal+')'+carExtraTxt(extra)+(lesMsg?'  ·  '+lesMsg:''));
+  const {sal,st,extra}=carDepoisDoJogo(venceu,g);
+  carreiraCentral('Simulado: '+(venceu?'vitória ':'derrota ')+T(eu).sig+' '+a+' x '+b+' '+T(adv).sig+'  ·  '+rot+'  ·  seus pontos: '+st.pts+'  ·  +'+xp+' XP  ·  +'+(moedas+sal)+' moedas (salário '+sal+')'+carExtraTxt(extra));
   if(subiu||PERFIL.pontos)setTimeout(()=>abreNivel(subiu),600);
 }
-// lesionado: o clube joga sem você (mais fraco); você recebe o salário e recupera energia
-function carreiraSemMim(){const g=carJogoDoDia(),eu=carEu(g.c),adv=carAdv(g.j,g.c),[a,b]=carPlacar(carForca(eu),T(adv).f),venceu=a>b;
-  carRegistraMeu(g,a,b);const {extra}=carDepoisDoJogo(venceu,g,true);
-  carreiraCentral(`Sem você (lesionado): ${T(eu).sig} ${a} x ${b} ${T(adv).sig}  ·  ${carRotulo(g)}`+carExtraTxt(extra))}
-function carreiraFisio(){CAR.energia=clamp(CAR.energia+LESAO.fisio,0,100);carAvanca();carSalva();carCard();carreiraCentral('Fisioterapia: +'+LESAO.fisio+' de energia.'+(CAR.lesao?' Faltam '+CAR.lesao.dias+(CAR.lesao.dias>1?' dias':' dia')+' de recuperação.':' Você está recuperado!'))}
-// ---- dias sem jogo ----
-function carreiraDescansar(){CAR.energia=clamp(CAR.energia+ENERGIA.descanso,0,100);carAvanca();carSalva();carCard();carreiraCentral('Dia de descanso: a energia subiu para '+CAR.energia+'.')}
-function carreiraFolga(){CAR.energia=clamp(CAR.energia+ENERGIA.folga,0,100);carAvanca();carSalva();carCard();carreiraCentral('Você pulou o treino: +'+ENERGIA.folga+' de energia, sem evolução.')}
+// ---- dia de treino ----
+function carreiraFolga(){carAvanca();carSalva();carCard();carreiraCentral('Você pulou o treino: sem evolução nem entrosamento.')}
 function carreiraTreino(ex){CR.treino=true;carUniformes(null);treinoComeca(ex)}
 function carreiraTreinoFim(ok,r,txt,info){
   CR.treino=false;carLimpa();S.state='over';
-  CAR.energia=clamp(CAR.energia+ENERGIA.treino,0,100);CAR.ent=clamp(CAR.ent+4,0,100);carAvanca();carSalva();carCard();perfilLobby();
+  CAR.ent=clamp(CAR.ent+4,0,100);carAvanca();carSalva();carCard();perfilLobby();
   const ex=r.itens.find(i=>/ \+1$/.test(i[0]));
   const msg=(ok?'Treino concluído! ':'Treino não concluído. ')+txt+(ex?'  ·  '+ex[0]:'')+(ok?'  ·  +'+r.xp+' XP':'')+'  ·  entrosamento +4';
   telaFim({tipo:'Carreira · dia de treino',tit:ok?'Treino concluído!':'Treino não concluído',ok,...(info||{}),stats:[...((info&&info.stats)||[]).slice(0,2),['Entrosamento','+4']],r,btns:[['Continuar',()=>carreiraCentral(msg),true]]});
@@ -340,15 +369,18 @@ function carAbaCarreira(){
   const chips=`<div class="cfil"><button class="${f==='geral'?'on':''}" data-car="filtro" data-f="geral">Geral</button>${meus.map(k=>`<button class="${f===k?'on':''}" data-car="filtro" data-f="${k}">${esc(k)}${CLUBES[k].nome}</button>`).join('')}</div>`;
   // temporadas: as já encerradas + a atual
   const cp=minhaCopa(),res=c=>CAR.comp[c]?carCompRes(c):null;
-  const atual=CAR.fim?null:{temp:CAR.temp,k:CAR.clube,liga:CAR.liga,pos:carEuTab().j?carPos():null,est:res('est'),estN:CAR.comp.est?CAR.comp.est.nome:null,copa:cp,cont:res(cp),cdb:res('cdb'),ver:res('ver'),cdm:res('cdm'),v:CAR.sv||0,d:CAR.sd||0,agora:true};
+  const atual=CAR.fim?null:{temp:CAR.temp,k:CAR.clube,liga:CAR.liga,st:{pts:CAR.stat.pts},pos:carEuTab().j?carPos():null,est:res('est'),estN:CAR.comp.est?CAR.comp.est.nome:null,copa:cp,cont:res(cp),cdb:res('cdb'),ver:res('ver'),cdm:res('cdm'),v:CAR.sv||0,d:CAR.sd||0,agora:true};
   const temps=[...CAR.hist,...(atual?[atual]:[])].filter(doF).reverse();
   const conq=CAR.conq.filter(doF);
-  const jogos=temps.reduce((a,t)=>a+t.v+t.d,0),vit=temps.reduce((a,t)=>a+t.v,0);
+  const jogos=temps.reduce((a,t)=>a+t.v+t.d,0),vit=temps.reduce((a,t)=>a+t.v,0),pts=temps.reduce((a,t)=>a+((t.st&&t.st.pts)||0),0);
   const num=(n,v)=>`<div class="cnum"><small>${n}</small><b>${v}</b></div>`;
-  const nums=`<div class="cnums cnc">${num('Temporadas',temps.length)}${f==='geral'?num('Clubes',meus.length):''}${num('Títulos',conq.length)}${num('Jogos',jogos)}${num('Vitórias',vit+(jogos?' · '+Math.round(vit/jogos*100)+'%':''))}</div>`;
+  const nums=`<div class="cnums cnc">${num('Temporadas',temps.length)}${f==='geral'?num('Clubes',meus.length):''}${num('Títulos',conq.length)}${num('Jogos',jogos)}${num('Pontos',pts)}${num('Vitórias',vit+(jogos?' · '+Math.round(vit/jogos*100)+'%':''))}</div>`;
   // títulos agrupados pelo nome (cada liga e cada estadual separados); as competições atuais aparecem mesmo sem título
   const base=[['liga',LIGAS[CAR.liga].nome],[cp,COMP_NOME[cp]],...(LIGAS[CAR.liga].estadual&&CAR.comp.est?[['est',CAR.comp.est.nome]]:[]),['cdm',COMP_NOME.cdm]];
   const grupos=[...base];for(const x of conq)if(!grupos.some(([c,n])=>c===x.c&&n===x.nome))grupos.push([x.c,x.nome]);
+  const MED=`<svg class="trof med" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 7H9zM13 2h4l-2 7h-4z" fill="#4f86ff"/><circle cx="12" cy="15" r="6.2" fill="#ffc94a"/><circle cx="12" cy="15" r="4.2" fill="none" stroke="#fff3c4" stroke-width="1"/></svg>`;
+  const ind=(CAR.ind||[]).filter(doF),gi=[...new Set(ind.map(x=>x.nome))];
+  const cardsInd=gi.length?gi.map(n=>{const l=ind.filter(x=>x.nome===n);return `<div class="tcard">${MED}<div><b>${n}</b><span>${l.length}×</span><div class="tlist">${l.map(x=>`<i>${esc(x.k)}T${x.temp}</i>`).join('')}</div></div></div>`}).join(''):'<p class="cst">Ainda nenhum. No fim de cada temporada saem a Bola de Ouro, o Craque e o Artilheiro da liga e a Dupla da temporada.</p>';
   const cards=grupos.map(([c,n])=>{const l=conq.filter(x=>x.c===c&&x.nome===n);
     return `<div class="tcard${l.length?'':' vazio'}">${TROFEU(COMP_COR[c],!l.length)}<div><b>${n}</b><span>${l.length?l.length+(l.length>1?' títulos':' título'):'Nenhum ainda'}</span>
       ${l.length?`<div class="tlist">${l.map(x=>`<i>${esc(x.c==='cdm'?BRASIL:x.k)}${x.temp?'T'+x.temp:'antes do registro'}</i>`).join('')}</div>`:''}</div></div>`}).join('');
@@ -359,10 +391,10 @@ function carAbaCarreira(){
   const linhas=temps.map(t=>{const lg=t.liga||'bra',copa=t.cont!=null?cel(t.cont,t.copa,COMP_CURTO[t.copa]):t.cdb?cel(t.cdb,'cdb','Copa do BR'):cel(null);
     const sel=t.cdm?cel(t.cdm,'cdm'):t.ver?cel(t.ver,'ver','Verão'):cel(null);
     return `<tr${t.agora?' class="agora"':''}><td>T${t.temp}${t.agora?' <small>em andamento</small>':''}</td><td>${esc(t.k)}${CLUBES[t.k].nome}</td>
-      ${cel(t.pos?(t.pos===1&&!t.agora?'Campeão':t.pos+'º'):null,'liga',LIGAS[lg].curto)}${copa}${cel(t.est&&t.estN?t.est:null,'est')}${sel}<td>${t.v} · ${t.d}</td></tr>`}).join('');
+      ${cel(t.pos?(t.pos===1&&!t.agora?'Campeão':t.pos+'º'):null,'liga',LIGAS[lg].curto)}${copa}${cel(t.est&&t.estN?t.est:null,'est')}${sel}<td>${t.v} · ${t.d}</td><td>${t.st?t.st.pts:'—'}${(t.prem||[]).includes('bola')?' '+TROFEU('#4f86ff'):''}</td></tr>`}).join('');
   const falta=CAR.temp>1&&CAR.hist.length<CAR.temp-1?`<p class="cst">As temporadas jogadas antes desta atualização não têm o histórico detalhado.</p>`:'';
-  return `${chips}${nums}<div class="cgrid c2 ccarr"><div class="ccond"><h5>Títulos</h5><div class="tcards">${cards}</div></div>
-    <div class="ccol"><div class="ccond"><h5>Temporadas</h5><div class="tw"><table class="ctab chtab"><thead><tr><th>Temp.</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Estadual</th><th>Seleção</th><th>V · D</th></tr></thead><tbody>${linhas}</tbody></table></div>${falta}</div>
+  return `${chips}${nums}<div class="cgrid c2 ccarr"><div class="ccol"><div class="ccond"><h5>Títulos</h5><div class="tcards">${cards}</div></div><div class="ccond"><h5>Prêmios individuais</h5><div class="tcards">${cardsInd}</div></div></div>
+    <div class="ccol"><div class="ccond"><h5>Temporadas</h5><div class="tw"><table class="ctab chtab"><thead><tr><th>Temp.</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Estadual</th><th>Seleção</th><th>V · D</th><th>Pts</th></tr></thead><tbody>${linhas}</tbody></table></div>${falta}</div>
     <div class="ccond creset">${carZerar?`<p>Apagar a carreira inteira (clubes, títulos, temporadas)? Seu nível, atributos e moedas continuam.</p><div class="cacoes"><button class="perigo" data-car="zerar2">Sim, apagar e recomeçar</button><button class="sec" data-car="zerar0">Cancelar</button></div>`
       :`<button class="lk vermelho" data-car="zerar1">Recomeçar carreira do zero</button>`}</div></div></div>`}
 // chaveamento de uma copa, fase por fase
@@ -382,59 +414,53 @@ function carreiraCentral(msg){
   carGarante();saiVitrine();const t=$('torneio');t.classList.add('car');t.classList.remove('lado');carUltMsg=msg||'';
   const c=CLUBES[CAR.clube],lg=LIGAS[CAR.liga],tipo=CAR.fim?null:carTipo(),g=!CAR.fim&&carJogoDoDia(),adv=g&&g.j?carAdv(g.j,g.c):null,euT=g?carEu(g.c):CAR.clube,eu=carEuTab(),jogou=eu.j>0;
   $('tt').textContent='';$('ts').textContent='';
-  const enCor=CAR.energia>60?'#2fdf6a':CAR.energia>30?'#ffd23f':'#ff5a5a',folMax=Math.round(55+45*CAR.energia/100);
   const posDe=k=>carClassif(ligaDe(k)).indexOf(k)+1,sub=k=>carSub(k,posDe);
   const esc=tImg;
-  // próximo jogo (aparece nos dias de descanso e treino)
+  // próximo jogo (aparece nos dias de treino)
   const pj=!CAR.fim&&tipo!=='jogo'&&carProxJogo(),pa=pj&&pj.j?carAdv(pj.j,pj.c):null,pe=pj?carEu(pj.c):CAR.clube;
   const proxJogo=pj?`<div class="cpj"><small>Próximo jogo · dia ${pj.d} · ${carRotulo(pj)}</small><div class="cpjl">${esc(pe)}<b>${T(pe).sig}</b><em>x</em>${pa!=null?`<b>${T(pa).sig}</b>${esc(pa)}<span>${pa<100&&jogou&&ligaDe(pa)===CAR.liga?'Eles estão em '+posDe(pa)+'º '+compNo('liga'):sub(pa)}</span>`:'<b>?</b><span>Adversário a definir</span>'}</div></div>`:'';
   // card do dia: o que fazer hoje, com os botões dentro
   let hoje='',jan='';
   if(CAR.fim){const p=CAR.premio||{},ct=CAR.contrato,props=CAR.propostas||[];
     // fica no clube: renovação (se o contrato acabou) ou segue o contrato atual
-    const fica=CAR.renova?`<div class="prop fica">${esc(CAR.clube)}<div><b>Renovar com ${oT(CAR.clube)}</b><small>${CAR.renova.salario} moedas por jogo · ${CAR.renova.anos} temporadas · parceiro ${c.par}</small></div><button class="pri" data-car="fica">Renovar</button></div>`
+    const negBtns=(id,q)=>q.neg?'':carNegAberta===id?`<div class="negops"><span>Pedir:</span><button data-car="neg" data-i="${id}" data-o="sal">Mais salário (+${Math.round(NEGOCIA.aumento*100)}%)</button><button data-car="neg" data-i="${id}" data-o="mais">Contrato mais longo</button><button data-car="neg" data-i="${id}" data-o="menos">Contrato mais curto</button><button class="x" data-car="negx">Cancelar</button></div>`:'';
+    const negB=(id,q)=>q.neg||q.retirada?'':`<button class="neg" data-car="nega" data-i="${id}">Negociar</button>`;
+    const multa=carMulta(),podeSair=PERFIL.moedas>=multa;
+    const fica=CAR.renova?`<div class="prop fica">${esc(CAR.clube)}<div><b>Renovar com ${oT(CAR.clube)}</b><small>${CAR.renova.salario} moedas por jogo · ${CAR.renova.anos} ${CAR.renova.anos>1?'temporadas':'temporada'} · parceiro ${c.par}</small></div><div class="pbtns">${negB('r',CAR.renova)}<button class="pri" data-car="fica">Renovar</button></div>${negBtns('r',CAR.renova)}</div>`
       :`<div class="prop fica">${esc(CAR.clube)}<div><b>Ficar ${noT(CAR.clube)}</b><small>Contrato atual: ${ct.salario} moedas por jogo · ${ct.anos} ${ct.anos>1?'temporadas':'temporada'} restante${ct.anos>1?'s':''}</small></div><button class="pri" data-car="fica">Ficar</button></div>`;
     const comps=['est','liga',minhaCopa(),'cdm','cdb','ver'].filter(k=>k==='liga'||CAR.comp[k]);
     const resumoT=comps.map(k=>{const r=carCompRes(k);return `<div class="kv"><span>${compNome(k)}</span><b${r==='Campeão'?' class="ouro"':''}>${r==='Campeão'?TROFEU(COMP_COR[k])+' ':''}${r}</b></div>`}).join('');
     const tt=CAR.conq.filter(x=>x.temp===CAR.temp),jg=(CAR.sv||0)+(CAR.sd||0),m=CAR.melhor,dr=CAR.rep-(CAR.repIni??CAR.rep);
     const n2=(n,v)=>`<div class="cnum"><small>${n}</small><b>${v}</b></div>`;
     hoje=`<div class="cdia fim cresumo2"><small>Resumo da temporada ${CAR.temp} · ${c.nome}</small><b>${CAR.pos===1?'Campeão '+compDo('liga')+'!':tt.length?tt.length+(tt.length>1?' títulos na temporada':' título na temporada'):CAR.pos+'º lugar '+compNo('liga')}</b>
-    <div class="rnums">${n2('Jogos',jg)}${n2('Vitórias',CAR.sv||0)}${n2('Derrotas',CAR.sd||0)}${n2('Aproveit.',jg?Math.round((CAR.sv||0)/jg*100)+'%':'—')}</div>
+    <div class="rnums r6">${n2('Jogos',jg)}${n2('Vitórias',CAR.sv||0)}${n2('Aproveit.',jg?Math.round((CAR.sv||0)/jg*100)+'%':'—')}${n2('Pontos',CAR.stat.pts)}${n2('Aces',CAR.stat.aces)}${n2('Defesas',CAR.stat.def)}</div>
     <div class="cresumo">${resumoT}</div>
     <div class="rextra">${m?`<div class="kv"><span>Melhor vitória</span><b>${T(m.eu).sig} ${m.pe} x ${m.pd} ${T(m.adv).sig} · ${m.rot.split(' · ')[0]}</b></div>`:''}
       <div class="kv"><span>Reputação</span><b>${CAR.repIni??CAR.rep} → ${CAR.rep} (${dr>=0?'+':''}${dr})</b></div>
       <div class="kv"><span>Moedas na temporada</span><b>${CAR.moedasT||0} (salários ${CAR.ganhos||0})</b></div>
-      ${CAR.nLes?`<div class="kv"><span>Lesões</span><b>${CAR.nLes}</b></div>`:''}</div>
+</div>
     <p>A janela de transferências está aberta${props.length?': '+props.length+(props.length>1?' propostas':' proposta')+' esperando você.':'.'}</p>
     <div class="cacoes"><button class="pri" data-car="aba" data-aba="contrato">Ver a janela ▸</button></div></div>`;
-    jan=`<div class="cjan"><h5>Janela de transferências</h5><p class="jsub">${props.length?props.length+(props.length>1?' clubes querem':' clube quer')+' você'+(CAR.pedido?' (você pediu para ser negociado)':'')+'.':'Nenhum clube fez proposta nesta janela.'+(CAR.pedido?'':' Pedir para ser negociado durante a temporada atrai mais clubes.')}</p>
-      ${props.map((q,i)=>`<div class="prop">${esc(q.k)}<div><b>${CLUBES[q.k].nome} <span class="plg">${LIGAS[ligaDe(q.k)].nome}</span></b><small>${q.salario} moedas por jogo · ${q.anos} ${q.anos>1?'temporadas':'temporada'} · parceiro ${CLUBES[q.k].par}</small></div><button class="sec" data-car="aceita" data-i="${i}">Aceitar</button></div>`).join('')}
+    jan=`<div class="cjan"><h5>Janela de transferências</h5><p class="jsub">${props.length?props.length+(props.length>1?' clubes querem':' clube quer')+' você'+(CAR.pedido?' (você pediu para ser negociado)':'')+'. Cada proposta pode ser negociada uma vez; se o pedido não agradar, o clube pode retirar a oferta.':'Nenhum clube fez proposta nesta janela.'+(CAR.pedido?'':' Pedir para ser negociado durante a temporada atrai mais clubes.')}</p>
+      ${multa?`<p class="jmulta">Seu contrato ainda tem ${CAR.contrato.anos} ${CAR.contrato.anos>1?'temporadas':'temporada'}: para sair agora, a multa rescisória é de <b>${multa} moedas</b>${CAR.pedido?' (metade, porque você pediu para ser negociado)':''}. Você tem ${PERFIL.moedas}.</p>`:''}
+      ${props.map((q,i)=>`<div class="prop${q.retirada?' off':''}">${esc(q.k)}<div><b>${CLUBES[q.k].nome} <span class="plg">${LIGAS[ligaDe(q.k)].nome}</span></b><small>${q.retirada?'Retirou a proposta.':`${q.salario} moedas por jogo · ${q.anos} ${q.anos>1?'temporadas':'temporada'} · parceiro ${CLUBES[q.k].par}`}</small></div>
+        ${q.retirada?'':`<div class="pbtns">${negB(i,q)}<button class="sec" data-car="aceita" data-i="${i}"${podeSair?'':' disabled title="Moedas insuficientes para pagar a multa"'}>Aceitar${multa?' · multa '+multa:''}</button></div>`}${negBtns(i,q)}</div>`).join('')}
       ${fica}</div>`}
-  else if(tipo==='jogo'&&adv!=null&&CAR.lesao){
-    hoje=`<div class="cdia"><small>Hoje é dia de jogo · ${carRotulo(g)}</small><b class="lesb">Você está lesionado</b>
-    <p>${CAR.lesao.nome}: faltam ${CAR.lesao.dias} ${CAR.lesao.dias>1?'dias':'dia'} de recuperação. ${OT(euT)} enfrenta ${oT(adv)} sem você (fica mais fraco); o salário cai normalmente.</p>
-    <div class="cvs"><span>${esc(euT)}${T(euT).sig}<small>${sub(euT)}</small></span><em>x</em><span>${esc(adv)}${T(adv).sig}<small>${sub(adv)}</small></span></div>
-    <div class="cacoes"><button class="pri" data-car="semmim">Acompanhar o jogo ▸</button></div></div>`}
   else if(tipo==='jogo'&&adv!=null){
     // semana com 2 jogos: avisa no primeiro e no segundo
-    const ontem=CAR.dia>1&&carTipo(CAR.dia-1)==='jogo',amanha=carTipo(CAR.dia+1)==='jogo',ga=amanha&&carJogoDoDia(CAR.dia+1);
-    const aviso=ontem?`<p class="caviso">Segundo jogo seguido: a energia está em ${CAR.energia}.</p>`:amanha?`<p class="caviso">Semana com 2 jogos: amanhã tem ${compNome(ga.c)}.</p>`:'';
+    const amanha=carTipo(CAR.dia+1)==='jogo',ga=amanha&&carJogoDoDia(CAR.dia+1);
+    const aviso=amanha?`<p class="caviso">Semana com 2 jogos: amanhã tem ${compNome(ga.c)}.</p>`:'';
     hoje=`<div class="cdia"><small>Hoje é dia de jogo · ${carRotulo(g)}</small>
     <div class="cvs"><span>${esc(euT)}${T(euT).sig}<small>${sub(euT)}</small></span><em>x</em>
       <span>${esc(adv)}${T(adv).sig}<small>${sub(adv)}</small></span></div>${aviso}
     <div class="cacoes"><button class="pri" data-car="jogar">Jogar partida ▸</button><button class="sec" data-car="simular">Simular</button></div></div>`}
-  else if(tipo==='descanso'){const s=carSlot(),folgaCopa=s&&s.t==='jogo',C=folgaCopa&&CAR.comp[s.c],fora=C&&C.part&&!C.part.includes(carEu(s.c));
-    hoje=`<div class="cdia"><small>Hoje é dia de descanso${folgaCopa?' · '+(fora?oT(CAR.clube)+' não está '+compNo(s.c):'sem jogo '+compDo(s.c)):''}</small><b>Recuperar</b><p>Descansar devolve +${ENERGIA.descanso} de energia para o próximo jogo.</p>${proxJogo}
-    <div class="cacoes"><button class="pri" data-car="descansar">Descansar ▸</button></div></div>`}
-  else if(CAR.lesao)hoje=`<div class="cdia"><small>Hoje é dia de treino</small><b class="lesb">Fisioterapia</b><p>Lesionado (${CAR.lesao.nome.toLowerCase()}), você não treina com o grupo. A fisioterapia devolve +${LESAO.fisio} de energia; faltam ${CAR.lesao.dias} ${CAR.lesao.dias>1?'dias':'dia'} para voltar.</p>${proxJogo}
-    <div class="cacoes"><button class="pri" data-car="fisio">Fazer fisioterapia ▸</button></div></div>`;
-  else hoje=`<div class="cdia"><small>Hoje é dia de treino</small><b>Escolha o treino</b><p>Concluir dá +1 no atributo. Treinar gasta ${-ENERGIA.treino} de energia e aumenta o entrosamento.</p>
+  else hoje=`<div class="cdia"><small>Hoje é dia de treino</small><b>Escolha o treino</b><p>Concluir dá +1 no atributo, e treinar com o parceiro aumenta o entrosamento.</p>
     <div class="cexs">${Object.keys(EXS).map(k=>`<button data-car="tr" data-ex2="${k}"><b>${EXS[k].nome}</b><small>${EXS[k].desc}</small></button>`).join('')}</div>
-    ${proxJogo}<div class="cacoes"><button class="sec" data-car="folga">Pular treino (+${ENERGIA.folga} energia)</button></div></div>`;
-  // hoje e os próximos 6 dias numa linha do tempo: jogos com o escudo do adversário e a competição; descanso e treino só com um ponto
-  let prox='';if(!CAR.fim){for(let d=CAR.dia;d<=Math.min(CAR.cal.length,CAR.dia+6);d++){const tp=carTipo(d),gg=tp==='jogo'&&carJogoDoDia(d),ad=gg&&gg.j?carAdv(gg.j,gg.c):null;
+    ${proxJogo}<div class="cacoes"><button class="sec" data-car="folga">Pular treino</button></div></div>`;
+  // hoje e os próximos 6 dias numa linha do tempo: jogos com o escudo do adversário e a competição; treino só com um ponto (dias que passam sozinhos não aparecem)
+  let prox='';if(!CAR.fim){for(let d=CAR.dia,n=0;d<=CAR.cal.length&&n<7;d++){const tp=carTipo(d);if(tp==='descanso')continue;n++;const gg=tp==='jogo'&&carJogoDoDia(d),ad=gg&&gg.j?carAdv(gg.j,gg.c):null;
     prox+=`<div class="tp t-${tp}${d===CAR.dia?' hoje':''}"><div class="tc">${gg?ad!=null?`${esc(ad)}<em>x ${T(ad).sig}</em>`:'<b class="q">?</b><em>a definir</em>':''}</div>
-      <i class="pt"${gg?` style="background:${ad!=null?tCor(ad):COMP_COR[gg.c]}"`:''}></i><small>${d===CAR.dia?'Hoje':'Dia '+d}</small>${gg?`<span style="color:${COMP_COR[gg.c]}">${compCurto(gg.c)}</span>`:`<span>${tp==='descanso'?'Descanso':'Treino'}</span>`}</div>`}}
+      <i class="pt"${gg?` style="background:${ad!=null?tCor(ad):COMP_COR[gg.c]}"`:''}></i><small>${d===CAR.dia?'Hoje':'Dia '+d}</small>${gg?`<span style="color:${COMP_COR[gg.c]}">${compCurto(gg.c)}</span>`:'<span>Treino</span>'}</div>`}}
   const cl=carClassif();
   // aba Tabela: dá para ver a classificação de qualquer liga
   const tl=carTabLiga&&LIGAS[carTabLiga]?carTabLiga:CAR.liga,cltl=carClassif(tl),jtl=clubesDa(tl).some(k=>CAR.L[tl].tab[k].j>0);
@@ -444,15 +470,18 @@ function carreiraCentral(msg){
   const num=(n,v,hl)=>`<div class="cnum${hl?' hl':''}"><small>${n}</small><b>${v}</b></div>`;
   // pedaços de cada aba
   const cond=`<div class="ccond"><h5>Condição</h5>
-        <div class="cl" title="Fôlego máximo na partida: ${folMax}%"><span>Energia</span><i><u style="width:${CAR.energia}%;background:${enCor}"></u></i><b>${CAR.energia}</b></div>
-        <div class="cl" title="Entrosamento com ${c.par}: quanto maior, melhores os passes do parceiro"><span>Entrosamento</span><i><u style="width:${CAR.ent}%;background:#4f86ff"></u></i><b>${CAR.ent}</b></div>
-        ${CAR.lesao?`<div class="cles"><b>Lesionado</b> · ${CAR.lesao.nome} · volta em ${CAR.lesao.dias} ${CAR.lesao.dias>1?'dias':'dia'}</div>`:!CAR.fim&&CAR.energia<30?`<div class="cles av">Energia baixa: risco de lesão se jogar assim.</div>`:''}</div>`;
+        <div class="cl" title="Entrosamento com ${c.par}: quanto maior, melhores os passes do parceiro. Sobe jogando e treinando."><span>Entrosamento</span><i><u style="width:${CAR.ent}%;background:#4f86ff"></u></i><b>${CAR.ent}</b></div>
+        <p class="cst ent">Parceiro: <b>${c.par}</b>. O entrosamento sobe a cada jogo e treino juntos.</p></div>`;
   // notícias (as 4 mais novas)
-  const NCOR={res:'#4f86ff',tit:'#ffc94a',les:'#ff5a5a',mer:'#2fdf6a',liga:'#8e9bab',sel:'#1fd1a0'};
+  const NCOR={res:'#4f86ff',tit:'#ffc94a',mer:'#2fdf6a',liga:'#8e9bab',sel:'#1fd1a0'};
   const noticias=`<div class="ccond cnews"><h5>Notícias</h5>${(CAR.news||[]).slice(0,4).map(n=>`<div class="nw"><i style="background:${NCOR[n.tipo]||'#8e9bab'}"></i><span>${n.txt}</span><small>${n.temp===CAR.temp?'Dia '+n.dia:'T'+n.temp}</small></div>`).join('')||'<p class="cst">Nada por enquanto.</p>'}</div>`;
   // campeões da temporada (no resumo): as copas continentais aparecem as duas
   const campeoes=CAR.fim?`<div class="ccond ccamps"><h5>Campeões da temporada</h5>${['est','liga','lib','ucl','cdm','cdb','ver'].filter(k=>k==='liga'||CAR.comp[k]).map(k=>{const w=k==='liga'?carClassif()[0]:CAR.comp[k].campeao;
       return w==null?'':`<div class="mr${w===carEu(k)?' eu':''}">${esc(w)}<span>${T(w).nome}</span><small style="color:${COMP_COR[k]}">${compNome(k)}</small></div>`}).join('')}</div>`:'';
+  // prêmios individuais da temporada (no resumo)
+  const P0=CAR.premios,linhaP=(x,n,extra)=>`<div class="mr${x.eu?' eu':''}">${esc(x.k)}<span>${x.nome}${x.eu?' (você)':''}<small> · ${CLUBES[x.k].sig}${extra||''}</small></span><small class="pn">${n}</small></div>`;
+  const premiosC=CAR.fim&&P0?`<div class="ccond ccamps cprem"><h5>Prêmios da temporada</h5>${linhaP(P0.bola,'Bola de Ouro')}${linhaP(P0.craque,'Craque '+compDo('liga'))}${linhaP(P0.artilheiro,'Artilheiro',' · '+P0.artilheiro.pts+' pontos')}
+      <div class="mr dupla"><span>Dupla da temporada: <b${P0.dupla[0].eu?' class="ouro"':''}>${P0.dupla[0].nome}</b> e <b${P0.dupla[1].eu?' class="ouro"':''}>${P0.dupla[1].nome}</b></span></div></div>`:'';
   // mini tabela: os 4 primeiros e você
   const mini=cl.map((k,i)=>[k,i]).filter(([k,i])=>i<4||k===CAR.clube);
   const resumo=`<div class="ccond cres"><h5>Classificação · ${lg.nome}</h5>${mini.map(([k,i])=>`<div class="mr${k===CAR.clube?' eu':''}"><em>${i+1}</em>${esc(k)}<span>${CLUBES[k].nome}</span><b>${tabDe(k).pts}</b><small>pts</small></div>`).join('')}
@@ -477,7 +506,7 @@ function carreiraCentral(msg){
     :carAba==='copas'?copas
     :carAba==='carreira'?carAbaCarreira()
     :carAba==='contrato'?`<div class="cgrid c2">${CAR.fim?jan:contr}<div class="ccol">${CAR.fim?contr:''}${hist}</div></div>`
-    :`<div class="cgrid c2">${hoje}<div class="ccol">${CAR.fim?campeoes+noticias:cond+(prox?`<div class="ctl"><h5>Próximos dias</h5><div class="linha">${prox}</div></div>`:resumo)+noticias}</div></div>`;
+    :`<div class="cgrid c2">${hoje}<div class="ccol">${CAR.fim?campeoes+premiosC:cond+(prox?`<div class="ctl"><h5>Próximos dias</h5><div class="linha">${prox}</div></div>`:resumo)+noticias}</div></div>`;
   const nt=totalTit(),nr=nRod();
   $('tcorpo').innerHTML=`<div class="ctopo">${esc(CAR.clube)}<div><h2>${c.nome}</h2><span>${carBlocoNome()} · Temporada ${CAR.temp}${CAR.fim?'':' · Dia '+CAR.dia+' de '+CAR.cal.length}${nt?' · '+nt+(nt>1?' títulos':' título'):''}</span></div>
       <div class="cnums">${num('Posição',jogou?carPos()+'º':'—',true)}${num('Pontos',eu.pts)}${num('Rodada',Math.max(1,Math.min(eu.j+(CAR.fim?0:1),nr))+'/'+nr)}${num('V · D',eu.v+' · '+eu.d)}</div></div>
@@ -503,16 +532,16 @@ $('torneio').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(a==='filtro'){carFiltro=b.dataset.f==='geral'?'geral':+b.dataset.f;return carreiraCentral()}
   if(a==='jogar')return carreiraJogar();
   if(a==='simular')return carreiraSimular();
-  if(a==='semmim')return carreiraSemMim();
-  if(a==='fisio')return carreiraFisio();
-  if(a==='descansar')return carreiraDescansar();
   if(a==='folga')return carreiraFolga();
   if(a==='tr'){$('torneio').classList.remove('car');return carreiraTreino(b.dataset.ex2)}
-  if(a==='nova'||a==='fica'||a==='aceita'){carAba='hoje';carTabLiga=null}
+  if(a==='nova'||a==='fica'||a==='aceita'){carAba='hoje';carTabLiga=null;carNegAberta=null}
   if(a==='nova'||a==='fica'){const ct=CAR.renova||CAR.contrato,renovou=!!CAR.renova;carNova(CAR.clube,true,{anos:ct.anos,salario:ct.salario});const g0=carProxJogo(true);
-    return carreiraCentral((renovou?`Contrato renovado com ${oT(CAR.clube)}. `:'')+'Temporada '+CAR.temp+' começando '+compNo(g0.c)+'. Energia cheia.')}
-  if(a==='aceita'){const q=CAR.propostas[+b.dataset.i],de=CAR.clube;carNova(q.k,false,{anos:q.anos,salario:q.salario});
-    return carreiraCentral(`Transferência fechada: você saiu ${doT(de)} e assinou com ${oT(q.k)} (${LIGAS[ligaDe(q.k)].nome}) por ${q.anos} ${q.anos>1?'temporadas':'temporada'} (${q.salario} moedas por jogo). Seu novo parceiro é ${CLUBES[q.k].par}.`)}
+    return carreiraCentral((renovou?`Contrato renovado com ${oT(CAR.clube)}. `:'')+'Temporada '+CAR.temp+' começando '+compNo(g0.c)+'.')}
+  if(a==='aceita'){const q=CAR.propostas[+b.dataset.i],de=CAR.clube,multa=carMulta();if(multa>PERFIL.moedas)return;if(multa){PERFIL.moedas-=multa;salvaPerfil();perfilLobby()}carNova(q.k,false,{anos:q.anos,salario:q.salario});carNegAberta=null;
+    return carreiraCentral(`Transferência fechada: você saiu ${doT(de)} e assinou com ${oT(q.k)} (${LIGAS[ligaDe(q.k)].nome}) por ${q.anos} ${q.anos>1?'temporadas':'temporada'} (${q.salario} moedas por jogo).${multa?' Multa rescisória paga: '+multa+' moedas.':''} Seu novo parceiro é ${CLUBES[q.k].par}.`)}
+  if(a==='nega'){carNegAberta=b.dataset.i==='r'?'r':+b.dataset.i;return carreiraCentral()}
+  if(a==='negx'){carNegAberta=null;return carreiraCentral()}
+  if(a==='neg'){const id=b.dataset.i,q=id==='r'?CAR.renova:CAR.propostas[+id];const m=carNegocia(q,b.dataset.o,id==='r');carNegAberta=null;carSalva();return carreiraCentral(m)}
   if(a==='pedido'){if(CAR.pedido){CAR.pedido=false;carSalva();return carreiraCentral('Você retirou o pedido de negociação.')}
     CAR.pedido=true;CAR.ent=clamp(CAR.ent-10,0,100);carSalva();return carreiraCentral(`Pedido feito: na janela, mais clubes vão te procurar. O clima com ${CLUBES[CAR.clube].par} esfriou (entrosamento -10).`)}
 });
