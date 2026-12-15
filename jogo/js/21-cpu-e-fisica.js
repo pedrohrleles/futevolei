@@ -142,8 +142,8 @@ function step(dt){
     if(S.ps>=WIN||S.cs>=WIN){
       if(TOR_.on){S.state='over';torneioFim()}else if(CR.jogo){S.state='over';carreiraFim()}else{
       S.state='over';
-      if(ONL.on){noLobby();mostraRecompensa(recompensa(S.ps,S.cs),S.ps>S.cs?'Vitória!':'Derrota','Sua dupla '+S.ps+' x '+S.cs+' '+advN());ONL.fimPartida()}
-      else{const r=recompensa(S.ps,S.cs),pl=plcAtual($('nps').textContent,$('ncs').textContent);
+      if(ONL.on){noLobby();mostraRecompensa(recompensa(S.ps,S.cs,null,'online'),S.ps>S.cs?'Vitória!':'Derrota','Sua dupla '+S.ps+' x '+S.cs+' '+advN());ONL.fimPartida()}
+      else{const r=recompensa(S.ps,S.cs,null,'rapida'),pl=plcAtual($('nps').textContent,$('ncs').textContent);
         telaFim({tipo:'Partida rápida',tit:S.ps>S.cs?'Vitória!':'Derrota',ok:S.ps>S.cs,plc:pl,stats:[['Tempo de jogo',mmss(S.tempo||0)],['Saldo',(S.ps-S.cs>0?'+':'')+(S.ps-S.cs)],['Pontos feitos',S.ps]],r,btns:[['Jogar de novo',()=>start()],['Continuar',()=>noLobby(),true]]})}}
     }else serveSetup();
   }

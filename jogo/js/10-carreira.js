@@ -45,6 +45,9 @@ const sorteia=(a,b)=>a+Math.random()*(b-a);
 const embaralha=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[a[i],a[k]]=[a[k],a[i]]}return a};
 const pares=l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push({a:l[i],b:l[i+1],pa:null,pb:null});return o};
 
+// cada carreira tem um código (recomeçar do zero = carreira nova); vai junto em tudo que a carreira manda para o servidor
+const novoIdCar=()=>'car-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const carEv=o=>{if(!CAR.id)CAR.id=novoIdCar();srvEv({car:CAR.id,temporada:CAR.temp,clube:CLUBES[CAR.clube]?CLUBES[CAR.clube].nome:'',...o})};
 let CAR=null;try{const v=JSON.parse(localStorage.getItem(CAR_KEY)||'null');if(v&&(v.L||(v.rod&&v.tab)))CAR=v}catch(e){}
 const carSalva=()=>{try{localStorage.setItem(CAR_KEY,JSON.stringify(CAR))}catch(e){}};
 // ---- ligas: todas as 6 rodam a temporada inteira (para as classificações e as vagas nas copas) ----
@@ -161,7 +164,7 @@ function carCompSimula(c,k){const C=CAR.comp[c];if(!C||!C.fases[k])return null;
     return {msg:(k===C.nomesF.length-1?'Vice-campeão ':'Eliminado ')+compDo(c)+(k===C.nomesF.length-1?'.':' ('+C.nomesF[k].toLowerCase()+').')}}
   return {msg:'Classificado '+compNo(c)+': próxima fase, '+C.nomesF[k+1].toLowerCase()+'.'}
 }
-function carTitulo(c){const p=PREMIO_COPA[c];CAR.tit[c]=(CAR.tit[c]||0)+1;CAR.conq.push({c,k:CAR.clube,temp:CAR.temp,nome:compNome(c)});CAR.moedasT=(CAR.moedasT||0)+p.moedas;
+function carTitulo(c){const p=PREMIO_COPA[c];carEv({tipo:'titulo',comp:c,nome:compNome(c),...(c==='cdm'?{clube:'Seleção Brasileira'}:{})});CAR.tit[c]=(CAR.tit[c]||0)+1;CAR.conq.push({c,k:CAR.clube,temp:CAR.temp,nome:compNome(c)});CAR.moedasT=(CAR.moedasT||0)+p.moedas;
   carNoticia(c==='cdm'?'O Brasil é campeão do mundo, com você em quadra!':`Você é campeão ${compDo(c)} com ${oT(CAR.clube)}!`,'tit');CAR.rep=clamp(CAR.rep+p.rep,0,100);
   PERFIL.xp+=p.xp;PERFIL.moedas+=p.moedas;while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++}
   salvaPerfil();perfilLobby();return {nome:'Campeão '+compDo(c),xp:p.xp,moedas:p.moedas}}
@@ -190,7 +193,7 @@ function carNova(clube,manterParceiro,contrato){
   if(CAR)carGarante();
   const ent=manterParceiro&&CAR&&CAR.clube===clube?CAR.ent:20,temp=CAR?(CAR.temp||1)+(CAR.fim?1:0):1,rep=CAR?CAR.rep:REPUT.inicio,liga=ligaDe(clube);
   const clubes=[...((CAR&&CAR.clubes)||[])];if(!clubes.length||clubes[clubes.length-1].k!==clube)clubes.push({k:clube,temp});
-  CAR={clube,liga,temp,dia:1,ent,L:carNovasLigas(),ult:(CAR&&CAR.ult)||{},fim:false,premio:null,titulos:(CAR&&CAR.titulos)||0,
+  CAR={id:(CAR&&CAR.id)||novoIdCar(),clube,liga,temp,dia:1,ent,L:carNovasLigas(),ult:(CAR&&CAR.ult)||{},fim:false,premio:null,titulos:(CAR&&CAR.titulos)||0,
     tit:{...((CAR&&CAR.tit)||{})},cal:carMontaCal(liga,temp),comp:null,conq:(CAR&&CAR.conq)||[],hist:(CAR&&CAR.hist)||[],ind:(CAR&&CAR.ind)||[],stat:{j:0,v:0,pts:0,aces:0,def:0,lj:0,lpts:0},premios:null,sv:0,sd:0,news:((CAR&&CAR.news)||[]).slice(0,12),repIni:rep,moedasT:0,melhor:null,conv:null,lider:null,rumor:false,
     rep,contrato:contrato||{anos:2,salario:salarioDe(clube,rep)},pedido:false,propostas:null,renova:null,ganhos:0,clubes};
   CAR.comp=carMontaComps();
@@ -268,7 +271,7 @@ function carPremios(){
   const P0=CAR.premios={bola:todos[0],craque:minha[0],artilheiro:art,dupla:minha.slice(0,2)};
   const nomeP={bola:'Bola de Ouro',craque:'Craque '+compDo('liga'),artilheiro:'Artilheiro '+compDo('liga'),dupla:'Dupla da temporada · '+LIGAS[CAR.liga].curto};
   for(const p of ['bola','craque','artilheiro','dupla']){const ganhou=p==='dupla'?P0.dupla.some(x=>x.eu):P0[p].eu;if(!ganhou)continue;
-    const pr=PREMIO_IND[p];CAR.ind.push({p,nome:nomeP[p],temp:CAR.temp,k:CAR.clube});CAR.rep=clamp(CAR.rep+pr.rep,0,100);
+    const pr=PREMIO_IND[p];carEv({tipo:'premio',p,nome:nomeP[p]});CAR.ind.push({p,nome:nomeP[p],temp:CAR.temp,k:CAR.clube});CAR.rep=clamp(CAR.rep+pr.rep,0,100);
     PERFIL.xp+=pr.xp;PERFIL.moedas+=pr.moedas;CAR.moedasT=(CAR.moedasT||0)+pr.moedas;while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++}
     carNoticia(`Prêmio: você é ${p==='dupla'?'eleito para a '+nomeP[p]:p==='bola'?'o vencedor da Bola de Ouro':'o '+nomeP[p]}! +${pr.xp} XP, +${pr.moedas} moedas.`,'tit')}
   if(!P0.bola.eu)carNoticia(`Bola de Ouro: ${P0.bola.nome} (${CLUBES[P0.bola.k].nome}).`,'liga');
@@ -278,7 +281,7 @@ function carFechaTemporada(){
   for(let r=0;r<nRod();r++)carSimulaResto(r); // garante as ligas completas
   for(const c of ['est','lib','ucl','cdm','cdb','ver'])while(CAR.comp[c]&&CAR.comp[c].campeao==null)carCompSimula(c,CAR.comp[c].fases.length-1); // o que faltar das copas
   const pos=carPos();CAR.fim=true;CAR.pos=pos;for(const l of LIGAS_JOGAVEIS)CAR.ult[l]=carClassif(l);
-  const lc=LIGAS[CAR.liga].nome;
+  const lc=LIGAS[CAR.liga].nome;carEv({tipo:'colocacao',pos,nome:lc});
   carNoticia(pos===1?`${OT(CAR.clube)} é campeão ${compDo('liga')}, com você!`:`${OT(carClassif()[0])} é campeão ${compDo('liga')}. ${OT(CAR.clube)} termina em ${pos}º.`,'tit');
   const pr=pos===1?{nome:'Campeão '+compDo('liga'),xp:300,moedas:300}:pos<=4?{nome:pos+'º lugar '+compNo('liga'),xp:150,moedas:120}:{nome:pos+'º lugar '+compNo('liga'),xp:50,moedas:40};
   if(pos===1){if(CAR.liga==='bra')CAR.titulos=(CAR.titulos||0)+1;CAR.conq.push({c:'liga',liga:CAR.liga,k:CAR.clube,temp:CAR.temp,nome:lc})}
@@ -315,6 +318,7 @@ function carreiraJogar(){
 function carreiraFim(){
   const g=CR.g||carJogoDoDia(),venceu=S.ps>S.cs,adv=CR.adv,eu=carEu(g.c),rot=carRotulo(g);
   carRegistraMeu(g,S.ps,S.cs);CR.jogo=false;CR.g=null;carLimpa();const st=CST||{pts:0,aces:0,def:0};CST=null;
+  carEv({tipo:'partida',modo:'carreira',pj:S.ps,pa:S.cs,dia:CAR.dia,comp:g.c,salario:CAR.contrato.salario});
   const r=recompensa(S.ps,S.cs),{sal,extra}=carDepoisDoJogo(venceu,g,st);r.itens.push(['Salário '+doT(CAR.clube),0,sal]);r.moedas+=sal;
   if(extra&&extra.titulo){const t=extra.titulo;r.itens.push([t.nome,t.xp,t.moedas]);r.xp+=t.xp;r.moedas+=t.moedas}
   const msg=(venceu?'Vitória! ':'Derrota. ')+T(eu).sig+' '+S.ps+' x '+S.cs+' '+T(adv).sig+'  ·  '+rot+'  ·  +'+r.xp+' XP  ·  +'+r.moedas+' moedas'+carExtraTxt(extra);
@@ -324,7 +328,7 @@ function carreiraFim(){
 const carExtraTxt=x=>!x?'':x.titulo?'  ·  '+x.titulo.nome+'! +'+x.titulo.xp+' XP, +'+x.titulo.moedas+' moedas':x.msg?'  ·  '+x.msg:'';
 function carreiraSimular(){
   const g=carJogoDoDia(),eu=carEu(g.c),adv=carAdv(g.j,g.c),rot=carRotulo(g),[a,b]=carPlacar(carForca(eu),T(adv).f),venceu=a>b;
-  carRegistraMeu(g,a,b);
+  carRegistraMeu(g,a,b);carEv({tipo:'simulado',pj:a,pa:b,dia:CAR.dia,comp:g.c,salario:CAR.contrato.salario});
   const xp=10+(venceu?20:0),moedas=5+(venceu?15:0);PERFIL.xp+=xp;PERFIL.moedas+=moedas;let subiu=0;
   while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++;subiu++}salvaPerfil();perfilLobby();
   const {sal,st,extra}=carDepoisDoJogo(venceu,g);
@@ -538,7 +542,7 @@ $('torneio').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(a==='nova'||a==='fica'||a==='aceita'){carAba='hoje';carTabLiga=null;carNegAberta=null}
   if(a==='nova'||a==='fica'){const ct=CAR.renova||CAR.contrato,renovou=!!CAR.renova;carNova(CAR.clube,true,{anos:ct.anos,salario:ct.salario});const g0=carProxJogo(true);
     return carreiraCentral((renovou?`Contrato renovado com ${oT(CAR.clube)}. `:'')+'Temporada '+CAR.temp+' começando '+compNo(g0.c)+'.')}
-  if(a==='aceita'){const q=CAR.propostas[+b.dataset.i],de=CAR.clube,multa=carMulta();if(multa>PERFIL.moedas)return;if(multa){PERFIL.moedas-=multa;salvaPerfil();perfilLobby()}carNova(q.k,false,{anos:q.anos,salario:q.salario});carNegAberta=null;
+  if(a==='aceita'){const q=CAR.propostas[+b.dataset.i],de=CAR.clube,multa=carMulta();if(multa>PERFIL.moedas)return;if(multa){srvEv({tipo:'multa',valor:multa,clube:CLUBES[q.k].nome});PERFIL.moedas-=multa;salvaPerfil();perfilLobby()}carNova(q.k,false,{anos:q.anos,salario:q.salario});carNegAberta=null;
     return carreiraCentral(`Transferência fechada: você saiu ${doT(de)} e assinou com ${oT(q.k)} (${LIGAS[ligaDe(q.k)].nome}) por ${q.anos} ${q.anos>1?'temporadas':'temporada'} (${q.salario} moedas por jogo).${multa?' Multa rescisória paga: '+multa+' moedas.':''} Seu novo parceiro é ${CLUBES[q.k].par}.`)}
   if(a==='nega'){carNegAberta=b.dataset.i==='r'?'r':+b.dataset.i;return carreiraCentral()}
   if(a==='negx'){carNegAberta=null;return carreiraCentral()}

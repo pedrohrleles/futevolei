@@ -124,3 +124,29 @@ ferramentas/                   scripts do Blender e Python para preparar os pers
 | C | cabeçada (toque = pingo, segurar = fundo) |
 | M | ligar/desligar som |
 | Esc | voltar ao lobby |
+
+
+## Contas e banco de dados
+
+No site publicado, o jogo pede login (nickname e senha). Tudo do jogador fica num banco **Postgres** no **Neon**
+(plano grátis, projeto `futevolei`, região São Paulo): nível, XP, moedas, atributos, aparência, carreira e preferências.
+
+- O servidor (`online/src/api.js`) cria as tabelas sozinho na primeira vez:
+  - `jogadores`: conta, nível, XP, moedas, atributos (`atr_ataque`, `atr_defesa`, `atr_passe`, `atr_folego`), aparência, carreira (JSON);
+  - `sessoes`: quem está logado;
+  - `partidas`: cada partida (`pt_jogador` x `pt_adversario`, XP e moedas ganhos);
+  - `titulos`: títulos e prêmios da carreira (Brasileirão, Libertadores, Bola de Ouro...);
+  - `movimentos`: extrato de tudo que mexeu em moedas, XP ou atributos.
+- **Moedas, XP, nível e atributos são calculados pelo servidor** (rota `/api/evento`). O jogo só conta o que aconteceu
+  (ex.: "partida rápida, 5 x 3"); mudar o valor no Console do navegador não muda o banco.
+  As regras do servidor repetem as do jogo (`js/06-progressao.js`, `js/08-treino.js`, `js/10-carreira.js`):
+  **mudou um prêmio ou fórmula no jogo? Mude igual no `api.js`** (constantes `PREMIO_COPA`, `PREMIO_IND`, `LIMITE`...).
+- Limites contra trapaça (em `LIMITE` no `api.js`): partida em menos de 10 s, salário acima de 120, placar absurdo,
+  título sem ter jogado a competição etc. são recusados; o mesmo acontecimento nunca paga duas vezes.
+- O endereço do banco (com a senha) fica num **segredo** da Cloudflare, nunca no código:
+  `npx wrangler secret put DATABASE_URL` (dentro da pasta `online`). Para trocar o banco, é só rodar de novo.
+- As senhas dos jogadores ficam protegidas (pbkdf2): nem quem abre o banco consegue ler.
+- O jogo (`jogo/js/23-conta.js`) guarda uma cópia no navegador para abrir rápido e manda cada mudança para o banco.
+- Onde não há servidor (a prévia no Claude ou o arquivo aberto direto), o jogo funciona sem conta, como antes.
+
+Depois de mexer no servidor: `cd online`, `npm install` (só quando mudar o package.json) e `npx wrangler deploy`.

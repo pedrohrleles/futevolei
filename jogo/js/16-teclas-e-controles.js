@@ -41,7 +41,9 @@ function toMenu(){
   for(const k in K)K[k]=false;
   $('res').className='off';noLobby();
 }
-addEventListener('keydown',e=>{if(e.code===TEC.som&&!e.repeat){alternaSom();return}
+// digitando num campo de texto (login, nomes...): o teclado é do campo, não do jogo
+const digitando=e=>{const t=e.target;return !!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)};
+addEventListener('keydown',e=>{if(digitando(e))return;if(e.code===TEC.som&&!e.repeat){alternaSom();return}
   if(e.code==='Escape'){e.preventDefault();return toMenu()}
   if(S.state==='edit')return;
   if(map[e.code]){K[map[e.code]]=true;e.preventDefault()}
@@ -49,7 +51,7 @@ addEventListener('keydown',e=>{if(e.code===TEC.som&&!e.repeat){alternaSom();retu
   const act=ACT[e.code];
   if(act||e.code==='Enter'){e.preventDefault();if(S.state==='menu'||S.state==='over'){if(!$('torneio').classList.contains('off')||!$('nivelup').classList.contains('off'))return;return start()}if(meuSaque()&&(act==='shark'||act==='cab'))return chargeStart();if(act==='cab')chargeStart();else if(act){press(act);if(act==='set'){P.cset=.001;P.csetOn=true}if(act==='shark'&&S.state==='play'){P.csh=.001;P.cshOn=true}}}
 });
-addEventListener('keyup',e=>{if(map[e.code]){K[map[e.code]]=false;delete stale[map[e.code]]}const ac=ACT[e.code];if(ac==='cab'||(ac==='shark'&&meuSaque()))chargeEnd();if(ac==='set')P.csetOn=false;if(ac==='shark')P.cshOn=false});
+addEventListener('keyup',e=>{if(digitando(e))return;if(map[e.code]){K[map[e.code]]=false;delete stale[map[e.code]]}const ac=ACT[e.code];if(ac==='cab'||(ac==='shark'&&meuSaque()))chargeEnd();if(ac==='set')P.csetOn=false;if(ac==='shark')P.cshOn=false});
 try{if(matchMedia('(pointer:coarse)').matches)wrap.classList.add('tc')}catch(e){}
 wrap.querySelectorAll('#pad button').forEach(b=>{
   const k=b.dataset.k,on=e=>{e.preventDefault();K[k]=true},off=()=>{K[k]=false;delete stale[k]};

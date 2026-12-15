@@ -1,1 +1,16 @@
-{ "name": "futevolei-online", "private": true, "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" }, "devDependencies": { "wrangler": "^4" } }
+{
+ "name": "futevolei-online",
+ "private": true,
+ "scripts": {
+  "dev": "wrangler dev",
+  "deploy": "wrangler deploy"
+ },
+ "devDependencies": {
+  "wrangler": "^4"
+ },
+ "dependencies": {
+  "@electric-sql/pglite": "^0.6.3",
+  "@neondatabase/serverless": "^1.2.2",
+  "esbuild": "^0.28.2"
+ }
+}

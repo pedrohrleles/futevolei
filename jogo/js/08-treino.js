@@ -136,6 +136,7 @@ function treinoTermina(){
   S.state='over';B.live=false;
   let r;
   if(ok){const evolui=CR.treino||TR.dia[ex]!==hoje(); // na carreira: +1 por dia de treino da carreira
+    srvEv({tipo:'treino',ex,carreira:!!CR.treino});
     PERFIL.xp+=40;PERFIL.moedas+=20;if(evolui){PERFIL.atr[ex]=Math.min(ATR_MAX,PERFIL.atr[ex]+1);if(!CR.treino){TR.dia[ex]=hoje();try{localStorage.setItem('futevolei.treino.'+ex,TR.dia[ex])}catch(e){}}}
     let subiu=0;while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++;subiu++}salvaPerfil();
     r={venceu:true,xp:40,moedas:20,subiu,itens:[['Treino de '+e.nome.toLowerCase()+' concluído',40,20]].concat(evolui?[[e.nome+' +1',0,0]]:[])}}

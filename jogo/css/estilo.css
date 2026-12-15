@@ -973,3 +973,25 @@ button:focus-visible{outline:3px solid var(--casa2);outline-offset:2px}
 #torneio.car .ccarr .tcard>div>span{font-size:.8em}
 #torneio.car .ccarr .tlist{margin-top:.25em}
 #torneio.car .ccarr .ccond>.cst{grid-column:1/-1;margin:0}
+/* ===== conta: tela de login / criar conta, aviso de conexão e cartão em Ajustes ===== */
+#conta{position:fixed;inset:0;z-index:300;display:none;place-items:center;background:rgba(5,8,12,.82);backdrop-filter:blur(8px)}
+#conta.on{display:grid}
+#conta .cbox{width:min(92vw,24em);padding:1.6em 1.6em 1.4em;border-radius:.5em;background:#0e1319;box-shadow:0 1em 3em rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.07);font-family:Saira,Barlow,sans-serif;color:#eef3f8}
+#conta .logo{font:800 2em/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-align:center;margin-bottom:.7em}
+#conta .logo span{display:block;font-size:.42em;letter-spacing:.5em;color:#4f86ff;margin-top:.2em}
+#conta .ctabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:1.1em}
+#conta .ctabs button{padding:.6em;border:0;border-radius:.3em;background:#171e26;color:#aab6c4;font:700 1.05em 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+#conta .ctabs button.on{background:#2f6fe0;color:#fff}
+#conta label{display:block;margin-bottom:.8em;font-size:.88em;color:#8e9bab}
+#conta input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin-top:.3em;padding:.7em .8em;border:0;border-radius:.3em;background:#171e26;color:#fff;font:500 1.05em Saira,Barlow,sans-serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#conta input:focus{outline:none;box-shadow:inset 0 0 0 2px #4f86ff}
+#conta label.chk{display:flex;gap:.5em;align-items:flex-start;color:#cfd8e3;font-size:.85em}
+#conta .dica{display:block;margin:-.3em 0 .9em;color:#5d6977;font-size:.78em}
+#conta .cerro{min-height:1.2em;margin:.2em 0 .7em;color:#ff7a7a;font-size:.88em}
+#conta button.pri{width:100%;padding:.8em;border:0;border-radius:.35em;background:#2f6fe0;color:#fff;font:700 1.15em 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+#conta button.pri:hover{background:#4a84f0}#conta button.pri:disabled{opacity:.6;cursor:wait}
+#contaaviso{position:fixed;left:50%;bottom:1em;transform:translateX(-50%);z-index:250;display:none;padding:.6em 1em;border-radius:.35em;background:#2a2210;color:#ffd27a;font:500 .9em Saira,Barlow,sans-serif;box-shadow:0 .4em 1.2em rgba(0,0,0,.5)}
+#contaaviso.on{display:block}
+#cfgconta{display:flex;flex-direction:column;gap:.4em;align-items:flex-start}
+#cfgconta small{color:#8e9bab}#cfgconta strong{color:#fff}
+#cfgconta button{margin-top:.3em;padding:.5em 1em;border:0;border-radius:.3em;background:#3a1c1c;color:#ff9a9a;font:600 .9em Saira,Barlow,sans-serif;cursor:pointer}

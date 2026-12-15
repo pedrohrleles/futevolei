@@ -1,4 +1,8 @@
-// Servidor das salas do Futevôlei online (Cloudflare Worker + Durable Object).
+// Servidor do Futevôlei (Cloudflare Worker): as salas do modo online (Durable Object), a API das contas
+// e dos dados dos jogadores (src/api.js, banco Postgres no Neon) e os arquivos do jogo (pasta ../jogo).
+import { api } from "./api.js";
+
+// Salas do Futevôlei online (Durable Object).
 // Cada sala é um objeto próprio, achado pelo código (ex.: FUT-K7Q2). Ela aceita 2 jogadores
 // (quem cria é o "host", quem entra é o "guest") e repassa as mensagens de um para o outro.
 // O jogo em si (física, bola, pontos) roda em cada navegador; o servidor só liga os dois,
@@ -14,6 +18,8 @@ export default {
       const sala = env.SALAS.get(env.SALAS.idFromName(m[1]), { locationHint: "sam" });
       return sala.fetch(req);
     }
+    // contas e dados dos jogadores (banco de dados)
+    if (url.pathname.startsWith("/api/")) return api(req, env);
     // qualquer outro endereço: os arquivos do jogo (index.html, modelos, imagens)
     return env.ASSETS ? env.ASSETS.fetch(req) : new Response("Não encontrado", { status: 404 });
   },

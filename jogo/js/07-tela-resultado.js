@@ -48,7 +48,7 @@ function abreNivel(subiu){
     const [t,tn]=TIER(v);return `<button data-atr="${k}" ${max?'disabled':''}><b>${n} <span class="tier ${t}">${tn}</span></b><small>${d}</small><span class="bar"><i style="width:${v}%;background:${TCOR[t]}"></i></span><em>${v}${max?' · MÁX':' → '+Math.min(ATR_MAX,v+PASSO)}</em></button>`}).join('');
   $('nivelup').classList.remove('off');
 }
-$('nivelup').addEventListener('click',e=>{const b=e.target.closest('[data-atr]');if(b&&PERFIL.pontos>0){PERFIL.atr[b.dataset.atr]=Math.min(ATR_MAX,PERFIL.atr[b.dataset.atr]+PASSO);PERFIL.pontos--;salvaPerfil();perfilLobby();
+$('nivelup').addEventListener('click',e=>{const b=e.target.closest('[data-atr]');if(b&&PERFIL.pontos>0){srvEv({tipo:'atributo',atr:b.dataset.atr});PERFIL.atr[b.dataset.atr]=Math.min(ATR_MAX,PERFIL.atr[b.dataset.atr]+PASSO);PERFIL.pontos--;salvaPerfil();perfilLobby();
     if(PERFIL.pontos>0)abreNivel(0);else $('nivelup').classList.add('off')}
   if(e.target.id==='nvdepois')$('nivelup').classList.add('off')});
 // efeitos dos atributos no jogo (5 = normal)

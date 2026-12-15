@@ -11,7 +11,11 @@ function aplicaPerf(){
   sun.castShadow=PERF.som;
 }
 $('perf').addEventListener('change',e=>{const k=e.target.dataset.p;if(k){PERF[k]=e.target.checked;aplicaPerf();e.target.blur()}});
-function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;step(dt);aplicaPerf();
+// com a tela de login aberta, o 3D fica parado (deixa o computador livre para digitar)
+const telaConta=document.getElementById.bind(document,'conta');
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;
+  {const c=telaConta();if(c&&c.classList.contains('on')){requestAnimationFrame(loop);return}}
+  step(dt);aplicaPerf();
   if(RES.quer&&RES.quer!==renderer.getPixelRatio()){renderer.setPixelRatio(RES.quer)}RES.quer=0;
   renderer.render(scene,cam);
   PERF.fr++;const now=performance.now();if(now-PERF.t0>500){const fps=PERF.fr*1000/(now-PERF.t0);$('fps').textContent=Math.round(fps)+' fps'+(RES.cur<RES.max?' · res '+Math.round(RES.cur/RES.max*100)+'%':'');
