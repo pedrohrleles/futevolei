@@ -64,7 +64,7 @@
 
   <section class="tab" data-tab="jogador">
     <div class="cards">
-      <button class="cd big" id="edit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><b>Personagem e uniforme</b><small>Seus 3 craques e as cores da dupla</small><span class="seta">▸</span></button>
+      <button class="cd big" id="edit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><b>Personagem e uniforme</b><small>Visual do seu craque e as cores da dupla</small><span class="seta">▸</span></button>
       <button class="cd big" id="cardatr"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Atributos</b><div class="attr" id="atrlist"></div><small id="atrpts"></small></button>
       <div class="cd lock"><span class="tag">Em breve</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="m8 3 4 6 4-6M12 12v6M10 15h4"/></svg><b>Conquistas</b><small>Medalhas por jogadas, vitórias e títulos</small></div>
     </div>
@@ -104,11 +104,11 @@
   <div id="tbtns"></div>
 </div></div>
 <div id="editor" class="off" role="dialog" aria-label="Editar jogador">
-  <h2>Meu craque</h2>
+  <h2 id="e-tit">Meu craque</h2>
 
   <div id="e-verbox"><h3>Uniforme</h3><div class="ops dois" id="e-ver"></div></div>
-  <h3>Personagem</h3><div class="ops tres" id="e-pers"></div>
-  <div id="e-nomebox"><h3>Nome do craque</h3><input id="e-nome" maxlength="16" placeholder="Dê um nome ao seu craque" autocomplete="off" spellcheck="false"><small id="e-nomeaviso">Cada personagem tem o seu nome. De 2 a 16 letras ou números.</small></div>
+  <h3>Visual</h3><div class="vsel" id="e-pers"></div>
+  <div id="e-nomebox"><h3>Nome do craque</h3><input id="e-nome" maxlength="16" placeholder="Dê um nome ao seu craque" autocomplete="off" spellcheck="false"><small id="e-nomeaviso">Trocar o visual não muda o nome nem os atributos. De 2 a 16 letras ou números.</small></div>
   <div id="e-cores"><h3>Camisa</h3><div class="row" id="e-camisa"></div>
   <h3>Bermuda</h3><div class="row" id="e-bermuda"></div></div>
   <button id="ok">Pronto</button>
@@ -130,6 +130,7 @@
 <script src="dados/clubes-franca.js"></script>
 <script src="dados/clubes-libertadores.js"></script>
 <!-- o jogo -->
+<script src="js/00-nucleo.js"></script>
 <script src="js/01-config-e-cena.js"></script>
 <script src="js/02-estadio.js"></script>
 <script src="js/03-bolas.js"></script>

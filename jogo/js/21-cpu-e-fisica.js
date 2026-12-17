@@ -17,7 +17,11 @@ function animate(p,dt){
   }
   if(p.rig){
     p.actT=(p.actN||0)!==p.jN?0:(p.actT||0)+dt;p.jN=p.actN||0;
-    return rigAnimate(p,dt,jumpAt(p.anim,(p.actT||0)*(p.animSpeed||1)));
+    // altura do pulo pelo tempo da PRÓPRIA animação (se ela segura no contato, o pulo segura junto)
+    const ac=CLIPS[p.anim]&&p.rig.acts[p.anim],alvo=jumpAt(p.anim,ac?ac.time:(p.actT||0)*(p.animSpeed||1));
+    // nunca "teleporta" para o chão: se a jogada mudar no ar, o corpo cai com gravidade
+    if(alvo>=(p.jh||0)){p.jh=alvo;p.jv=0}else{p.jv=(p.jv||0)-25*dt;p.jh=Math.max(alvo,p.jh+p.jv*dt)}
+    return rigAnimate(p,dt,p.jh);
   }
   m.legL.rotation.x=lL;m.legR.rotation.x=lR;m.armL.rotation.x=aL;m.armR.rotation.x=aR;m.up.rotation.x=lean;
   m.g.position.set(p.x,jump,p.z);
@@ -74,7 +78,7 @@ function ai(pl,dt){
   if(sw&&!sw.serve){const bp=ballAt(Math.max(0,sw.tc-sw.t)),o=worldOff(pl,sw.an);tx=bp.x-o.x;tz=bp.z-o.z} // ajeita o corpo para a bola
   moveTo(pl,tx,tz,sw?6:pl.team==='p'?5.6:5.3,dt);
   pl.x=clamp(pl.x,-HW-2.5,HW+2.5);pl.z=s>0?clamp(pl.z,.5,HL+3):clamp(pl.z,-HL-3,-.5);
-  if(S.state==='play'&&!pl.swing&&pl.cd<=0&&B.live&&!blocked(pl)&&!(pl===Q&&(P.locked||P.swing))&&(B.z*s>0||B.vz*s>0)){
+  if(S.state==='play'&&livre(pl)&&pl.cd<=0&&B.live&&!blocked(pl)&&!(pl===Q&&(P.locked||P.swing))&&(B.z*s>0||B.vz*s>0)){
     const pr=predict(1.05);
     const land=predict(R),fora=S.side!==pl.team&&land&&(Math.abs(land.x)>HW+.5||Math.abs(land.z)>HL+.5); // bola que vai sair: deixa passar
     if(pr&&!fora&&!(mate(pl).swing&&!mate(pl).swing.serve)&&receiver(pl.team,pr)===pl&&!(pl.team==='c'&&S.clk<(pl.reage||0))){
@@ -123,10 +127,10 @@ function step(dt){
   if(S.state==='serve'&&server()===P){P.z=HL+.8;P.x=P.hx*.6;P.vx=P.vz=0} // saque travado no seu lado
   if(vitrine()&&S.state!=='edit'&&S.state!=='copa'){P.x=0;P.z=6*F;P.vx=P.vz=0;if(P.swing)P.swing=null}
   if(P.pend&&!P.swing){
-    const pn=S.state==='play'&&B.live&&P.cd<=0&&!blocked(P)?planBox(P,P.pend,P.pow):null;
+    const ok=livre(P),pn=ok&&S.state==='play'&&B.live&&P.cd<=0&&!blocked(P)?planBox(P,P.pend,P.pow):null;
     if(pn){startSwing(P,{...pn,pow:P.pow});P.pend=null;if(Q.swing&&!Q.swing.serve){Q.swing=null;Q.animHold=false;Q.actN=(Q.actN||0)+1;Q.anim='idle'}}
     else if((P.pendT-=dt)<=0){ // não deu tempo: faz o movimento mesmo assim, e erra
-      if(S.state==='play'&&B.live&&dist(P,B)<3.5){const mv=P.pend==='set'?autoSet():P.pend==='cab'?headMv(P.pow):'shark';startSwing(P,{mv,an:MOVES[mv].a,whiff:true});popPart('Fora do tempo!')}
+      if(ok&&S.state==='play'&&B.live&&dist(P,B)<3.5){const mv=P.pend==='set'?autoSet():P.pend==='cab'?headMv(P.pow):'shark';startSwing(P,{mv,an:MOVES[mv].a,whiff:true});popPart('Fora do tempo!')}
       P.pend=null;
     }
   }
@@ -140,11 +144,9 @@ function step(dt){
   if(S.state==='play'||S.state==='point'){
     const n=3,h=dt/n;
     for(let i=0;i<n;i++){
-      if(!B.hold)B.vy-=G*h;const pz=B.z; // na reta final até o corpo, sem gravidade (a direção já foi corrigida)
-      B.x+=B.vx*h;B.y+=B.vy*h;B.z+=B.vz*h;
-      if((pz>0)!==(B.z>0)&&Math.abs(B.x)<HW+.6&&B.y<NET+R){B.z=pz>0?R:-R;B.vz*=-.25;B.vx*=.5;thump(70)}
+      if(bolaPasso(B,h))thump(70); // física no núcleo: gravidade (menos na reta final até o corpo), movimento e rede
       if(TR.on&&B.live&&(B.y<=R||Math.abs(B.x)>HW+7||Math.abs(B.z)>HL+7)){treinoQueda(B.x,B.z);B.vx*=.3;B.vz*=.3}
-      if(B.live&&(Math.abs(B.x)>HW+7||Math.abs(B.z)>HL+7||B.y>30)){ // foi parar na arquibancada
+      if(B.live&&bolaLonge(B)){ // foi parar na arquibancada
         B.live=false;B.hold=false;const lost=S.lastPl?S.lastPl.team:'c';point(other(lost),lost==='p'?'A bola da sua dupla saiu':'A bola da CPU saiu');
         B.vx*=.2;B.vz*=.2;
       }
@@ -152,11 +154,11 @@ function step(dt){
         B.y=R;
         if(B.live){
           B.live=false;
-          const inside=Math.abs(B.x)<=HW+.05&&Math.abs(B.z)<=HL+.05;
+          const inside=noCampo(B);
           if(inside){const lost=B.z>0?'p':'c';point(other(lost),lost==='p'?'A bola caiu no seu campo':'A bola caiu no campo da CPU')}
           else{const lost=S.lastPl?S.lastPl.team:'c';point(other(lost),lost==='p'?'A bola da sua dupla saiu':'A bola da CPU saiu')}
         }
-        B.vy=Math.abs(B.vy)*.3;B.vx*=.6;B.vz*=.6;if(B.vy<.5)B.vy=0;
+        quica(B);
       }
     }
   }
@@ -177,13 +179,13 @@ function step(dt){
     const sw=pl.swing;if(!sw)continue;sw.t+=dt;
     if(ONL.on&&!ONL.meu(pl)){ // jogada do amigo: a animação e a bola "indo" até ele; o toque em si vem pela rede
       const rem=sw.tc-sw.t;
-      if(!sw.semBola&&!sw.solto&&rem>-.3&&rem<.22&&S.state==='play'&&B.live&&contactPoint(pl,sw.an).distanceTo(new THREE.Vector3(B.x,B.y,B.z))<3)puxaBola(pl,sw,rem,dt);
+      if(!sw.semBola&&!sw.solto&&rem>-.3&&rem<.5&&S.state==='play'&&B.live&&contactPoint(pl,sw.an).distanceTo(new THREE.Vector3(B.x,B.y,B.z))<3)puxaBola(pl,sw,rem,dt);
       // igual na tela dele: no quadro do contato o movimento "segura" até a bola encostar (o toque dele chega pela rede)
       if(sw.t>=sw.tc&&!sw.solto&&!sw.semBola&&sw.t<sw.tc+.35)pl.animHold=true;
       else if(sw.t>=sw.tc){pl.swing=null;pl.animHold=false}
       continue}
     const rem=sw.tc-sw.t;
-    if(rem>-.3&&rem<.22&&!sw.serve&&!sw.whiff&&S.state==='play'&&B.live&&inBox(pl,B,1.5)&&!(S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4))puxaBola(pl,sw,rem,dt);
+    if(rem>-.3&&rem<.5&&!sw.serve&&!sw.whiff&&S.state==='play'&&B.live&&inBox(pl,B,1.5)&&!(S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4))puxaBola(pl,sw,rem,dt);
     if(sw.t<sw.tc)continue;
     if(!sw.serve&&!sw.whiff&&sw.v0!=null&&S.state==='play'&&B.live&&sw.t<sw.tc+.3&&
        contactPoint(pl,sw.an).distanceTo(new THREE.Vector3(B.x,B.y,B.z))>.12){pl.animHold=true;continue} // espera a bola encostar
@@ -194,7 +196,7 @@ function step(dt){
     const cp=contactPoint(pl,sw.an),y0=B.y;
     const junto=cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.85;          // a bola chegou no corpo
     const recente=S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4;            // outro acabou de tocar nela
-    if(junto&&!recente&&inBox(pl,B,1.5)&&!blocked(pl)){if(cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.35){B.x=cp.x;B.y=cp.y;B.z=cp.z}B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,fits(MOVES[sw.mv],Math.max(y0,cp.y-.3)))}
+    if(junto&&!recente&&inBox(pl,B,1.5)&&!blocked(pl)){if(cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.35){const o=ONL.boff;o.x+=B.x-cp.x;o.y+=B.y-cp.y;o.z+=B.z-cp.z;B.x=cp.x;B.y=cp.y;B.z=cp.z}/* encaixa no corpo, mas o desenho da bola desliza até lá */B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,fits(MOVES[sw.mv],Math.max(y0,cp.y-.3)))}
     else if(sw.v0!=null&&!recente&&cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.6){B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,false)} // a bola já tinha sido desviada pelo corpo dele: é toque dele (ruim)
     else if(pl===P)popPart('Passou!');
   }

@@ -49,7 +49,7 @@ function contaCartao(){const box=document.querySelector('#lobby section[data-tab
   const s=$('contasair');if(s)s.onclick=async()=>{s.disabled=true;await contaEventos();await contaEnvia();try{await contaApi('sair',{})}catch(e){}
     CONTA.on=false;try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k.startsWith('futevolei.'))localStorage.removeItem(k)}}catch(e){}apagaToken();irParaLogin()}}
 // ---- ao abrir o jogo ----
-(async function contaInicio(){
+const CONTA_INICIO=(async function contaInicio(){
   let servidor=false;
   if(/^https?:$/.test(location.protocol)){try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),5000);
     const r=await fetch('/api/saude',{signal:ctl.signal,cache:'no-store'});clearTimeout(t);servidor=r.ok&&(await r.json()).ok===true}catch(e){}}
@@ -73,3 +73,6 @@ function contaCartao(){const box=document.querySelector('#lobby section[data-tab
     // servidor fora do ar agora: joga com a cópia deste navegador e salva quando voltar
     CONTA.nick=localStorage.getItem(CONTA_NICK);CONTA.on=true;contaCartao();contaAviso('Sem conexão com o servidor: o progresso será salvo assim que a conexão voltar.')}
 })();
+// conta nova (ou primeira vez neste navegador sem conta): depois que a conta carregou e os jogadores apareceram, escolhe o craque
+CONTA_INICIO.finally(()=>{const t=setInterval(()=>{if(!MODELOS.some(Boolean))return;clearInterval(t);
+  if(myLook.craque!=='1'&&S.state==='menu'&&!$('menu').classList.contains('off'))abreEscolhaCraque()},400)});

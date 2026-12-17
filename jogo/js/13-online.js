@@ -7,11 +7,13 @@
 // Cada boneco tem um "dono": o seu é seu; a CPU parceira de alguém é desse alguém; CPU sem humano no time é do dono da sala.
 // O dono de cada boneco o controla e manda a posição (20x/s, suavizada na outra tela) e cada toque na bola (a trajetória
 // é calculada igual nos dois). O ponto é decidido por quem cuida daquela metade da quadra.
-const VERSAO='2026-12-16q'; // muda a cada envio: as duas telas precisam estar iguais
+const VERSAO='2026-12-17i'; // muda a cada envio: as duas telas precisam estar iguais
+const SERVIDOR_ONLINE='wss://132-226-252-59.sslip.io'; // servidor em São Paulo (máquina da Oracle, com cadeado pelo Caddy)
 const SLOTS=['A-esq','A-dir','B-esq','B-dir'],ATRASO_VIS=110; // no máximo, ms que o boneco do amigo fica "no passado" para andar liso (rede boa: ~40 ms)
 const ONL={on:false,ws:null,papel:null,cod:'',par:false,aplicando:false,rtt:80,alvo:{},envT:0,pingT:0,remoto:null,
   slots:{host:null,guest:null},obj:{},dono:{},hx0:null,off:null,pc:null,dc:{},candPend:[],boff:{x:0,y:0,z:0},colo:'',
-  url(c,criar){return(location.protocol==='https:'?'wss://':'ws://')+location.host+'/sala/'+c+(criar?'?criar=1':'')},
+  // as salas ficam no servidor do jogo em São Paulo (Oracle); testando no próprio computador, num servidor local
+  url(c,criar){const base=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'ws://localhost:8080':SERVIDOR_ONLINE;return base+'/sala/'+c+(criar?'?criar=1':'')},
   // envio: pela ligação direta (P2P) quando ela estiver aberta; senão, pelo servidor
   mandaWS(o){try{if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(o))}catch(e){}},
   manda(o){const ch=o.t==='st'||o.t==='ping'?this.dc.rapido:this.dc.certo;
@@ -50,10 +52,10 @@ const ONL={on:false,ws:null,papel:null,cod:'',par:false,aplicando:false,rtt:80,a
   get coop(){const h=this.slots.host,g=this.slots.guest;return!!h&&!!g&&h[0]===g[0]},
   conecta(c,criar){
     this.fecha();this.cod=c;this.papel=null;this.par=false;this.slots={host:null,guest:null};this.remoto=null;
-    let ws;try{ws=new WebSocket(this.url(c,criar))}catch(e){return onTela('erro','O online só funciona no site do jogo (o endereço da Cloudflare), não aqui dentro do Claude.')}
+    let ws;try{ws=new WebSocket(this.url(c,criar))}catch(e){return onTela('erro','O online só funciona no site do jogo, não aqui dentro do Claude.')}
     this.ws=ws;let abriu=false;
     ws.onopen=()=>{abriu=true};
-    ws.onerror=()=>{if(!abriu)onTela('erro','Não consegui falar com o servidor. O online só funciona no site do jogo (o endereço da Cloudflare).')};
+    ws.onerror=()=>{if(!abriu)onTela('erro','Não consegui falar com o servidor do jogo em São Paulo. Tente de novo em alguns segundos.')};
     ws.onclose=()=>{if(this.ws!==ws)return;this.ws=null;if(abriu&&this.on){this.on=false;fimOnline('A conexão caiu.')}else if(abriu&&!$('onDlg').classList.contains('off')&&onEst!=='erro')onTela('erro','A conexão com a sala caiu.')};
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}this.recebe(m)};
   },

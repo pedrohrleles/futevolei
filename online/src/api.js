@@ -8,7 +8,7 @@
 //   temporadas uma linha por temporada terminada (clube, posição, copas, estatísticas, prêmios)
 //   sessoes    quem está logado em qual navegador (o navegador guarda só um código aleatório)
 //   partidas   cada partida jogada (ou simulada na carreira): placar, XP e moedas que o servidor deu
-//   craques    o nome que o jogador deu a cada personagem dele (Meu craque)
+//   craques    o nome do craque do jogador (um só, guardado como personagem 0; o visual pode mudar sem mudar o nome)
 //   titulos    títulos e prêmios da carreira (Brasileirão, Libertadores, Bola de Ouro...)
 //   movimentos extrato: tudo que mexeu em moedas, XP ou atributos (partida, treino, título, multa...)
 //
@@ -254,7 +254,7 @@ async function salvaResumo(sql, id, r) {
        n(s.vitorias), n(s.derrotas), n(s.pontos), n(s.aces), n(s.defesas), t(s.premios)]);
   }
 }
-// nomes dos craques: { "0": "Pedrão", "2": "Ana" }
+// nome do craque: { "0": "Pedrão" } (contas antigas podiam ter um nome por personagem; o jogo agora usa um só)
 const NOME_CRAQUE = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,14}[\p{L}\p{N}.]$/u;
 async function craquesDe(sql, id) {
   const r = await sql.query(`SELECT personagem, nome FROM craques WHERE jogador_id = $1`, [id]), o = {};

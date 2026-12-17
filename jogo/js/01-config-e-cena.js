@@ -2,8 +2,7 @@
 // (parte 1 de 22 do jogo; os arquivos de js/ são carregados em ordem pelo index.html)
 
 var CR={jogo:false,treino:false,escolha:false,adv:0}; // Carreira: partida/treino em andamento (ver CARREIRA)
-const F=1.2, HW=4.5*F, HL=9*F, // quadra 20% maior que a oficial (18x9)
-      NET=2.2, NETB=1.2, R=0.15 /* bola um pouco maior que a real (22 cm) para ficar visível de longe */, G=13.5, WIN=5; // partida até 5 pontos
+// as medidas da quadra e da bola (F, HW, HL, NET, NETB, R, G, WIN) ficam no núcleo (00-nucleo.js), igual no servidor
 const $=id=>document.getElementById(id);
 const wrap=$('game');
 const renderer=new THREE.WebGLRenderer({antialias:true});

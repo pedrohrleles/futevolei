@@ -5,20 +5,10 @@
 // trecho de cada animação (em quadros, 30 por segundo) usado em cada jogada
 // pe = saque (chute do Mixamo); as outras são as jogadas feitas pose a pose
 const CLIPS={pe:['serve',14,36],pingo:['pingo'],shark:['shark'],fundo:['fundo'],peito:['peito'],chapa:['chapa'],cabset:['cabset']};
-// quadro do contato (30 por segundo), velocidade da animação e parte do corpo que toca a bola
-const CONTACT={pe:{f:8.5,ts:1.2,part:'rfoot'},pingo:{f:10,part:'head'},shark:{f:12,part:'rfoot'},fundo:{f:13,part:'head'},
-  peito:{f:8,part:'chest'},chapa:{f:7,part:'rfoot'},cabset:{f:7,part:'head'}};
-for(const c of Object.values(CONTACT)){c.ts=c.ts||1;c.tc=c.f/30/c.ts}
-// pulo de cada jogada: altura (m), quando começa e quanto dura (s)
-const JUMP={pingo:[.45,.17,.55],shark:[.8,.1,.55],fundo:[.6,.18,.55],cabset:[.1,.15,.3]};
+// CONTACT (quadro do contato), JUMP/jumpAt (pulo), OFF (parte do corpo no contato), worldOff, setFor e RECUP ficam no núcleo (00-nucleo.js)
 // depois do shark o jogador cai de costas na areia e leva ~1,2 s para levantar: nesse tempo não anda
 const caido=p=>p.anim==='shark'&&(p.actT||0)>.5&&(p.actT||0)<1.25;
-const jumpAt=(an,t)=>{const J=JUMP[an];if(!J)return 0;const u=(t-J[1])/J[2];return u>0&&u<1?J[0]*Math.sin(Math.PI*u):0};
-// onde fica a parte do corpo no contato, em relação ao pé do jogador (olhando para +z); o modelo 3D recalcula ao carregar
-const OFF={pe:{x:-.47,y:.14,z:.62},pingo:{x:0,y:1.62,z:.08},shark:{x:-.1,y:1.75,z:.3},fundo:{x:0,y:1.6,z:.22},
-  peito:{x:0,y:1.25,z:.2},chapa:{x:-.05,y:.5,z:.25},cabset:{x:0,y:1.72,z:.12}};
-const worldOff=(pl,an)=>{const o=(pl.off||OFF)[an]||OFF[an],k=pl.team==='p'?-1:1;return{x:o.x*k,y:o.y,z:o.z*k}};
-const ballAt=t=>({x:B.x+B.vx*t,y:B.y+B.vy*t-G/2*t*t,z:B.z+B.vz*t});
+const ballAt=t=>bolaEm(B,t);
 // escolhe, entre as jogadas possíveis, a que faz a parte do corpo encontrar a bola no quadro do contato
 function plan(pl,cands){
   const s=sideOf(pl),help=pl===P?[.55,6]:[.35,3.2];let best=null;
@@ -36,7 +26,6 @@ function plan(pl,cands){
 // contra-ataque no alto colado na rede); mais longe, em qualquer altura. Toques dentro da própria dupla são livres.
 const netOk=(pl,b)=>{if(S.side===pl.team)return true;const d=b.z*sideOf(pl);return d>4.5||(d>1.5&&b.y<1.7)};
 const inBox=(pl,b,r=1.2)=>Math.hypot(b.x-pl.x,b.z-pl.z)<r*alcMul(pl)&&b.y>.05&&b.y<3.4&&b.z*sideOf(pl)>-.25&&netOk(pl,b);
-const setFor=y=>y<.9?'chapa':y<1.6?'peito':'cabeca';
 // seu toque: se a bola estiver no alcance no quadro do contato, vai; se você apertou em cima da hora, a animação acelera
 // a bola estará, no quadro do contato, perto da parte do corpo que toca (pé, peito, cabeça)? (a correção final cobre o resto)
 const naParte=(pl,an,bp,t)=>{const o=worldOff(pl,an);return inBox(pl,bp)&&Math.hypot(bp.x-pl.x-o.x,bp.z-pl.z-o.z)<.55&&Math.abs(bp.y-o.y-(an==='cabset'?.1:0)-jumpAt(an,t))<.5};
@@ -52,15 +41,28 @@ function planBox(pl,a,pow){
 const CUSTO={shark:.3,fundo:.14,pingo:.08,peito:.05,chapa:.05,cabeca:.05,saque:.05};
 const folego=pl=>.55+.45*(pl.st==null?1:pl.st); // com o fôlego no zero, corre a 55% da velocidade
 function gasta(pl,c){pl.st=Math.max(0,(pl.st==null?1:pl.st)-c*folMul(pl))}
-// no fim do movimento, a bola é puxada até a parte do corpo (pé, cabeça, peito) no quadro do contato, sem frear
+// a bola é guiada até a parte do corpo (pé, cabeça, peito) do jeito mais natural possível: durante o movimento todo,
+// a velocidade vai sendo corrigida aos poucos numa trajetória com gravidade (uma curva leve, nada de "teletransporte");
+// só no último instante (ou se o toque atrasar) ela vai reto até o corpo
 function puxaBola(pl,sw,rem,dt){
-  const cp=contactPoint(pl,sw.an),r=rem>dt?rem:Math.max(dt,cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))/Math.max(sw.v0||6,6));
-  let vx=(cp.x-B.x)/r,vy=(cp.y-B.y)/r,vz=(cp.z-B.z)/r;
   if(sw.v0==null)sw.v0=Math.hypot(B.vx,B.vy,B.vz);
-  const want=Math.hypot(vx,vy,vz),cap=rem>0?sw.v0*1.35+1.5:99; // no máximo um pouco mais rápida do que já vinha: sem tranco
+  if(rem>.06){ // ainda há tempo: trajetória com gravidade até ONDE A PARTE DO CORPO VAI ESTAR no contato
+    // (não onde ela está agora: no shark o pé começa lá embaixo e sobe; mirar nele agora puxava a bola para baixo)
+    const o=worldOff(pl,sw.an),c=CONTACT[sw.an],cp={x:pl.x+o.x,y:o.y+jumpAt(sw.an,c.f/30),z:pl.z+o.z};
+    const r=rem,vx=(cp.x-B.x)/r,vz=(cp.z-B.z)/r,vy=(cp.y-B.y)/r+G/2*r;
+    const k=Math.min(1,dt*2.2/r); // correção espalhada pelo tempo que falta: quanto mais perto, mais firme
+    let dx=(vx-B.vx)*k,dy=(vy-B.vy)*k,dz=(vz-B.vz)*k;const m=Math.hypot(dx,dy,dz),cap=(sw.v0*.9+4)*dt*6;
+    if(m>cap){dx*=cap/m;dy*=cap/m;dz*=cap/m}
+    B.vx+=dx;B.vy+=dy;B.vz+=dz;return}
+  // reta final (ou esperando a bola encostar): sem gravidade, direto para o corpo, no máximo um pouco mais rápida do que vinha
+  const cp=contactPoint(pl,sw.an),r=Math.max(dt,rem>dt?rem:cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))/Math.max(sw.v0||6,6));
+  let vx=(cp.x-B.x)/r,vy=(cp.y-B.y)/r,vz=(cp.z-B.z)/r;
+  const want=Math.hypot(vx,vy,vz),cap=sw.v0*1.35+1.5;
   if(want>cap){vx*=cap/want;vy*=cap/want;vz*=cap/want}
   B.vx=vx;B.vy=vy;B.vz=vz;B.hold=true;
 }
+// o corpo já está livre para outra jogada? (no meio de uma jogada, caído depois do shark ou terminando o pulo: ainda não)
+const livre=pl=>!pl.swing&&!(RECUP[pl.anim]&&pl.rig&&(pl.actT||0)*(pl.animSpeed||1)<RECUP[pl.anim]);
 function startSwing(pl,sw){
   if(!sw.whiff)gasta(pl,sw.serve?CUSTO.saque:CUSTO[sw.mv]||.04);
   pl.animHold=false;pl.swing={...sw,t:0,tc:sw.tc||CONTACT[sw.an].tc};pl.animSpeed=sw.speed||1;pl.anim=sw.an;pl.act=.35;pl.actN=(pl.actN||0)+1;

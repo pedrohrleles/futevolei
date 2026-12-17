@@ -80,7 +80,7 @@ for(const [id,i] of [...SELECOES.map((t,k)=>[t.id,k]),...CLUBES.slice(0,ESC_FIXO
 function escudoImg(i,px=56){const c=document.createElement('canvas');c.width=px;c.height=px;const cg=c.getContext('2d');cg.imageSmoothingQuality='high';cg.drawImage(ESC_C,(i%8)*256,(i>>3)*256,256,256,0,0,px,px);return c.toDataURL()}
 const PARTES={};{const L=new THREE.TextureLoader(),reg=f=>{const t=L.load(f);t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t};
   // personagem 1 (Tripo): máscara regata/bermuda e brilho de referência (linear) da regata branca e da bermuda cinza
-  PARTES.p1={reg:reg('assets/texturas/p1_reg.png'),refCam:.81,refBer:.81,esc:[.08,1.40,.05],escS:.095};
+  PARTES.p1={reg:reg('assets/texturas/p1_reg.png'),refCam:.81,refBer:.78,esc:[.08,1.40,.05],escS:.095};
   PARTES.p2={reg:reg('assets/texturas/p2_reg.png'),refCam:.66,refBer:.64,esc:[.072,1.345,.05],escS:.08};
   PARTES.p3={reg:reg('assets/texturas/p3_reg.png'),refCam:.68,refBer:.61,esc:[.08,1.38,.05],escS:.09};
 }

@@ -24,47 +24,14 @@ function hud(){
   [...$('tqp').children].forEach((d,i)=>d.classList.toggle('on',i<np));[...$('tqc').children].forEach((d,i)=>d.classList.toggle('on',i<nc));
 }
 
-// trajetória até um ponto no chão com altura máxima "apex"
-function shoot(fx,fy,fz,tx,tz,apex){
-  apex=Math.max(apex,fy+.4);let v;
-  for(let i=0;i<15;i++){
-    const vy=Math.sqrt(2*G*(apex-fy)),T=vy/G+Math.sqrt(2*(apex-R)/G);
-    v={vx:(tx-fx)/T,vy,vz:(tz-fz)/T};
-    if((fz>0)!==(tz>0)){const tc=-fz/v.vz,yc=fy+vy*tc-G/2*tc*tc;if(yc<NET+.4){apex+=.3;continue}}
-    break;
-  }
-  return v;
-}
-// ataque por tempo de voo: a bola pode sair para baixo (chute de cima), só fica mais lenta se precisar passar a rede
-function shootT(fx,fy,fz,tx,tz,T){
-  let v;
-  for(let i=0;i<30;i++,T+=.05){
-    v={vx:(tx-fx)/T,vy:(R-fy)/T+G*T/2,vz:(tz-fz)/T};
-    if((fz>0)!==(tz>0)){const tc=-fz/v.vz,yc=fy+v.vy*tc-G/2*tc*tc;if(yc<NET+.3)continue}
-    break;
-  }
-  return v;
-}
-function predict(yt){
-  const d=B.vy*B.vy+2*G*(B.y-yt);if(d<0)return null;
-  const t=(B.vy+Math.sqrt(d))/G;return{x:B.x+B.vx*t,z:B.z+B.vz*t,t};
-}
-const sideOf=pl=>pl.team==='p'?1:-1;
+// shoot e shootT (trajetórias) ficam no núcleo (00-nucleo.js)
+const predict=yt=>previsao(B,yt); // a conta fica no núcleo
 const reach=pl=>B.live&&Math.hypot(B.x-pl.x,B.z-pl.z)<1.15&&B.y<2.75&&B.z*sideOf(pl)>-.25;
 // regra: o mesmo jogador não pode tocar duas vezes seguidas
 const blocked=pl=>S.lastPl===pl&&S.side===pl.team;
 
-// jogadas: lo/hi = faixa de altura da bola em que o toque sai bem feito
-const MOVES={
-  peito:{k:'set',lo:.8,hi:1.75,n:'Peito',a:'peito',up:1.8,s:110},
-  cabeca:{k:'set',lo:1.45,hi:2.8,n:'Cabeça',a:'cabset',up:2.6,s:190},
-  chapa:{k:'set',lo:0,hi:1.05,n:'Chapa',a:'chapa',up:2.6,s:150},
-  shark:{k:'atk',lo:1.25,hi:2.8,n:'Shark attack',a:'shark',s:130},
-  pingo:{k:'atk',lo:1.45,hi:2.8,n:'Pingo',a:'pingo',s:210},
-  fundo:{k:'atk',lo:1.3,hi:2.8,n:'Ataque de fundo',a:'fundo',s:170}
-};
+// a tabela das jogadas (MOVES), fits, PINGO e headMv ficam no núcleo (00-nucleo.js)
 const autoSet=()=>B.y<.9?'chapa':B.y<1.6?'peito':'cabeca';
-const fits=(m,y)=>y>=m.lo&&y<=m.hi;
 // mira: direções seguradas antes de travar na bola não contam até serem soltas
 const stale={};
 function aim(){const k=d=>K[d]&&!stale[d]?1:0;return{ax:k('right')-k('left'),az:k('up')-k('down')}}
@@ -82,10 +49,8 @@ function setTarget(a,primeiro){
   const bx=clamp(Q.x*.5+Q.hx*.5,-HW+.6,HW-.6),bz=SET_Z;
   return{tx:clamp(bx+a.ax*1.6,-HW+.3,HW-.3),tz:clamp(bz-a.az*(a.az>0?.9:2.2),1.2,HL)};
 }
-const PINGO=.2; // até 20% da barra (um toquinho) = pingo
 // chance de a CPU "ler errado" cada tipo do SEU ataque (e quanto tempo ela demora para reagir quando erra)
 const LEITURA={pingo:.3,fundo:.6,shark:.3,atraso:[.22,.38]};
-const headMv=pow=>pow<PINGO?'pingo':'fundo';
 function atkTarget(team,mv,pow,a){
   const dir=team==='p'?-1:1;let depth,apex,T=0;
   if(mv==='shark'&&pow!=null){ // shark com força: toquinho = pingo de shark (curto, na rede); segurando = mais fundo e mais rápido; no máximo pode sair

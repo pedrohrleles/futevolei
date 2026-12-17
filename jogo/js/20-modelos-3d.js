@@ -104,10 +104,12 @@ function rigAnimate(p,dt,jump){
   // jogada nova: toca o trecho dela por cima da corrida
   if((p.actN||0)!==r.seen){
     r.seen=p.actN||0;const a=r.acts[p.anim];
-    if(a){const ts=((CONTACT[p.anim]||{}).ts||1)*(p.animSpeed||1);if(r.one&&r.one!==a)r.one.fadeOut(.14);a.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(.13).play();r.one=a;r.oneT=a.getClip().duration/ts-.32}
+    // só os trechos de jogada entram por cima; "idle" e afins (jogada cancelada) apenas soltam a atual, devagar
+    if(a&&CLIPS[p.anim]){const ts=((CONTACT[p.anim]||{}).ts||1)*(p.animSpeed||1);if(r.one&&r.one!==a)r.one.fadeOut(.18);a.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(r.one?.18:.14).play();r.one=a;r.oneT=a.getClip().duration/ts-.4}
+    else if(r.one){r.one.fadeOut(.3);r.one=null}
   }
-  if(r.one){const ts=((CONTACT[p.anim]||{}).ts||1)*(p.animSpeed||1);r.one.setEffectiveTimeScale(p.animHold?0:ts)} // segurando no quadro do contato
-  if(r.one&&!p.animHold&&(r.oneT-=dt)<=0){r.one.fadeOut(.42);r.one=null}
+  if(r.one){const ts=((CONTACT[p.anim]||{}).ts||1)*(p.animSpeed||1);r.one.setEffectiveTimeScale(p.animHold?ts*.1:ts)} // esperando a bola no contato: câmera bem lenta (não congela)
+  if(r.one&&!p.animHold&&(r.oneT-=dt)<=0){r.one.fadeOut(.6);r.one=null} // volta para a corrida/parado sem pressa
   // corrida: escolhe frente, trás ou lado conforme a velocidade em relação ao corpo
   // corrida em "espaço de mistura": frente, trás e lados somam conforme a direção (diagonal = mistura), e o parado some aos poucos com a velocidade
   const sp=Math.hypot(p.vx,p.vz),fwd=p.vz*face,side=-p.vx*face;
@@ -119,7 +121,7 @@ function rigAnimate(p,dt,jump){
   for(const n of['idle','atento','run','back','left','right']){
     const a=r.acts[n];if(!a)continue;
     const w=tw[n]*(r.one?0:1),cur=a.getEffectiveWeight();
-    a.setEffectiveWeight(cur+(w-cur)*Math.min(1,dt*(r.one?12:8)));
+    a.setEffectiveWeight(cur+(w-cur)*Math.min(1,dt*(r.one?12:5)));
     if(n!=='idle'&&n!=='atento'){a.setEffectiveTimeScale(0);a.time=r.ph*a.getClip().duration}
   }
   // inclinação do corpo: para frente ao acelerar e correr, para o lado nas trocas de direção
@@ -129,6 +131,7 @@ function rigAnimate(p,dt,jump){
   r.lp=(r.lp||0)+(tP-(r.lp||0))*Math.min(1,dt*7);r.lr=(r.lr||0)+(tR-(r.lr||0))*Math.min(1,dt*7);
   r.root.rotation.order='YXZ';r.root.rotation.x=r.lp;r.root.rotation.z=r.lr;
   r.mixer.update(dt);
+  posePeito(r);
   // de olho na bola: com a bola em jogo e sem jogada em andamento, pescoço e cabeça viram para ela
   {const on=S.state==='play'&&!r.one?1:0;r.lk=(r.lk||0)+(on-(r.lk||0))*Math.min(1,dt*5);
    if(r.lk>.01){r.root.updateMatrixWorld(true);const lb=r.root.worldToLocal(new THREE.Vector3(B.x,B.y,B.z));
@@ -136,6 +139,45 @@ function rigAnimate(p,dt,jump){
      r.ly=(r.ly||0)+(yaw-(r.ly||0))*Math.min(1,dt*6);r.lpt=(r.lpt||0)+(pit-(r.lpt||0))*Math.min(1,dt*6);
      const bn=root=>r.root.userData.bones,hd=bn().head,nk=bn().neck;
      if(nk)nk.rotateY(r.ly*.4*r.lk);if(hd){hd.rotateY(r.ly*.6*r.lk);hd.rotateX(r.lpt*.7*r.lk)}}}
+}
+// PEITADA mais natural: em cima da animação "peito", o tronco deita mais para trás, os joelhos dobram
+// e os braços ficam dobrados ao lado do corpo (cotovelos abertos, mãos na altura da cabeça), em vez de abertos e retos
+const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_va=new THREE.Vector3(),_vb=new THREE.Vector3(),_vc=new THREE.Vector3();
+function giraMundo(b,q){b.parent.getWorldQuaternion(_qa);b.getWorldQuaternion(_qb);_qb.premultiply(q);b.quaternion.copy(_qa.invert().multiply(_qb));b.updateMatrixWorld(true)}
+function inclina(b,eixo,ang){if(b)giraMundo(b,new THREE.Quaternion().setFromAxisAngle(eixo,ang))}
+function aponta(b,filho,dir,w){if(!b||!filho)return;b.getWorldPosition(_va);filho.getWorldPosition(_vb);_vc.subVectors(_vb,_va).normalize();
+  const q=new THREE.Quaternion().setFromUnitVectors(_vc,dir.clone().normalize());giraMundo(b,new THREE.Quaternion().slerp(q,w))}
+function posePeito(r){
+  const a=r.acts.peito;if(!a||!a.enabled||a.getEffectiveWeight()<.01||(!a.isRunning()&&a.time<=0))return; // vale até o fim do "sair" da jogada
+  const D=a.getClip().duration,t=clamp(a.time/D,0,1),W=a.getEffectiveWeight();if(W<.01)return;
+  const lis=(x,e0,e1)=>{const k=clamp((x-e0)/(e1-e0),0,1);return k*k*(3-2*k)}; // entra/sai suave (sem tranco)
+  const tc=clamp(8/30/D,.15,.6); // quadro em que a bola bate no peito
+  const sino=(x,c,l)=>{const k=(x-c)/l;return Math.exp(-k*k)}; // pico suave em volta de um instante
+  // cada parte do corpo tem o seu tempo: braços sobem antes, pernas amortecem no toque, tudo volta aos poucos
+  const wT=W*lis(t,0,tc*.9)*(1-lis(t,tc+.25,1)),wB=W*lis(t,0,tc*1.15)*(1-lis(t,tc+.2,.97)),wP=W*lis(t,.02,tc)*(1-lis(t,tc+.3,1));
+  const amort=sino(t,tc+.06,.12); // o "amortecer" logo depois do toque: joelhos descem e cotovelos caem um pouco
+  const bn=r.root.userData.bones;r.root.updateMatrixWorld(true);
+  // eixos do próprio jogador (no mundo): frente, esquerda (di) e cima
+  const rq=new THREE.Quaternion();r.root.getWorldQuaternion(rq);
+  const fr=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),di=new THREE.Vector3().crossVectors(up,fr).normalize();
+  // tronco: arqueia para trás (somado à animação), dividido pela coluna; no toque cede mais um pouquinho
+  for(const [k,g] of [['spine',.2],['spine1',.18],['spine2',.15]])inclina(bn[k],di,-g*wT*(1+.25*amort));
+  inclina(bn.neck,di,.1*wT); // a cabeça compensa um pouco: olha para a bola no peito
+  // pernas: joelhos dobram e abrem um pouco para fora (base larga); no toque descem mais
+  for(const [s,lado] of [['left',1],['right',-1]]){const k=.85+.45*amort;
+    inclina(bn[s+'upleg'],fr,.2*lado*wP);inclina(bn[s+'foot'],fr,-.15*lado*wP);
+    inclina(bn[s+'upleg'],di,.3*k*wP);inclina(bn[s+'leg'],di,-.65*k*wP);inclina(bn[s+'foot'],di,.3*k*wP)}
+  // braços (como na foto): cotovelos meio abertos, mais perto do corpo, antebraço inclinado para cima (sem ficar em pé), mãos entre o ombro e a cabeça,
+  // punho dobrado para trás (palma para cima). O antebraço gira como dobradiça: nunca passa pela frente do corpo
+  for(const [s,lado] of [['left',1],['right',-1]]){
+    const sh=bn[s+'arm'],fa=bn[s+'forearm'],hd=bn[s+'hand'];if(!sh||!fa||!hd)continue;
+    const fora=di.clone().multiplyScalar(lado); // di = cima x frente aponta para a ESQUERDA do jogador
+    const desce=.6+.12*amort; // no toque o cotovelo cede um pouco
+    aponta(sh,fa,fora.clone().multiplyScalar(.62).addScaledVector(up,-desce).addScaledVector(fr,.08),wB);
+    sh.getWorldPosition(_va);fa.getWorldPosition(_vb);const dBraco=_vb.clone().sub(_va).normalize();
+    const eixo=new THREE.Vector3().crossVectors(fora,up).normalize(); // gira de "para fora" para "para cima"
+    aponta(fa,hd,up.clone().multiplyScalar(.78-.1*amort).addScaledVector(fora,.38).addScaledVector(fr,.3),wB);
+    inclina(hd,eixo,-.45*wB)} // punho um pouco para trás: palma virada para cima
 }
 // carrega o modelo; até lá (ou se falhar) ficam os bonecos simples
 try{

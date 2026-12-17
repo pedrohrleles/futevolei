@@ -1002,6 +1002,11 @@ button:focus-visible{outline:3px solid var(--casa2);outline-offset:2px}
 #e-nome:focus{outline:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 0 1em rgba(47,111,224,.55)}
 #e-nome::placeholder{color:#5f6b79}
 #editor #e-nomeaviso{margin-top:.45em;min-height:2.6em}
+#editor .vsel{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6em}
+#editor .vsel .vnome{text-align:center;line-height:1.15}#editor .vsel .vnome b{display:block;color:#fff;font:700 1.15em Saira,Barlow,sans-serif}#editor .vsel .vnome small{color:#8e9bab}
+#editor .vsel .pts{grid-column:1/-1;display:flex;justify-content:center;gap:.4em;margin:.2em 0 .1em}
+#editor .vsel .pts i{width:.5em;height:.5em;border-radius:50%;background:#2a3442}#editor .vsel .pts i.on{background:#4f86ff;transform:scale(1.25)}
+#editor.primeira #e-verbox,#editor.primeira #e-cores{display:none} /* primeira vez: só visual e nome */
 #editor #e-nomeaviso.erro{color:#ff8a7a!important;opacity:1}
 
 /* página de login (login.html): foto da arena ao fundo, escurecida e desfocada; formulário no centro */

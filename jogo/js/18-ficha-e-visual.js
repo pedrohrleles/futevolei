@@ -16,13 +16,19 @@ const ESTILOS=[['careca','Careca']];
 const FICHA_KEY='futevolei.jogador.v1';
 // cada personagem tem duas versões: leve (partida: 20 mil triângulos, textura 2K) e completa (de perto: editor e escolha da seleção)
 const PERS=[{arq:'assets/modelos/jogador_lo.json',hi:'assets/modelos/jogador.json',parte:'p1'},{arq:'assets/modelos/jogador2_lo.json',hi:'assets/modelos/jogador2.json',parte:'p2'},{arq:'assets/modelos/jogador3_lo.json',hi:'assets/modelos/jogador3.json',parte:'p3'}],MODELOS=[],MODELOS_HI=[];
-// nome de cada personagem: quem escolhe é o jogador, no Meu craque ({ "0": "Pedrão", "2": "Ana" }); sem nome = "Craque 1, 2, 3"
-const CRAQ_KEY='futevolei.craques.v1';let NOMES_CRAQ={};
-try{const v=JSON.parse(localStorage.getItem(CRAQ_KEY)||'null');if(v&&typeof v==='object')for(const k in v)if(typeof v[k]==='string'&&v[k].trim())NOMES_CRAQ[k]=v[k]}catch(e){}
-const craqueNome=(i=+myLook.pers||0)=>NOMES_CRAQ[i]||'Craque '+(+i+1);
+// UM craque por conta: um nome só, que vale para qualquer visual (Visual 1, 2 ou 3); trocar o visual não muda nome nem atributos.
+// Guardado como { "0": "Pedrão" } (no banco: tabela craques, personagem 0). Sem nome = "Craque".
+const CRAQ_KEY='futevolei.craques.v1';let NOME_CRAQ='';
+const craqueNome=()=>NOME_CRAQ||'Craque';
+const salvaNomeCraque=n=>{NOME_CRAQ=n||'';try{localStorage.setItem(CRAQ_KEY,JSON.stringify(NOME_CRAQ?{0:NOME_CRAQ}:{}))}catch(e){}};
 const NOME_CRAQ_OK=/^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,14}[\p{L}\p{N}.]$/u; // igual ao servidor: 2 a 16 letras/números
-let myLook={uni:'clube',pers:'0',pele:'#c68a5a',estilo:'careca',corCabelo:'#1a120c',camisa:'#ffd23f',bermuda:'#1b4fd8',olhos:'neutro',nariz:'reto',boca:'neutra',corOlhos:'#5a3a22'};
-try{const v=JSON.parse(localStorage.getItem(FICHA_KEY)||'null');if(v&&typeof v==='object')for(const k of Object.keys(myLook))if(typeof v[k]==='string')myLook[k]=v[k]}catch(e){}
+let myLook={craque:'',uni:'clube',pers:'0',pele:'#c68a5a',estilo:'careca',corCabelo:'#1a120c',camisa:'#ffd23f',bermuda:'#1b4fd8',olhos:'neutro',nariz:'reto',boca:'neutra',corOlhos:'#5a3a22'};
+try{const v=JSON.parse(localStorage.getItem(FICHA_KEY)||'null');if(v&&typeof v==='object'){for(const k of Object.keys(myLook))if(typeof v[k]==='string')myLook[k]=v[k];
+  if(myLook.craque!=='1'&&Object.keys(v).length)myLook.craque='1'}}catch(e){} // quem já tinha um visual salvo (antes desta mudança) já escolheu o seu craque
+// nome: antes cada personagem tinha o seu; fica o do visual que está em uso (ou o primeiro que houver)
+try{const v=JSON.parse(localStorage.getItem(CRAQ_KEY)||'null');if(v&&typeof v==='object'){const ok=x=>typeof x==='string'&&x.trim();
+  const n=[v[String(+myLook.pers||0)],v['0'],...Object.values(v)].find(ok);NOME_CRAQ=n?n.trim():'';
+  if(Object.keys(v).some(k=>k!=='0'))salvaNomeCraque(NOME_CRAQ)}}catch(e){}
 const LOOK={
   P:myLook,
   Q:{pers:myLook.pers==='0'?'1':'0',pele:'#e0b088',estilo:'cabelo1',corCabelo:'#d9b45a',camisa:myLook.camisa,bermuda:myLook.bermuda,olhos:'arregalado',nariz:'pequeno',boca:'sorriso',corOlhos:'#3d6fb8'},

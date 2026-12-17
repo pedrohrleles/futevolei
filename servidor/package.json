@@ -1,0 +1,9 @@
+{
+  "name": "futevolei-servidor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor do Futevôlei online (São Paulo): salas e, em breve, o juiz da partida",
+  "main": "servidor.js",
+  "scripts": { "start": "node servidor.js", "teste": "node teste-nucleo.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}

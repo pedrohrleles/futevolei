@@ -1,0 +1,17 @@
+# Serviço do Linux que mantém o servidor do Futevôlei sempre ligado (liga sozinho quando a máquina reinicia
+# e volta sozinho se o programa cair). Instalado pelo enviar.ps1.
+[Unit]
+Description=Futevolei online (salas e juiz da partida)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/futevolei/servidor
+ExecStart=/usr/bin/node servidor.js
+Restart=always
+RestartSec=2
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
