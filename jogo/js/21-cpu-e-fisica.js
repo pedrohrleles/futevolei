@@ -34,7 +34,18 @@ function receiver(team,pr){
   const [a,b]=TEAM[team];
   if(blocked(a))return b;if(blocked(b))return a;
   if(team==='p')return P.locked||dist(Q,pr)>dist(P,pr)-.3?P:Q;
-  return dist(a,pr)<=dist(b,pr)?a:b;
+  // CPU: decide UMA vez por bola quem vai (antes, com a bola no meio, os dois ficavam trocando e ninguém ia)
+  const key=S.hitT+':'+S.side+':'+S.touches;if(S.rcv&&S.rcv.key===key&&S.rcv.team===team)return S.rcv.pl;
+  const pl=dist(a,pr)<=dist(b,pr)?a:b;S.rcv={key,team,pl};return pl;
+}
+// CPU no ataque: escolhe o tipo pela posição de quem defende (vocês lá atrás = pingo; perto da rede = fundo; às vezes shark)
+const IA={pingoAtras:.6,fundoPerto:.65,shark:.2,defZ:4*F,defX:.55}; // defZ: distância da rede em que a CPU espera o seu ataque; defX: quanto abre para os lados (1 = posição normal)
+function cpuEscolheAtaque(pl){
+  const zs=TEAM.p.map(o=>o.z),near=Math.min(...zs),far=Math.max(...zs),r=Math.random(),cans=(pl.st??1)<.25;
+  if(!cans&&r<IA.shark)return 'shark';
+  if(near>5*F)return Math.random()<IA.pingoAtras?'pingo':'fundo';   // os dois lá atrás: larga curto
+  if(far<4.5*F)return Math.random()<IA.fundoPerto?'fundo':'pingo'; // os dois perto da rede: bola funda
+  return Math.random()<.5?'pingo':'fundo';
 }
 // decisão de um jogador da CPU (parceiro ou adversário) ao tocar
 const SETS=['chapa','peito','cabeca'],ATKS=['shark','pingo','fundo'];
@@ -48,6 +59,8 @@ function aiCands(pl){
 function ai(pl,dt){
   const s=sideOf(pl);
   let tx=pl.hx,tz=s*5.5*F;
+  // defesa da CPU: com a bola do lado de vocês, ela adianta para o meio da quadra (alcança o pingo; o fundo fica mais difícil)
+  if(pl.team==='c'&&S.state==='play'&&S.side==='p'){tz=s*IA.defZ;tx=pl.hx*IA.defX}
   if(S.state==='serve'){tx=pl.x;tz=pl.z;if(server()===pl)tz=s*(HL+.8)}
   else if(S.state==='play'&&B.live&&(B.z*s>0||B.vz*s>0)){
     const pr=predict(1.05);
@@ -56,6 +69,7 @@ function ai(pl,dt){
       else{tz=s*4.5*F;tx=clamp(pr.x>0?pr.x-3*F:pr.x+3*F,-3.5*F,3.5*F)} // abre espaço para o parceiro
     }
   }
+  if(pl.team==='c'&&S.state==='play'&&S.clk<(pl.reage||0)&&!pl.swing){tx=pl.x+(pl.lx||0);tz=pl.z+(pl.lz||0)} // leu a jogada errado: dá um passo para o lado errado antes de reagir
   const sw=pl.swing;
   if(sw&&!sw.serve){const bp=ballAt(Math.max(0,sw.tc-sw.t)),o=worldOff(pl,sw.an);tx=bp.x-o.x;tz=bp.z-o.z} // ajeita o corpo para a bola
   moveTo(pl,tx,tz,sw?6:pl.team==='p'?5.6:5.3,dt);
@@ -63,7 +77,15 @@ function ai(pl,dt){
   if(S.state==='play'&&!pl.swing&&pl.cd<=0&&B.live&&!blocked(pl)&&!(pl===Q&&(P.locked||P.swing))&&(B.z*s>0||B.vz*s>0)){
     const pr=predict(1.05);
     const land=predict(R),fora=S.side!==pl.team&&land&&(Math.abs(land.x)>HW+.5||Math.abs(land.z)>HL+.5); // bola que vai sair: deixa passar
-    if(pr&&!fora&&!(mate(pl).swing&&!mate(pl).swing.serve)&&receiver(pl.team,pr)===pl){const pn=plan(pl,aiCands(pl));if(pn)startSwing(pl,{mv:pn.mv,an:pn.an})}
+    if(pr&&!fora&&!(mate(pl).swing&&!mate(pl).swing.serve)&&receiver(pl.team,pr)===pl&&!(pl.team==='c'&&S.clk<(pl.reage||0))){
+      const cands=aiCands(pl);let pn=null,espera=false;
+      if(pl.team==='c'&&cands===ATKS||pl.team==='c'&&cands.every(m=>ATKS.includes(m))){ // ataque da CPU: tenta primeiro o tipo escolhido
+        const k=S.side+':'+S.touches+':'+S.hitT;if(pl.atkKey!==k){pl.atkKey=k;pl.atk=cpuEscolheAtaque(pl)}
+        if(cands.includes(pl.atk)){pn=plan(pl,[pl.atk]);
+          // a bola ainda está alta demais para esse ataque (o pingo toca mais baixo que o fundo): espera ela descer, sem trocar de ataque
+          if(!pn){const an=MOVES[pl.atk].a,c=CONTACT[an],bp=ballAt(c.tc);if(bp.y>worldOff(pl,an).y+jumpAt(an,c.tc)+.15)espera=true}}}
+      if(!pn&&!espera)pn=plan(pl,cands);
+      if(pn)startSwing(pl,{mv:pn.mv,an:pn.an})}
   }
   if(S.state==='serve'&&server()===pl&&!pl.swing&&(S.timer-=dt)<=0)startSwing(pl,{serve:true,an:'pe'});
 }
@@ -142,7 +164,7 @@ function step(dt){
     if(S.ps>=WIN||S.cs>=WIN){
       if(TOR_.on){S.state='over';torneioFim()}else if(CR.jogo){S.state='over';carreiraFim()}else{
       S.state='over';
-      if(ONL.on){noLobby();mostraRecompensa(recompensa(S.ps,S.cs,null,'online'),S.ps>S.cs?'Vitória!':'Derrota','Sua dupla '+S.ps+' x '+S.cs+' '+advN());ONL.fimPartida()}
+      if(ONL.on){noLobby();mostraRecompensa(recompensa(S.ps,S.cs,null,'online',ONL.remoto&&ONL.remoto.nick),S.ps>S.cs?'Vitória!':'Derrota','Sua dupla '+S.ps+' x '+S.cs+' '+advN());ONL.fimPartida()}
       else{const r=recompensa(S.ps,S.cs,null,'rapida'),pl=plcAtual($('nps').textContent,$('ncs').textContent);
         telaFim({tipo:'Partida rápida',tit:S.ps>S.cs?'Vitória!':'Derrota',ok:S.ps>S.cs,plc:pl,stats:[['Tempo de jogo',mmss(S.tempo||0)],['Saldo',(S.ps-S.cs>0?'+':'')+(S.ps-S.cs)],['Pontos feitos',S.ps]],r,btns:[['Jogar de novo',()=>start()],['Continuar',()=>noLobby(),true]]})}}
     }else serveSetup();

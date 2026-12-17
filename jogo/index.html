@@ -8,6 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilo.css">
+<script>
+// site publicado e sem login: vai para a página de login ANTES de carregar o jogo (nada do 3D é baixado).
+// Na prévia do Claude ou no arquivo aberto direto (sem servidor), o jogo abre normalmente, sem conta.
+(function(){try{if(!/^https?:$/.test(location.protocol)||sessionStorage.getItem('futevolei.sessao')||localStorage.getItem('futevolei.sessao'))return;
+  var x=new XMLHttpRequest();x.open('GET','/api/ping',false);x.send();
+  if(x.status===200&&x.responseText.indexOf('"ok":true')>=0){location.replace('login.html');document.write('<plaintext style="display:none">')}}catch(e){}})();
+</script>
 </head>
 <body>
 <div id="game">
@@ -37,7 +44,7 @@
 <div id="menu"><div id="lobby">
   <header id="ltop">
     <div class="logo">FUTEVÔLEI<span>BEACH</span></div>
-    <div class="perfil"><div class="nv"><small>NV</small><b id="lnv">1</b></div><div class="pinfo"><b id="lnome">Rafael</b><span id="lav" hidden></span>
+    <div class="perfil"><div class="nv"><small>NV</small><b id="lnv">1</b></div><div class="pinfo"><b id="lnome">Craque 1</b><span id="lav" hidden></span>
       <div class="xp"><div class="barra"><i id="lxpb"></i></div><span id="lxpt">0 / 100 XP</span></div></div></div>
     <div class="moedas" title="Moedas"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10" fill="#f2b01e"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#0b0f14" stroke-width="2"/></svg><b id="lmoedas">0</b></div>
   </header>
@@ -57,7 +64,7 @@
 
   <section class="tab" data-tab="jogador">
     <div class="cards">
-      <button class="cd big" id="edit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><b>Personagem e uniforme</b><small>Rafael, Júlia ou Thiago · cores da dupla</small><span class="seta">▸</span></button>
+      <button class="cd big" id="edit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><b>Personagem e uniforme</b><small>Seus 3 craques e as cores da dupla</small><span class="seta">▸</span></button>
       <button class="cd big" id="cardatr"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Atributos</b><div class="attr" id="atrlist"></div><small id="atrpts"></small></button>
       <div class="cd lock"><span class="tag">Em breve</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="m8 3 4 6 4-6M12 12v6M10 15h4"/></svg><b>Conquistas</b><small>Medalhas por jogadas, vitórias e títulos</small></div>
     </div>
@@ -101,6 +108,7 @@
 
   <div id="e-verbox"><h3>Uniforme</h3><div class="ops dois" id="e-ver"></div></div>
   <h3>Personagem</h3><div class="ops tres" id="e-pers"></div>
+  <div id="e-nomebox"><h3>Nome do craque</h3><input id="e-nome" maxlength="16" placeholder="Dê um nome ao seu craque" autocomplete="off" spellcheck="false"><small id="e-nomeaviso">Cada personagem tem o seu nome. De 2 a 16 letras ou números.</small></div>
   <div id="e-cores"><h3>Camisa</h3><div class="row" id="e-camisa"></div>
   <h3>Bermuda</h3><div class="row" id="e-bermuda"></div></div>
   <button id="ok">Pronto</button>
@@ -144,6 +152,7 @@
 <script src="js/20-modelos-3d.js"></script>
 <script src="js/21-cpu-e-fisica.js"></script>
 <script src="js/22-loop.js"></script>
+<script src="js/conta-base.js"></script>
 <script src="js/23-conta.js"></script>
 </body>
 </html>

@@ -3,9 +3,12 @@
 // (guardado com: npx wrangler secret put DATABASE_URL), nunca no código.
 //
 // Tabelas (criadas sozinhas na primeira vez que a API é usada):
-//   jogadores  conta e perfil: nickname, senha protegida, nível, XP, moedas, atributos, aparência, carreira...
+//   jogadores  conta e progresso: nickname, senha protegida, nível, XP, moedas, atributos, aparência, carreira (JSON)...
+//   carreiras  resumo de cada carreira (clube, liga, temporada, salário, reputação, totais); ativa = a carreira atual
+//   temporadas uma linha por temporada terminada (clube, posição, copas, estatísticas, prêmios)
 //   sessoes    quem está logado em qual navegador (o navegador guarda só um código aleatório)
 //   partidas   cada partida jogada (ou simulada na carreira): placar, XP e moedas que o servidor deu
+//   craques    o nome que o jogador deu a cada personagem dele (Meu craque)
 //   titulos    títulos e prêmios da carreira (Brasileirão, Libertadores, Bola de Ouro...)
 //   movimentos extrato: tudo que mexeu em moedas, XP ou atributos (partida, treino, título, multa...)
 //
@@ -27,7 +30,7 @@ async function criaTabelas(sql) {
   await sql.query(`CREATE TABLE IF NOT EXISTS jogadores (
     id            SERIAL PRIMARY KEY,
     nickname      TEXT NOT NULL,
-    nickname_min  TEXT NOT NULL UNIQUE,              -- o nickname em minúsculas (para "Rafa" e "rafa" não existirem os dois)
+    nickname_min  TEXT NOT NULL UNIQUE,              -- o nickname em minúsculas (para "Pedro" e "pedro" não existirem os dois)
     senha         TEXT NOT NULL,                     -- senha protegida (pbkdf2): não dá para ler a senha original
     nivel         INTEGER NOT NULL DEFAULT 1,
     xp            INTEGER NOT NULL DEFAULT 0,
@@ -39,7 +42,6 @@ async function criaTabelas(sql) {
     atr_folego    INTEGER NOT NULL DEFAULT 50,
     dia_vitoria   TEXT,                              -- dia da última "1ª vitória do dia" (AAAA-MM-DD)
     treino_dia    JSONB NOT NULL DEFAULT '{}',       -- quando cada treino deu +1 pela última vez
-    perfil        JSONB NOT NULL DEFAULT '{}',       -- o resto do perfil (nome etc.)
     visual        JSONB NOT NULL DEFAULT '{}',       -- aparência do Meu craque
     preferencias  JSONB NOT NULL DEFAULT '{}',       -- bola, arena, lado, teclas, treinos do dia
     carreira      JSONB,                             -- a carreira inteira (vazio = sem carreira)
@@ -56,10 +58,13 @@ async function criaTabelas(sql) {
   await sql.query(`CREATE TABLE IF NOT EXISTS partidas (
     id          SERIAL PRIMARY KEY,
     jogador_id  INTEGER NOT NULL REFERENCES jogadores(id) ON DELETE CASCADE,
-    tipo        TEXT NOT NULL,                       -- rapida, carreira, copa, treino, online
+    tipo        TEXT NOT NULL,                       -- rapida, copa, online, carreira, carreira_simulada
     pt_jogador  INTEGER,                             -- pontos do time do jogador
     pt_adversario INTEGER,                           -- pontos do time adversário
     venceu      BOOLEAN,
+    competicao  TEXT,                                -- na carreira: liga, est, lib, ucl, cdm (vazio fora da carreira)
+    temporada   INTEGER,                             -- na carreira: T1, T2...
+    adversario  TEXT,                                -- clube/seleção adversária, ou o nickname do amigo no online
     xp          INTEGER NOT NULL DEFAULT 0,
     moedas      INTEGER NOT NULL DEFAULT 0,
     detalhes    JSONB NOT NULL DEFAULT '{}',
@@ -85,6 +90,60 @@ async function criaTabelas(sql) {
       ALTER TABLE jogadores DROP COLUMN atributos;
     END IF;
   END $$`);
+  await sql.query(`ALTER TABLE jogadores DROP COLUMN IF EXISTS perfil`); // só tinha sobras de versões antigas
+  // partidas: competição, temporada e adversário viram colunas (antes ficavam dentro de detalhes)
+  await sql.query(`ALTER TABLE partidas ADD COLUMN IF NOT EXISTS competicao TEXT, ADD COLUMN IF NOT EXISTS temporada INTEGER, ADD COLUMN IF NOT EXISTS adversario TEXT`);
+  await sql.query(`UPDATE partidas SET competicao = detalhes->>'comp', temporada = (detalhes->>'temporada')::int
+    WHERE competicao IS NULL AND detalhes ? 'comp'`);
+  await sql.query(`CREATE TABLE IF NOT EXISTS carreiras (
+    id            SERIAL PRIMARY KEY,
+    jogador_id    INTEGER NOT NULL REFERENCES jogadores(id) ON DELETE CASCADE,
+    carreira_id   TEXT NOT NULL,                     -- o mesmo código das tabelas titulos e partidas
+    ativa         BOOLEAN NOT NULL DEFAULT true,     -- false = carreira antiga (o jogador recomeçou do zero)
+    clube         TEXT,                              -- clube atual
+    liga          TEXT,                              -- liga atual
+    temporada     INTEGER,                           -- temporada atual (T1, T2...)
+    salario       INTEGER,                           -- salário por jogo no contrato atual
+    reputacao     INTEGER,                           -- 0 a 100
+    jogos         INTEGER NOT NULL DEFAULT 0,        -- totais da carreira inteira
+    vitorias      INTEGER NOT NULL DEFAULT 0,
+    pontos        INTEGER NOT NULL DEFAULT 0,
+    aces          INTEGER NOT NULL DEFAULT 0,
+    defesas       INTEGER NOT NULL DEFAULT 0,
+    criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (jogador_id, carreira_id)
+  )`);
+  await sql.query(`CREATE TABLE IF NOT EXISTS temporadas (
+    id            SERIAL PRIMARY KEY,
+    jogador_id    INTEGER NOT NULL REFERENCES jogadores(id) ON DELETE CASCADE,
+    carreira_id   TEXT NOT NULL,
+    temporada     INTEGER NOT NULL,
+    clube         TEXT,
+    liga          TEXT,
+    posicao       INTEGER,                           -- posição final na liga
+    estadual      TEXT,                              -- ex.: "Mineiro: Campeão"
+    copa          TEXT,                              -- ex.: "Libertadores: Semifinal"
+    copa_mundo    TEXT,                              -- ex.: "Campeão" (só nas temporadas de Copa do Mundo)
+    vitorias      INTEGER NOT NULL DEFAULT 0,
+    derrotas      INTEGER NOT NULL DEFAULT 0,
+    pontos        INTEGER NOT NULL DEFAULT 0,
+    aces          INTEGER NOT NULL DEFAULT 0,
+    defesas       INTEGER NOT NULL DEFAULT 0,
+    premios       TEXT,                              -- ex.: "Bola de Ouro, Artilheiro"
+    criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (jogador_id, carreira_id, temporada)
+  )`);
+  await sql.query(`ALTER TABLE sessoes ADD COLUMN IF NOT EXISTS manter BOOLEAN NOT NULL DEFAULT true`); // marcou "Manter conectado"?
+  await sql.query(`CREATE TABLE IF NOT EXISTS craques (
+    id            SERIAL PRIMARY KEY,
+    jogador_id    INTEGER NOT NULL REFERENCES jogadores(id) ON DELETE CASCADE,
+    personagem    INTEGER NOT NULL,                  -- 0, 1, 2... (a ordem dos personagens no Meu craque)
+    nome          TEXT NOT NULL,                     -- o nome que o jogador escolheu
+    criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (jogador_id, personagem)
+  )`);
   await sql.query(`CREATE TABLE IF NOT EXISTS titulos (
     id          SERIAL PRIMARY KEY,
     jogador_id  INTEGER NOT NULL REFERENCES jogadores(id) ON DELETE CASCADE,
@@ -131,10 +190,12 @@ async function confereSenha(senha, guardada) {
   return dif === 0;
 }
 const hashCodigo = async (c) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(c)));
-const DIAS_SESSAO = 90;
-async function novaSessao(sql, jogadorId) {
+// "Manter conectado" marcado: o login vale 90 dias. Desmarcado: 12 horas (e o navegador esquece ao fechar a aba).
+const DURACAO_SESSAO = { manter: "90 days", normal: "12 hours" };
+async function novaSessao(sql, jogadorId, manter) {
   const codigo = aleatorio(32);
-  await sql.query(`INSERT INTO sessoes (codigo, jogador_id, expira_em) VALUES ($1, $2, now() + interval '${DIAS_SESSAO} days')`, [await hashCodigo(codigo), jogadorId]);
+  await sql.query(`INSERT INTO sessoes (codigo, jogador_id, manter, expira_em) VALUES ($1, $2, $3, now() + interval '${manter ? DURACAO_SESSAO.manter : DURACAO_SESSAO.normal}')`,
+    [await hashCodigo(codigo), jogadorId, !!manter]);
   return codigo;
 }
 async function jogadorDaSessao(sql, req) {
@@ -167,19 +228,61 @@ function perfilDoCorpo(p) {
   return { nivel: inteiro(p.nivel ?? 1, 1, 60), xp: inteiro(p.xp ?? 0, 0, 5000), moedas: inteiro(p.moedas ?? 0, 0, 50000), pontos: inteiro(p.pontos ?? 0, 0, 60), atr: a, resto };
 }
 // o que o jogo recebe de volta
-const perfilJogo = (j) => ({ ...(j.perfil || {}), nivel: j.nivel, xp: j.xp, moedas: j.moedas, pontos: j.pontos_nivel, diaVitoria: j.dia_vitoria || "",
+const perfilJogo = (j) => ({ v2: 1, nivel: j.nivel, xp: j.xp, moedas: j.moedas, pontos: j.pontos_nivel, diaVitoria: j.dia_vitoria || "",
   atr: { atq: j.atr_ataque, def: j.atr_defesa, pas: j.atr_passe, fol: j.atr_folego } });
-const paraJogo = (j) => ({
-  nickname: j.nickname, perfil: perfilJogo(j),
+const paraJogo = (j, craques) => ({
+  nickname: j.nickname, perfil: perfilJogo(j), craques: craques || {},
   visual: j.visual || {}, preferencias: j.preferencias || {}, carreira: j.carreira ?? null,
 });
+// resumo da carreira (o jogo manda com os nomes prontos): tabelas carreiras e temporadas
+async function salvaResumo(sql, id, r) {
+  r = objeto(r, 60000);
+  const car = texto(r.id, 40); if (!idOk(car)) return;
+  const n = (v, max) => inteiro(v ?? 0, 0, max ?? 1e7), t = (v) => (v == null || v === "" ? null : texto(v, 80));
+  await sql.query(`INSERT INTO carreiras (jogador_id, carreira_id, ativa, clube, liga, temporada, salario, reputacao, jogos, vitorias, pontos, aces, defesas)
+      VALUES ($1, $2, true, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    ON CONFLICT (jogador_id, carreira_id) DO UPDATE SET ativa = true, clube = $3, liga = $4, temporada = $5, salario = $6, reputacao = $7,
+      jogos = $8, vitorias = $9, pontos = $10, aces = $11, defesas = $12, atualizado_em = now()`,
+    [id, car, t(r.clube), t(r.liga), n(r.temporada, 9999), n(r.salario, 100000), n(r.reputacao, 100), n(r.jogos), n(r.vitorias), n(r.pontos), n(r.aces), n(r.defesas)]);
+  await sql.query(`UPDATE carreiras SET ativa = false WHERE jogador_id = $1 AND carreira_id <> $2 AND ativa`, [id, car]);
+  for (const s of (Array.isArray(r.temporadas) ? r.temporadas : []).slice(0, 500)) {
+    if (!s || typeof s !== "object") continue;
+    await sql.query(`INSERT INTO temporadas (jogador_id, carreira_id, temporada, clube, liga, posicao, estadual, copa, copa_mundo, vitorias, derrotas, pontos, aces, defesas, premios)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+      ON CONFLICT (jogador_id, carreira_id, temporada) DO NOTHING`,
+      [id, car, n(s.temporada, 9999), t(s.clube), t(s.liga), s.posicao == null ? null : n(s.posicao, 99), t(s.estadual), t(s.copa), t(s.copa_mundo),
+       n(s.vitorias), n(s.derrotas), n(s.pontos), n(s.aces), n(s.defesas), t(s.premios)]);
+  }
+}
+// nomes dos craques: { "0": "Pedrão", "2": "Ana" }
+const NOME_CRAQUE = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,14}[\p{L}\p{N}.]$/u;
+async function craquesDe(sql, id) {
+  const r = await sql.query(`SELECT personagem, nome FROM craques WHERE jogador_id = $1`, [id]), o = {};
+  for (const c of r) o[c.personagem] = c.nome;
+  return o;
+}
+async function salvaCraques(sql, id, cq) {
+  cq = objeto(cq, 2000); const ok = [];
+  for (const [k, v] of Object.entries(cq)) {
+    const p = Number(k), nome = String(v ?? "").trim().replace(/\s+/g, " ");
+    if (!Number.isInteger(p) || p < 0 || p > 20 || !nome) continue;
+    if (!NOME_CRAQUE.test(nome)) throw new Erro(400, "Nome do craque inválido: use de 2 a 16 letras ou números.");
+    ok.push(p);
+    await sql.query(`INSERT INTO craques (jogador_id, personagem, nome) VALUES ($1, $2, $3)
+      ON CONFLICT (jogador_id, personagem) DO UPDATE SET nome = EXCLUDED.nome, atualizado_em = now() WHERE craques.nome <> EXCLUDED.nome`, [id, p, nome]);
+  }
+  await sql.query(`DELETE FROM craques WHERE jogador_id = $1 AND NOT (personagem = ANY($2::int[]))`, [id, ok]); // nome apagado = volta ao padrão
+}
 // importar = só na criação da conta (leva o progresso do navegador, com limites); depois disso, moedas/XP/nível/atributos só mudam por /api/evento
 async function salvaDados(sql, id, corpo, importar) {
   const sets = [], vals = [];
   const add = (col, v) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
-  if (corpo.perfil) { const p = perfilDoCorpo(corpo.perfil); add("perfil", JSON.stringify(p.resto));
-    if (importar) { add("nivel", p.nivel); add("xp", p.xp); add("moedas", p.moedas); add("pontos_nivel", p.pontos); for (const k in ATR_COL) add(ATR_COL[k], p.atr[k]);
+  if (corpo.perfil && importar) { const p = perfilDoCorpo(corpo.perfil);
+    { add("nivel", p.nivel); add("xp", p.xp); add("moedas", p.moedas); add("pontos_nivel", p.pontos); for (const k in ATR_COL) add(ATR_COL[k], p.atr[k]);
       const dv = String(corpo.perfil.diaVitoria || ""); add("dia_vitoria", /^\d{4}-\d{2}-\d{2}$/.test(dv) ? dv : null); } }
+  if (corpo.craques) await salvaCraques(sql, id, corpo.craques);
+  if (corpo.carreira === null) await sql.query(`UPDATE carreiras SET ativa = false WHERE jogador_id = $1 AND ativa`, [id]); // recomeçou do zero
+  if (corpo.resumo) await salvaResumo(sql, id, corpo.resumo);
   if (corpo.visual) add("visual", JSON.stringify(objeto(corpo.visual, 20000)));
   if (corpo.preferencias) add("preferencias", JSON.stringify(objeto(corpo.preferencias, 20000)));
   if ("carreira" in corpo) add("carreira", corpo.carreira == null ? null : JSON.stringify(objeto(corpo.carreira, 900000)));
@@ -213,7 +316,7 @@ async function contaPartidas(sql, j, tipos, segundos) {
   return r[0].n;
 }
 async function jogosNaTemporada(sql, j, car, temp, comp) {
-  const r = await sql.query(`SELECT count(*)::int AS n FROM partidas WHERE jogador_id = $1 AND detalhes->>'car' = $2 AND detalhes->>'temporada' = $3 AND detalhes->>'comp' = $4`, [j.id, car, String(temp), comp]);
+  const r = await sql.query(`SELECT count(*)::int AS n FROM partidas WHERE jogador_id = $1 AND detalhes->>'car' = $2 AND temporada = $3 AND competicao = $4`, [j.id, car, temp, comp]);
   return r[0].n;
 }
 function placar(ev) {
@@ -242,7 +345,7 @@ async function evento(sql, j, ev) {
   let xp = 0, moedas = 0, desc = "", partida = null, titulo = null;
 
   if (tipo === "partida") {
-    const modo = MODOS[ev.modo] ? ev.modo : null;
+    const modo = MODOS[ev.modo] ? ev.modo : null; let comp = null, temp = null;
     if (!modo) throw new Erro(400, "Tipo de partida inválido.");
     const { pj, pa, venceu } = placar(ev), saldo = Math.max(0, pj - pa);
     if (await contaPartidas(sql, j, Object.keys(MODOS), LIMITE.partidaSeg)) throw new Erro(429, "Partida terminou rápido demais.");
@@ -255,17 +358,17 @@ async function evento(sql, j, ev) {
     if (venceu && novo.dia_vitoria !== hoje) { xp *= 2; moedas += 50; novo.dia_vitoria = hoje; } // 1ª vitória do dia
     let detalhes = {};
     if (modo === "carreira") {
-      const c = infoCarreira(ev); detalhes = { car: c.car, temporada: c.temporada, dia: c.dia, comp: c.comp };
+      const c = infoCarreira(ev); detalhes = { car: c.car, dia: c.dia }; comp = c.comp || null; temp = c.temporada;
       const sal = inteiro(ev.salario, 0, LIMITE.salarioMax); moedas += sal; detalhes.salario = sal;
     }
-    partida = { tipo: modo, pj, pa, venceu, detalhes };
+    partida = { tipo: modo, pj, pa, venceu, detalhes, comp, temp };
     desc = `${MODOS[modo]}: ${venceu ? "vitória" : "derrota"} ${pj} x ${pa}`;
   } else if (tipo === "simulado") {
     const { pj, pa, venceu } = placar(ev), c = infoCarreira(ev);
     if (await contaPartidas(sql, j, ["carreira_simulada"], 60) >= LIMITE.simuladosMin) throw new Erro(429, "Simulações rápidas demais.");
     const sal = inteiro(ev.salario, 0, LIMITE.salarioMax);
     xp = 10 + (venceu ? 20 : 0); moedas = 5 + (venceu ? 15 : 0) + sal;
-    partida = { tipo: "carreira_simulada", pj, pa, venceu, detalhes: { car: c.car, temporada: c.temporada, dia: c.dia, comp: c.comp, salario: sal } };
+    partida = { tipo: "carreira_simulada", pj, pa, venceu, detalhes: { car: c.car, dia: c.dia, salario: sal }, comp: c.comp || null, temp: c.temporada };
     desc = `Carreira (simulado): ${venceu ? "vitória" : "derrota"} ${pj} x ${pa}`;
   } else if (tipo === "treino") {
     const ex = ATR_NOME[ev.ex] ? ev.ex : null;
@@ -329,8 +432,9 @@ async function evento(sql, j, ev) {
   const r = await sql.query(`UPDATE jogadores SET nivel = $1, xp = $2, moedas = $3, pontos_nivel = $4, atr_ataque = $5, atr_defesa = $6, atr_passe = $7, atr_folego = $8,
       dia_vitoria = $9, treino_dia = $10, atualizado_em = now() WHERE id = $11 RETURNING *`,
     [novo.nivel, novo.xp, novo.moedas, novo.pontos, novo.atr.atq, novo.atr.def, novo.atr.pas, novo.atr.fol, novo.dia_vitoria, JSON.stringify(novo.treino_dia), j.id]);
-  if (partida) await sql.query(`INSERT INTO partidas (jogador_id, tipo, pt_jogador, pt_adversario, venceu, xp, moedas, detalhes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [j.id, partida.tipo, partida.pj, partida.pa, partida.venceu, xp, moedas, JSON.stringify(partida.detalhes)]);
+  if (partida) await sql.query(`INSERT INTO partidas (jogador_id, tipo, pt_jogador, pt_adversario, venceu, competicao, temporada, adversario, xp, moedas, detalhes)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [j.id, partida.tipo, partida.pj, partida.pa, partida.venceu, partida.comp, partida.temp, texto(ev.adv, 60) || null, xp, moedas, JSON.stringify(partida.detalhes)]);
   if (titulo) await sql.query(`INSERT INTO titulos (jogador_id, competicao, nome, temporada, clube, carreira_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
     [j.id, titulo.competicao, titulo.nome, titulo.temporada, titulo.clube || null, titulo.car]);
   return { ok: true, xp, moedas, subiu, perfil: perfilJogo(r[0]) };
@@ -343,6 +447,8 @@ async function corpoJson(req) { try { return await req.json(); } catch (e) { thr
 export async function api(req, env) {
   const url = new URL(req.url), rota = url.pathname.replace(/^\/api\//, "");
   try {
+    // resposta rápida (sem banco): a página do jogo pergunta se existe servidor antes de abrir (para mandar ao login)
+    if (rota === "ping") return json({ ok: true });
     // o jogo pergunta se o servidor e o banco estão no ar
     if (rota === "saude") { const sql = await banco(env); await sql.query("SELECT 1"); return json({ ok: true }); }
     if (req.method !== "POST" && req.method !== "GET") throw new Erro(405, "Método não permitido.");
@@ -357,9 +463,9 @@ export async function api(req, env) {
       const r = await sql.query(`INSERT INTO jogadores (nickname, nickname_min, senha, ultimo_login) VALUES ($1, $2, $3, now()) RETURNING id`, [nick, nick.toLowerCase(), await protegeSenha(senha)]);
       const id = r[0].id;
       if (c.importar) await salvaDados(sql, id, c.importar, true); // o progresso que já estava neste navegador vai para a conta nova
-      const codigo = await novaSessao(sql, id);
+      const codigo = await novaSessao(sql, id, c.manter);
       const j = (await sql.query(`SELECT * FROM jogadores WHERE id = $1`, [id]))[0];
-      return json({ sessao: codigo, ...paraJogo(j) });
+      return json({ sessao: codigo, ...paraJogo(j, await craquesDe(sql, id)) });
     }
     if (rota === "login" && req.method === "POST") {
       const c = await corpoJson(req), nick = String(c.nickname || "").trim().toLowerCase(), senha = String(c.senha || "");
@@ -367,9 +473,9 @@ export async function api(req, env) {
       if (!r.length || !(await confereSenha(senha, r[0].senha))) throw new Erro(401, "Nickname ou senha errados.");
       await sql.query(`UPDATE jogadores SET ultimo_login = now() WHERE id = $1`, [r[0].id]);
       await sql.query(`DELETE FROM sessoes WHERE expira_em < now()`); // limpeza das sessões vencidas
-      return json({ sessao: await novaSessao(sql, r[0].id), ...paraJogo(r[0]) });
+      return json({ sessao: await novaSessao(sql, r[0].id, c.manter), ...paraJogo(r[0], await craquesDe(sql, r[0].id)) });
     }
-    if (rota === "eu" && req.method === "GET") return json(paraJogo(await jogadorDaSessao(sql, req)));
+    if (rota === "eu" && req.method === "GET") { const j = await jogadorDaSessao(sql, req); return json(paraJogo(j, await craquesDe(sql, j.id))); }
     if (rota === "dados" && req.method === "POST") {
       const j = await jogadorDaSessao(sql, req);
       await salvaDados(sql, j.id, await corpoJson(req));

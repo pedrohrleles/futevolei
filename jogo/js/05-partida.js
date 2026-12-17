@@ -83,6 +83,8 @@ function setTarget(a,primeiro){
   return{tx:clamp(bx+a.ax*1.6,-HW+.3,HW-.3),tz:clamp(bz-a.az*(a.az>0?.9:2.2),1.2,HL)};
 }
 const PINGO=.2; // até 20% da barra (um toquinho) = pingo
+// chance de a CPU "ler errado" cada tipo do SEU ataque (e quanto tempo ela demora para reagir quando erra)
+const LEITURA={pingo:.3,fundo:.6,shark:.3,atraso:[.22,.38]};
 const headMv=pow=>pow<PINGO?'pingo':'fundo';
 function atkTarget(team,mv,pow,a){
   const dir=team==='p'?-1:1;let depth,apex,T=0;
@@ -150,6 +152,9 @@ function hit(pl,mv,pow,good){
     let miss=pl===P&&!first&&good?.16:team==='p'?.07:.03;
     {const dv=TEAM[other(team)].reduce((a,o)=>a+a10(o).def,0)/2;miss*=(1+(a10(pl).atq-5)*.08)/(1+(dv-5)*.08)}
     for(const o of TEAM[other(team)]){o.ex=rnd(-.35,.35);o.ez=rnd(-.35,.35)}
+    // LEITURA da CPU (quando você ataca): às vezes ela aposta errado se vem bola curta ou funda e demora para reagir
+    if(team==='p')for(const o of TEAM.c){const pe=LEITURA[mv]||0,errou=Math.random()<pe,curto=mv==='pingo'||(mv==='shark'&&pow!=null&&pow<PINGO);
+      o.reage=errou?S.clk+rnd(LEITURA.atraso[0],LEITURA.atraso[1]):0;o.lx=0;o.lz=errou?(curto?sideOf(o):-sideOf(o))*.35:0} // bola curta lida como funda: recua; funda lida como curta: adianta
     if(Math.random()<miss){const o=TEAM[other(team)][Math.random()*2|0];o.ex=rnd(1.4,2)*(Math.random()<.5?-1:1)}
   }
   Object.assign(B,T?shootT(B.x,B.y,B.z,tx,tz,T):shoot(B.x,B.y,B.z,tx,tz,apex));
@@ -176,7 +181,7 @@ function point(w,why){
   hud();
 }
 function serveSetup(){
-  S.state='serve';S.side=null;S.touches=0;S.lastPl=null;B.live=false;B.vx=B.vy=B.vz=0;
+  S.rcv=null;S.state='serve';S.side=null;S.touches=0;S.lastPl=null;B.live=false;B.vx=B.vy=B.vz=0;
   for(const pl of ALL){pl.x=pl.hx;pl.z=sideOf(pl)*6*F;pl.vx=pl.vz=0;pl.swing=null;pl.animHold=false;pl.st=pl.stMax??1}P.pend=null;B.hold=false;
   const sv=server();sv.z=sideOf(sv)*(HL+.8);sv.x=sv.hx*.6;
   S.timer=1.4;hud();

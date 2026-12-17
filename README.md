@@ -62,10 +62,10 @@ jogo/                          tudo o que o navegador baixa
     22-loop.js                 laço principal (desenha cada quadro) e início do jogo
   assets/
     modelos/                   personagens e torcedor (.json = .glb em base64)
-      jogador_lo.json          Rafael, versão leve (partida: 20 mil triângulos, textura 2K)
-      jogador.json             Rafael, versão completa (editor e telas de perto)
-      jogador2_lo.json / jogador2.json   Júlia
-      jogador3_lo.json / jogador3.json   Thiago
+      jogador_lo.json          personagem 1, versão leve (partida: 20 mil triângulos, textura 2K)
+      jogador.json             personagem 1, versão completa (editor e telas de perto)
+      jogador2_lo.json / jogador2.json   personagem 2
+      jogador3_lo.json / jogador3.json   personagem 3
       torcida.json             torcedor (220 triângulos)
     texturas/
       p1_reg.png, p2_reg.png, p3_reg.png   máscaras de roupa (vermelho = camisa, verde = bermuda)
@@ -128,13 +128,20 @@ ferramentas/                   scripts do Blender e Python para preparar os pers
 
 ## Contas e banco de dados
 
-No site publicado, o jogo pede login (nickname e senha). Tudo do jogador fica num banco **Postgres** no **Neon**
+No site publicado, primeiro abre a **página de login** (`jogo/login.html` + `js/login.js`, leve, sem 3D, com a foto
+`assets/login-fundo.jpg` ao fundo); o jogo (`index.html`) só abre depois de entrar. Sem login, o `index.html` manda para
+o `login.html` antes de carregar o 3D. A parte comum às duas páginas fica em `js/conta-base.js`.
+Na prévia do Claude (sem servidor), não há login: o jogo abre direto.
+O login pede nickname e senha. Tudo do jogador fica num banco **Postgres** no **Neon**
 (plano grátis, projeto `futevolei`, região São Paulo): nível, XP, moedas, atributos, aparência, carreira e preferências.
 
 - O servidor (`online/src/api.js`) cria as tabelas sozinho na primeira vez:
   - `jogadores`: conta, nível, XP, moedas, atributos (`atr_ataque`, `atr_defesa`, `atr_passe`, `atr_folego`), aparência, carreira (JSON);
-  - `sessoes`: quem está logado;
-  - `partidas`: cada partida (`pt_jogador` x `pt_adversario`, XP e moedas ganhos);
+  - `sessoes`: quem está logado (`manter` = marcou "Manter conectado": vale 90 dias; sem marcar, 12 horas e some ao fechar a aba);
+  - `craques`: o nome que o jogador deu a cada personagem no Meu craque (`personagem` 0, 1, 2...);
+  - `partidas`: cada partida (`pt_jogador` x `pt_adversario`, `competicao`, `temporada`, `adversario`, XP e moedas ganhos);
+  - `carreiras`: resumo de cada carreira (clube, liga, temporada, salário, reputação, totais de jogos/vitórias/pontos/aces/defesas; `ativa` = a atual);
+  - `temporadas`: uma linha por temporada terminada (clube, posição, Estadual, Libertadores/Champions, Copa do Mundo, estatísticas, prêmios);
   - `titulos`: títulos e prêmios da carreira (Brasileirão, Libertadores, Bola de Ouro...);
   - `movimentos`: extrato de tudo que mexeu em moedas, XP ou atributos.
 - **Moedas, XP, nível e atributos são calculados pelo servidor** (rota `/api/evento`). O jogo só conta o que aconteceu

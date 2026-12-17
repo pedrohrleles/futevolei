@@ -20,7 +20,7 @@ const TCOR={bronze:'#cd8a4b',prata:'#c9d1da',ouro:'#f2c94c',elite:'#7c8cff',lend
 const hoje=()=>new Date().toISOString().slice(0,10);
 // recompensa de uma partida: participação + vitória + saldo de pontos; 1ª vitória do dia vale o dobro de XP e +50 moedas
 // (com conta, quem manda é o servidor: online/src/api.js calcula igual e corrige o valor daqui; modo = rapida, copa ou online)
-function recompensa(meus,deles,extra=null,modo=null){
+function recompensa(meus,deles,extra=null,modo=null,adv=null){
   const venceu=meus>deles,saldo=Math.max(0,meus-deles),primeira=venceu&&PERFIL.diaVitoria!==hoje();
   let xp=20+(venceu?40+saldo*4:0),moedas=10+meus+(venceu?30:0);const itens=[['Partida',20,10+meus]];
   if(venceu)itens.push(['Vitória',40,30],['Saldo de '+saldo+' pontos',saldo*4,0]);
@@ -28,6 +28,6 @@ function recompensa(meus,deles,extra=null,modo=null){
   if(primeira){itens.push(['1ª vitória do dia (XP x2)',xp,50]);xp*=2;moedas+=50;PERFIL.diaVitoria=hoje()}
   PERFIL.moedas+=moedas;PERFIL.xp+=xp;let subiu=0;
   while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++;subiu++}
-  salvaPerfil();perfilLobby();if(modo)srvEv({tipo:'partida',modo,pj:meus,pa:deles,campeao:!!extra});
+  salvaPerfil();perfilLobby();if(modo)srvEv({tipo:'partida',modo,pj:meus,pa:deles,campeao:!!extra,...(adv?{adv}:{})});
   return {xp,moedas,itens,subiu,venceu};
 }

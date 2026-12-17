@@ -7,7 +7,7 @@
 // Cada boneco tem um "dono": o seu é seu; a CPU parceira de alguém é desse alguém; CPU sem humano no time é do dono da sala.
 // O dono de cada boneco o controla e manda a posição (20x/s, suavizada na outra tela) e cada toque na bola (a trajetória
 // é calculada igual nos dois). O ponto é decidido por quem cuida daquela metade da quadra.
-const VERSAO='2026-12-16c'; // muda a cada envio: as duas telas precisam estar iguais
+const VERSAO='2026-12-16q'; // muda a cada envio: as duas telas precisam estar iguais
 const SLOTS=['A-esq','A-dir','B-esq','B-dir'],ATRASO_VIS=110; // no máximo, ms que o boneco do amigo fica "no passado" para andar liso (rede boa: ~40 ms)
 const ONL={on:false,ws:null,papel:null,cod:'',par:false,aplicando:false,rtt:80,alvo:{},envT:0,pingT:0,remoto:null,
   slots:{host:null,guest:null},obj:{},dono:{},hx0:null,off:null,pc:null,dc:{},candPend:[],boff:{x:0,y:0,z:0},colo:'',
@@ -59,7 +59,7 @@ const ONL={on:false,ws:null,papel:null,cod:'',par:false,aplicando:false,rtt:80,a
   },
   fecha(){const w=this.ws;this.ws=null;if(w)try{w.close()}catch(e){}
     const pc=this.pc;this.pc=null;this.dc={};if(pc)try{pc.close()}catch(e){}},
-  oi(){this.manda({t:'oi',look:lookRede(myLook),lq:lookRede(LOOK.Q),v:VERSAO})},
+  oi(){this.manda({t:'oi',look:lookRede(myLook),lq:lookRede(LOOK.Q),v:VERSAO,nick:typeof CONTA!=='undefined'&&CONTA.nick?String(CONTA.nick).slice(0,16):''})},
   mandaSlots(){this.manda({t:'slots',h:this.slots.host,g:this.slots.guest})},
   recebe(m){
     if(m.t==='erro'){if(m.motivo==='em_uso')return this.conecta(codigoNovo(),true);
@@ -187,7 +187,7 @@ function onTela(est,msg){
   else if(est==='pronto'){const s=ONL.slots,ok=!!s.host&&!!s.guest,host=ONL.papel==='host';
     const modo=!ok?'':s.host[0]===s.guest[0]?'Vocês dois juntos contra 2 CPUs':'Um contra o outro, cada um com a CPU de parceiro';
     b.innerHTML=`<h3>${host?'Sua sala':'Sala do amigo'} <span style="color:#4f86ff">${esc(ONL.cod)}</span></h3>
-    <div class="st"><i class="ok"></i>Amigo conectado${ONL.remoto?' · joga de '+esc(PERS[+lookLimpo(ONL.remoto.look,LOOK.C1).pers].nome):''}</div>${ONL.remoto&&ONL.remoto.v!==VERSAO?'<div class="err">Vocês estão com versões diferentes do jogo. Os dois precisam recarregar a página com Ctrl+F5.</div>':''}
+    <div class="st"><i class="ok"></i>Amigo conectado${ONL.remoto&&ONL.remoto.nick?': <b>'+esc(ONL.remoto.nick)+'</b>':''}${ONL.remoto?' · joga com o personagem '+(+lookLimpo(ONL.remoto.look,LOOK.C1).pers+1):''}</div>${ONL.remoto&&ONL.remoto.v!==VERSAO?'<div class="err">Vocês estão com versões diferentes do jogo. Os dois precisam recarregar a página com Ctrl+F5.</div>':''}
     <p>${s[ONL.papel]?'Clique em outra posição se quiser trocar.':'Escolha a sua posição na quadra.'}</p>${quadraHtml()}
     <p style="min-height:1.2em;color:#c9d3df">${ok?modo+(host?'':' · esperando o dono da sala começar…'):!s[ONL.outro]?'Esperando o amigo escolher…':''}</p>
     <div class="lin" style="justify-content:flex-end"><button class="sec" data-o="cancelar">Sair</button>${host?`<button class="pri" data-o="comecar"${ok?'':' disabled style="opacity:.4;cursor:default"'}>Começar partida ▸</button>`:''}</div>`}

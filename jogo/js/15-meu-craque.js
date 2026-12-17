@@ -18,6 +18,7 @@ const kitClube=b=>({...b,camisa:CLUBES[CAR.clube].cam,bermuda:CLUBES[CAR.clube].
 const lookMeu=()=>usaClube()?kitClube(myLook):myLook;
 const lookParc=()=>usaClube()?kitClube(LOOK.Q):LOOK.Q;
 const lookCraque=lookMeu;
+const escN=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function drawEditor(){
   $('e-verbox').style.display=CAR?'':'none';
   if(CAR)$('e-ver').innerHTML=`<button class="op${usaClube()?' on':''}" data-k="uni" data-v="clube"><img src="${escImgC(ESC_CLUBE(CAR.clube))}" alt=""><b>${CLUBES[CAR.clube].nome}</b><small>Uniforme do clube</small></button>`+
@@ -25,7 +26,8 @@ function drawEditor(){
   $('e-cores').style.display=usaClube()?'none':'';
   for(const k of['camisa','bermuda'])
     $('e-'+k).innerHTML=PAL[k].map(c=>`<button class="sw${myLook[k]===c?' on':''}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
-  $('e-pers').innerHTML=PERS.map((pp,i)=>`<button class="op${+myLook.pers===i?' on':''}" data-k="pers" data-v="${i}"><b>${pp.nome}</b></button>`).join('');
+  $('e-pers').innerHTML=PERS.map((pp,i)=>`<button class="op${+myLook.pers===i?' on':''}" data-k="pers" data-v="${i}"><b>${escN(craqueNome(i))}</b></button>`).join('');
+  const inp=$('e-nome');if(inp&&document.activeElement!==inp){inp.value=NOMES_CRAQ[+myLook.pers||0]||'';nomeAviso('')}
   if($('e-estilo'))$('e-estilo').innerHTML=ESTILOS.map(([v,n])=>`<button class="st${myLook.estilo===v?' on':''}" data-k="estilo" data-v="${v}">${n}</button>`).join('');
 }
 $('editor').addEventListener('click',e=>{
@@ -34,6 +36,14 @@ $('editor').addEventListener('click',e=>{
   if(b.dataset.k==='pers'){LOOK.Q.pers=myLook.pers==='0'?'1':'0';montaJogador(P,lookMeu());montaJogador(Q,lookParc());pertoHi()} // o parceiro fica com o outro personagem
   applyLook(P,lookMeu());applyLook(Q,lookParc());saveLook();drawEditor();if(typeof lobbyTiles==='function')lobbyTiles();
 });
+// nome do craque: cada personagem tem o seu; salva enquanto digita (vai para o banco, tabela craques)
+function nomeAviso(t){const a=$('e-nomeaviso');if(a){a.textContent=t||'Cada personagem tem o seu nome. De 2 a 16 letras ou números.';a.classList.toggle('erro',!!t)}}
+$('e-nome').addEventListener('input',e=>{
+  const p=+myLook.pers||0,v=e.target.value.trim().replace(/\s+/g,' ');
+  if(v&&!NOME_CRAQ_OK.test(v))return nomeAviso(v.length<2?'O nome precisa de pelo menos 2 letras.':'Use só letras, números, espaço, ponto, traço ou apóstrofo.');
+  nomeAviso('');if(v)NOMES_CRAQ[p]=v;else delete NOMES_CRAQ[p];
+  try{localStorage.setItem(CRAQ_KEY,JSON.stringify(NOMES_CRAQ))}catch(err){}
+  drawEditor();perfilLobby()});
 $('edit').addEventListener('click',()=>{
   S.state='edit';P.x=0;P.z=6*F;P.vx=P.vz=0;editSpin=0;applyLook(P,lookMeu());pertoHi();
   $('menu').classList.add('off');$('editor').classList.remove('off');wrap.classList.add('editing');drawEditor();

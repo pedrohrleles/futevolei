@@ -33,6 +33,36 @@ function bodyMaterial(bind,map,morph,parte,normalMap){
   mat.customProgramCacheKey=()=>'corpo-jogador-p-esc4';
   return mat;
 }
+// corridas tocadas em ciclo (frente, trás, lados): as animações não fecham o passo (o último quadro não emenda no primeiro),
+// e a volta ao começo dava um "tranco". Aqui a diferença que sobra no fim é distribuída aos poucos ao longo do passo inteiro
+// e um quadro final igual ao primeiro fecha o ciclo. Feito uma vez por modelo (guardado no próprio clipe).
+const CICLO=new Set(['run','back','left','right']);
+function fechaCiclo(c){
+  if(c.userData&&c.userData.fechado)return c.userData.fechado;
+  const out=c.clone();let T=0;
+  for(const tr of out.tracks){const n=tr.times.length;if(n>=3)T=Math.max(T,tr.times[n-1]+(tr.times[n-1]-tr.times[n-2]))}
+  if(!T)return c;
+  const q=(v,i)=>new THREE.Quaternion(v[i*4],v[i*4+1],v[i*4+2],v[i*4+3]);
+  for(const tr of out.tracks){
+    const n=tr.times.length,k=tr.getValueSize(),v=tr.values;if(n<3||(k!==3&&k!==4))continue;
+    const tt=new Float32Array(n+1),vv=new Float32Array((n+1)*k);tt.set(tr.times);tt[n]=T;
+    if(k===4){
+      const a=q(v,n-2),b=q(v,n-1),p=b.clone().multiply(a.clone().invert().multiply(b)),q0=q(v,0);
+      if(p.dot(q0)<0)p.set(-p.x,-p.y,-p.z,-p.w);
+      const r=q0.clone().multiply(p.clone().invert()),I=new THREE.Quaternion(),c2=new THREE.Quaternion(),x=new THREE.Quaternion();
+      let ant=null;
+      for(let i=0;i<=n;i++){
+        if(i===n)x.copy(q0);else{c2.copy(I).slerp(r,tr.times[i]/T);x.copy(c2).multiply(q(v,i))}
+        if(ant&&ant.dot(x)<0)x.set(-x.x,-x.y,-x.z,-x.w);ant=x.clone();
+        vv[i*4]=x.x;vv[i*4+1]=x.y;vv[i*4+2]=x.z;vv[i*4+3]=x.w}
+    }else{
+      for(let j=0;j<3;j++){const p=2*v[(n-1)*3+j]-v[(n-2)*3+j],r=v[j]-p;
+        for(let i=0;i<n;i++)vv[i*3+j]=v[i*3+j]+r*tr.times[i]/T;vv[n*3+j]=v[j]}
+    }
+    tr.times=tt;tr.values=vv;
+  }
+  out.duration=T;c.userData=c.userData||{};c.userData.fechado=out;return out;
+}
 function makeRig(gltf,p,look,pers=0){
   if(p.rig){scene.remove(p.rig.root);p.rig=null} // troca de personagem: tira o boneco antigo
   const root=THREE.SkeletonUtils.clone(gltf.scene),allMats=[],skinned=[];
@@ -51,7 +81,7 @@ function makeRig(gltf,p,look,pers=0){
   hb.getWorldScale(sc);anchor.scale.set(1/sc.x,1/sc.y,1/sc.z);
   scene.add(root);
   const mixer=new THREE.AnimationMixer(root),acts={},clip=n=>gltf.animations.find(a=>a.name===n||a.name.startsWith(n));
-  for(const n of['idle','atento','run','back','left','right']){const c=clip(n);if(c){acts[n]=mixer.clipAction(c);acts[n].play();acts[n].setEffectiveWeight(n==='idle'?1:0)}}
+  for(const n of['idle','atento','run','back','left','right']){const c0=clip(n),c=c0&&CICLO.has(n)?fechaCiclo(c0):c0;if(c){acts[n]=mixer.clipAction(c);acts[n].play();acts[n].setEffectiveWeight(n==='idle'?1:0)}}
   for(const [k,[n,a,b]] of Object.entries(CLIPS)){const c=clip(n);if(c){const sc=a==null?c:THREE.AnimationUtils.subclip(c,k,a,b,30);const ac=mixer.clipAction(sc);ac.setLoop(THREE.LoopOnce);ac.clampWhenFinished=true;acts[k]=ac}}
   p.m.g.visible=false;
   p.off=(MODELOS[pers]||{}).off;p.pers=pers;

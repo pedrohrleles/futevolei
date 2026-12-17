@@ -5,7 +5,7 @@
 // com o lobby aberto, some o placar, a ajuda de teclas e o fôlego (o jogador fica à mostra à esquerda)
 new MutationObserver(()=>wrap.classList.toggle('nolobby',!$('menu').classList.contains('off'))).observe($('menu'),{attributes:true});
 function noLobby(){$('menu').classList.remove('off');P.x=0;P.z=6*F;P.vx=P.vz=0;editSpin=0;perfilLobby()}
-function perfilLobby(){const n=PERS[+myLook.pers||0].nome;$('lnome').textContent=n;$('lav').textContent=n[0];
+function perfilLobby(){const n=craqueNome();$('lnome').textContent=n;$('lav').textContent=n[0];
   $('lnv').textContent=PERFIL.nivel;$('lxpb').style.width=Math.min(100,PERFIL.xp/xpNivel(PERFIL.nivel)*100)+'%';$('lxpt').textContent=PERFIL.xp+' / '+xpNivel(PERFIL.nivel)+' XP';$('lmoedas').textContent=PERFIL.moedas;
   $('atrlist').innerHTML=ATRS.map(([k,nm])=>{const v=PERFIL.atr[k],[t,tn]=TIER(v);return `<span>${nm}</span><i style="--v:${v}%;--c:${TCOR[t]}"></i><b>${v}</b><em class="tier ${t}">${tn}</em>`}).join('');
   $('atrpts').textContent=PERFIL.pontos?(PERFIL.pontos>1?PERFIL.pontos+' melhorias para escolher ▸':'1 melhoria para escolher (+'+PASSO+') ▸'):'Cada nível: escolha 1 atributo e ele sobe +'+PASSO;
@@ -14,6 +14,11 @@ $('cardatr').addEventListener('click',()=>{if(PERFIL.pontos)abreNivel(0)});
 // ===== FOTOS do lobby: tiradas da própria arena 3D (nada desenhado à mão) =====
 // Uma câmera extra fotografa a cena: sua dupla em quadra, o seu craque de perto, a bola na areia e a torcida.
 const FOTOS={};let fotoChave='';
+// quadro (em segundos) da animação em que cada boneco fica parado nas fotos
+const POSE_FOTO={craque:{p1:.2,p2:.2,p3:.6}, // retrato: segundo do 'idle' com a cabeça reta, de frente (cada personagem tem o seu)
+  p:.35,q:.8,c1:.15,c2:.55};
+// as fotos só são refeitas quando muda algo que aparece nelas (o seu visual, o clube/uniforme)
+const chaveFotos=()=>JSON.stringify(lookMeu())+JSON.stringify(lookParc());
 // material de treino de praia: cones laranja e pratinhos (marcadores) espalhados na areia — só para a foto do Treino
 const LADO_MARK=new THREE.Group();LADO_MARK.visible=false;scene.add(LADO_MARK);
 {const lz=new THREE.MeshBasicMaterial({color:0x9be61e,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
@@ -43,6 +48,20 @@ function foto(pos,alvo,fov,asp,arruma){
     return o.toDataURL('image/jpeg',.86)}
   finally{TREINO_PROPS.visible=false;LADO_MARK.visible=false;ALL.forEach((p,i)=>{const s=salvo[i];if(s){p.rig.root.visible=s.v;p.rig.root.position.copy(s.p);p.rig.root.rotation.y=s.r}});ballM.visible=bola.v;ballM.position.copy(bola.p)}
 }
+// POSE FIXA nas fotos: congela cada boneco num quadro escolhido de uma animação (sempre igual, em qualquer momento que a foto for tirada)
+// e veste o uniforme "oficial" (o seu e o do parceiro: do seu clube na carreira; a CPU: o padrão). Depois volta tudo como estava.
+function comPose(lista,fn){
+  const salvos=[];
+  for(const [p,n,t,look] of lista){const r=p.rig;if(!r)continue;const acts=r.mixer._actions||[];
+    salvos.push([p,r,acts.map(a=>[a,a.enabled,a.getEffectiveWeight(),a.time,a.getEffectiveTimeScale(),a.paused,a.isScheduled()]),p.lookAtual]);
+    if(look)applyLook(p,look);
+    for(const a of acts)a.setEffectiveWeight(0);
+    const a=r.acts[n]||r.acts.idle;if(!a)continue;a.enabled=true;a.paused=false;a.play();a.setEffectiveWeight(1);a.setEffectiveTimeScale(0);a.time=t;
+    r.mixer.update(0);r.root.updateMatrixWorld(true)}
+  try{return fn()}
+  finally{for(const [p,r,st,look] of salvos){for(const [a,en,w,t,ts,pz,sch] of st){if(!sch)a.stop();a.enabled=en;a.setEffectiveWeight(w);a.time=t;a.setEffectiveTimeScale(ts);a.paused=pz}
+    r.mixer.update(0);if(look)applyLook(p,look)}}
+}
 function poe(p,x,z,ry){if(!p.rig)return;p.rig.root.visible=true;p.rig.root.position.set(x,0,z);p.rig.root.rotation.y=ry}
 // fotos da escolha de lado: de trás da sua quadra, você na esquerda ou na direita
 function fotoLado(d){const x=d*1.9*F,z=4.4*F;return foto([0,3.6,z+6.4],[0,.7,z-1.8],52,1.5,()=>{
@@ -53,37 +72,76 @@ let ladoFotoChave='';
 function fotosLado(){try{if(!ALL.every(p=>p.rig))return;const k=JSON.stringify(P.lookAtual||{})+JSON.stringify(Q.lookAtual||{});if(k===ladoFotoChave)return;
   for(const [d,l] of [[-1,'esq'],[1,'dir']]){const src=fotoLado(d),b=document.querySelector(`.lop[data-lado=${l}]`);b.querySelector('img.lf').src=src;b.classList.add('foto')}
   ladoFotoChave=k}catch(e){}}
-// foto de estúdio do Meu craque: o seu jogador num "estúdio" à parte (fundo escuro, luz própria), sempre no mesmo enquadramento
-const ESTUDIO=new THREE.Scene();ESTUDIO.background=new THREE.Color(0x0e1319);
-{ESTUDIO.add(new THREE.HemisphereLight(0xffffff,0x2a3442,.55));
- const k=new THREE.DirectionalLight(0xfff3e0,1.25);k.position.set(1.6,2.6,3);ESTUDIO.add(k);
- const r=new THREE.DirectionalLight(0x8fb4ff,.9);r.position.set(-2.4,2.2,-2);ESTUDIO.add(r);
- const f=new THREE.DirectionalLight(0xffffff,.35);f.position.set(-2,1,2.5);ESTUDIO.add(f)}
+// foto de estúdio do Meu craque: retrato em alta resolução, sempre no mesmo enquadramento e pose
+// - renderiza a 2x do tamanho final e reduz (bordas suaves), independente da resolução da tela
+// - luz de retrato: principal quente, preenchimento frio, duas luzes de contorno por trás e uma no cabelo
+// - fundo: foto da própria arena, desfocada e escurecida (como uma foto com fundo fora de foco)
+const ESTUDIO=new THREE.Scene();
+{ESTUDIO.add(new THREE.HemisphereLight(0xdfe8ff,0x2a2218,.35));
+ const luz=(cor,int,x,y,z)=>{const l=new THREE.DirectionalLight(cor,int);l.position.set(x,y,z);ESTUDIO.add(l);return l};
+ luz(0xffe6cc,1.15,1.6,2.2,2.6);   // principal (frente, de cima, levemente à direita)
+ luz(0xbfd4ff,.32,-2.2,1.4,2.2);   // preenchimento suave do outro lado
+ luz(0xcfe0ff,1.7,-2.4,2.2,-1.8);  // contorno esquerdo (por trás)
+ luz(0xffe2c4,1.2,2.4,2,-1.8);     // contorno direito (por trás)
+ luz(0xffffff,.6,0,3.5,-1);        // luz de cabelo
+ luz(0xffe9dc,.45,.3,-1.3,3)}        // rebatedor de baixo, na frente: clareia embaixo do nariz e do queixo
+const RETRATO={w:720,h:900,ss:2,exp:.86,fov:11.5,alvo:1.6,dx:-.17}; // dx < 0: o jogador fica mais à direita na foto (longe dos números do cartão) // tamanho final (px), supersampling, exposição, zoom e altura do centro // tamanho final (px), supersampling e exposição do retrato
+let fundoRetrato=null,fundoChave='';
+function fundoDaArena(){ // a arena vista da areia, desfocada e escura: vira o fundo do retrato
+  let k='dia';try{k=localStorage.getItem('futevolei.arena.v1')||'dia'}catch(e){} // arena de dia ou de noiteif(fundoRetrato&&fundoChave===k)return fundoRetrato;
+  const W=renderer.domElement.width,H=renderer.domElement.height,c=new THREE.PerspectiveCamera(50,W/H,.1,400);
+  c.position.set(1.5,1.6,HL-1.5);c.lookAt(-1,3.2,-AZ);c.updateMatrixWorld();
+  const vis=ALL.map(p=>p.rig&&p.rig.root.visible),bv=ballM.visible;
+  try{for(const p of ALL)if(p.rig)p.rig.root.visible=false;ballM.visible=false;renderer.render(scene,c);
+    const o=document.createElement('canvas');o.width=480;o.height=600;const g=o.getContext('2d'),asp=o.width/o.height;
+    let cw=W,ch=H;if(W/H>asp)cw=H*asp;else ch=W/asp;
+    g.filter='blur(9px) brightness(.5) saturate(.85)';g.drawImage(renderer.domElement,(W-cw)/2,(H-ch)/2,cw,ch,-20,-20,o.width+40,o.height+40);g.filter='none';
+    const v=g.createRadialGradient(o.width*.55,o.height*.38,o.height*.12,o.width*.5,o.height*.5,o.height*.75);v.addColorStop(0,'rgba(8,12,18,0)');v.addColorStop(1,'rgba(8,12,18,.75)');g.fillStyle=v;g.fillRect(0,0,o.width,o.height);
+    const t=new THREE.CanvasTexture(o);t.encoding=THREE.sRGBEncoding;fundoRetrato=t;fundoChave=k;return t}
+  finally{ALL.forEach((p,i)=>{if(p.rig)p.rig.root.visible=vis[i]});ballM.visible=bv}
+}
+// o retrato usa o modelo detalhado (o mesmo do editor) quando ele já foi baixado: monta um boneco só para a foto
 function fotoCraque(){
+  const k=+lookMeu().pers||0,H=MODELOS_HI[k]&&MODELOS_HI[k].g;
+  if(!H||P.hi||!P.rig)return fotoCraque0();
+  const D={m:{g:{}},actN:0};makeRig(H,D,lookMeu(),k);const real=P.rig,look=P.lookAtual;P.rig=D.rig;
+  try{return fotoCraque0()}
+  finally{P.rig=real;P.lookAtual=look;scene.remove(D.rig.root);if(D.rig.root.parent)D.rig.root.parent.remove(D.rig.root);D.rig.mixer.stopAllAction();D.rig.mats.forEach(m=>m.dispose())}
+}
+function fotoCraque0(){
   const root=P.rig&&P.rig.root;if(!root)return null;
   const pai=root.parent,pos=root.position.clone(),ry=root.rotation.y,vis=root.visible,antes=P.lookAtual;
-  const W=renderer.domElement.width,H=renderer.domElement.height,c=new THREE.PerspectiveCamera(24,W/H,.1,50);
-  c.position.set(.18,1.5,3.4);c.lookAt(0,1.3,0);c.updateMatrixWorld();
-  try{applyLook(P,lookMeu());ESTUDIO.environment=scene.environment;ESTUDIO.add(root);root.position.set(0,0,0);root.rotation.y=-.12;root.visible=true;root.updateMatrixWorld(true);
-    renderer.render(ESTUDIO,c);const asp=.8;let cw=W,ch=H;if(W/H>asp)cw=H*asp;else ch=W/asp;
-    const o=document.createElement('canvas');o.width=Math.min(600,Math.round(cw));o.height=Math.round(o.width/asp);
-    o.getContext('2d').drawImage(renderer.domElement,(W-cw)/2,(H-ch)/2,cw,ch,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.9)}
-  finally{pai.add(root);root.position.copy(pos);root.rotation.y=ry;root.visible=vis;if(antes)applyLook(P,antes)}
+  const tam=new THREE.Vector2();renderer.getSize(tam);const pr=renderer.getPixelRatio(),exp=renderer.toneMappingExposure;
+  const RW=RETRATO.w*RETRATO.ss,RH=RETRATO.h*RETRATO.ss,c=new THREE.PerspectiveCamera(RETRATO.fov,RW/RH,.1,50);
+  c.position.set(.22+RETRATO.dx,1.62,3.4);c.lookAt(RETRATO.dx,RETRATO.alvo,0);c.updateMatrixWorld(); // enquadramento de retrato: cabeça e ombros
+  let fundo=null;try{fundo=fundoDaArena()}catch(e){}
+  try{applyLook(P,lookMeu());ESTUDIO.environment=scene.environment;ESTUDIO.background=fundo||new THREE.Color(0x0e1319);
+    ESTUDIO.add(root);root.position.set(0,0,0);root.rotation.y=-.12;root.visible=true;root.updateMatrixWorld(true);
+    renderer.setPixelRatio(1);renderer.setSize(RW,RH,false);renderer.toneMappingExposure=RETRATO.exp; // tela grande só durante a foto
+    comPose([[P,'idle',POSE_FOTO.craque[(PERS[+lookMeu().pers]||PERS[0]).parte]??.6]],()=>renderer.render(ESTUDIO,c));
+    const o=document.createElement('canvas');o.width=RETRATO.w;o.height=RETRATO.h;const g=o.getContext('2d');
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(renderer.domElement,0,0,RW,RH,0,0,o.width,o.height);
+    return o.toDataURL('image/jpeg',.9)}
+  finally{renderer.setPixelRatio(pr);renderer.setSize(tam.x,tam.y,false);renderer.toneMappingExposure=exp;
+    pai.add(root);root.position.copy(pos);root.rotation.y=ry;root.visible=vis;if(antes)applyLook(P,antes)}
 }
 function tirarFotos(){
   if(!ALL.every(p=>p.rig))return false;
   const emQuadra=()=>{poe(P,2.3*F,4.6*F,Math.PI);poe(Q,-2.3*F,5.4*F,Math.PI);poe(C1,1.8*F,-4.2*F,0);poe(C2,-2.2*F,-5.6*F,0);ballM.visible=true;ballM.position.set(-1.6*F,3.2,1.2*F)};
-  FOTOS.quadra=foto([-4.2*F,3.1,HL+3.2],[0,1.1,-1],42,2.3,emQuadra);
+  // todos na posição de atenção, cada um num quadro fixo da animação (nada de pose aleatória ou braços abertos)
+  FOTOS.quadra=comPose([[P,'atento',POSE_FOTO.p,lookMeu()],[Q,'atento',POSE_FOTO.q,lookParc()],[C1,'atento',POSE_FOTO.c1,LOOK.C1],[C2,'atento',POSE_FOTO.c2,LOOK.C2]],
+    ()=>foto([-4.2*F,3.1,HL+3.2],[0,1.1,-1],42,2.3,emQuadra));
   FOTOS.craque=fotoCraque()||FOTOS.craque;
   FOTOS.bola=foto([2.35,.95,6*F+1.5],[.8,.15,6*F-1.7],40,1.05,()=>{for(const p of ALL)if(p.rig)p.rig.root.visible=false;TREINO_PROPS.visible=true;ballM.visible=true;ballM.position.set(1.15,R,6*F-.35)});
   FOTOS.torcida=foto([0,2.2,HL+1],[0,7.5,-AZ],50,1.05,()=>{for(const p of ALL)if(p.rig)p.rig.root.visible=false});
-  fotoChave=JSON.stringify(myLook)+(CAR?CAR.clube:'');return true;
+  fotoChave=chaveFotos();return true;
 }
 // ===== mosaico do lobby: cada bloco mostra o estado de verdade do modo; as imagens são fotos da arena =====
 const fundoFoto=(el,url)=>{el.style.backgroundImage=url?`linear-gradient(180deg,rgba(6,18,38,.85) 0%,rgba(6,18,38,.25) 40%,rgba(6,18,38,.12) 58%,rgba(6,18,38,.82) 100%),url(${url})`:'';el.classList.toggle('foto',!!url)};
 let fotoPend=false;
 function lobbyTiles(){try{
-  if((!FOTOS.quadra||fotoChave!==JSON.stringify(myLook)+(CAR?CAR.clube:''))&&!fotoPend&&ALL.every(p=>p.rig)){fotoPend=true;setTimeout(()=>{fotoPend=false;if(tirarFotos())lobbyTiles()},700)}
+  {const kh=+lookMeu().pers||0;if(window.carregaHi&&!MODELOS_HI[kh])carregaHi(kh).then(m=>{if(m&&m.g){fotoChave='';lobbyTiles()}})} // modelo detalhado para o retrato
+  if((!FOTOS.quadra||fotoChave!==chaveFotos())&&!fotoPend&&ALL.every(p=>p.rig)){fotoPend=true;setTimeout(()=>{fotoPend=false;if(tirarFotos())lobbyTiles()},700)}
   // Carreira
   if(CAR){carGarante();const c=CLUBES[CAR.clube],jogou=carEuTab().j>0,pg=!CAR.fim&&carProxJogo(true),pa=pg&&pg.j?carAdv(pg.j,pg.c):null;
     $('carsub').textContent=carBlocoNome()+' · Temporada '+CAR.temp;
@@ -101,7 +159,7 @@ function lobbyTiles(){try{
   else{$('torsub').textContent='8 seleções · mata-mata';$('torbody').innerHTML=`<div class="flags">${SELECOES.map((_,i)=>`<img class="esc f" src="${escImgC(i)}" alt="">`).join('')}</div>`;$('torcta').textContent='Jogar ▸'}
   // Meu craque: números à esquerda, foto do seu jogador à direita
   const g=geral(PERFIL.atr),[t,tn]=TIER(g);
-  $('mcsub').textContent=PERS[+myLook.pers||0].nome+' · Nível '+PERFIL.nivel+(PERFIL.pontos?' · '+PERFIL.pontos+' melhoria'+(PERFIL.pontos>1?'s':''):'');
+  $('mcsub').textContent=craqueNome()+' · Nível '+PERFIL.nivel+(PERFIL.pontos?' · '+PERFIL.pontos+' melhoria'+(PERFIL.pontos>1?'s':''):'');
   $('mcbody').innerHTML=`<div class="mcinfo"><div class="geral"><b>${g}</b><span style="background:${TCOR[t]}">${tn}</span></div><div class="mini">${ATRS.map(([k,n])=>`<span>${n}</span><i style="--v:${PERFIL.atr[k]}%;--c:${TCOR[TIER(PERFIL.atr[k])[0]]}"></i><b>${PERFIL.atr[k]}</b>`).join('')}</div></div>`;
   $('mcraque').style.setProperty('--foto',FOTOS.craque?`url(${FOTOS.craque})`:'none');$('mcraque').classList.toggle('comfoto',!!FOTOS.craque);
   // Partida rápida, Treino e Online: fotos da arena

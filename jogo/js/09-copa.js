@@ -71,7 +71,7 @@ function torneioFim(){
   for(const j of TOR_.jogos[TOR_.fase])if(j.pa==null)simula(j);
   const ganhei=venc(mj)===TOR_.meu;TOR_.on=false;uniformesNormais();
   const campeao=ganhei&&TOR_.fase===2;
-  TOR_.ultima=recompensa(S.ps,S.cs,campeao?{nome:'Campeão da Copa',xp:150,moedas:150}:null,'copa');
+  TOR_.ultima=recompensa(S.ps,S.cs,campeao?{nome:'Campeão da Copa',xp:150,moedas:150}:null,'copa',SELECOES[TOR_.adv]&&SELECOES[TOR_.adv].nome);
   if(ganhei&&TOR_.fase<2){proximaFase();torneioChave('Vitória! '+SELECOES[TOR_.meu].nome+' avança para a '+FASES[TOR_.fase].toLowerCase()+'.')}
   else torneioChave();
   const r=TOR_.ultima;if(r)$('ts').textContent+=`  ·  +${r.xp} XP  ·  +${r.moedas} moedas`;

@@ -22,6 +22,8 @@ const PREMIO_COPA={est:{xp:120,moedas:100,rep:4},lib:{xp:300,moedas:300,rep:10},
 const PREMIO_IND={bola:{xp:300,moedas:300,rep:10},craque:{xp:150,moedas:150,rep:6},artilheiro:{xp:80,moedas:80,rep:3},dupla:{xp:50,moedas:50,rep:2}};
 // multa rescisória para sair com contrato em andamento: salário × este número × temporadas que faltam (metade se você pediu para ser negociado)
 const MULTA={porTemporada:3};
+// símbolo da moeda (o mesmo do topo da tela) para usar no meio de textos e botões
+const ICO_MOEDA='<svg class="icmoeda" viewBox="0 0 24 24" aria-label="moedas"><circle cx="12" cy="12" r="10" fill="#f2b01e"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#0b0f14" stroke-width="2"/></svg>';
 // negociação na janela: chance de o clube aceitar = base + interesse do clube (de 15% a 85%)
 const NEGOCIA={base:.35,aumento:.2,contra:.1};
 let CST=null; // seus números na partida de carreira em andamento (o jogo conta: pontos, aces e defesas)
@@ -49,6 +51,17 @@ const pares=l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push({a:l[i],b:l[i+1],p
 const novoIdCar=()=>'car-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const carEv=o=>{if(!CAR.id)CAR.id=novoIdCar();srvEv({car:CAR.id,temporada:CAR.temp,clube:CLUBES[CAR.clube]?CLUBES[CAR.clube].nome:'',...o})};
 let CAR=null;try{const v=JSON.parse(localStorage.getItem(CAR_KEY)||'null');if(v&&(v.L||(v.rod&&v.tab)))CAR=v}catch(e){}
+// resumo da carreira para o banco (tabelas carreiras e temporadas), já com os nomes de clube, liga e copas
+const PREMIO_NOME={bola:'Bola de Ouro',craque:'Craque da liga',artilheiro:'Artilheiro',dupla:'Dupla da temporada'};
+function carResumo(){if(!CAR)return null;carGarante();
+  const nm=k=>CLUBES[k]?CLUBES[k].nome:null,lg=l=>LIGAS[l]?LIGAS[l].nome:null,H=CAR.hist||[],
+    S0=CAR.fim?{}:(CAR.stat||{}), // temporada terminada já está no histórico (não conta duas vezes)
+    soma=f=>H.reduce((a,h)=>a+(+f(h)||0),0),st=(h,k)=>h.st?h.st[k]:0;
+  return {id:CAR.id,clube:nm(CAR.clube),liga:lg(CAR.liga),temporada:CAR.temp,salario:CAR.contrato?CAR.contrato.salario:0,reputacao:Math.round(CAR.rep||0),
+    jogos:soma(h=>(h.v||0)+(h.d||0))+(S0.j||0),vitorias:soma(h=>h.v)+(S0.v||0),pontos:soma(h=>st(h,'pts'))+(S0.pts||0),aces:soma(h=>st(h,'aces'))+(S0.aces||0),defesas:soma(h=>st(h,'def'))+(S0.def||0),
+    temporadas:H.map(h=>({temporada:h.temp,clube:nm(h.k),liga:lg(h.liga),posicao:h.pos,estadual:h.est?(h.estN||'Estadual')+': '+h.est:null,
+      copa:h.copa&&h.cont?COMP_NOME[h.copa]+': '+h.cont:null,copa_mundo:h.cdm&&h.cdm!=='Não disputou'?h.cdm:null,vitorias:h.v||0,derrotas:h.d||0,
+      pontos:st(h,'pts')||0,aces:st(h,'aces')||0,defesas:st(h,'def')||0,premios:(h.prem||[]).map(p=>{const x=(CAR.ind||[]).find(i=>i.temp===h.temp&&i.p===p);return x?x.nome:PREMIO_NOME[p]||p}).join(', ')||null}))}}
 const carSalva=()=>{try{localStorage.setItem(CAR_KEY,JSON.stringify(CAR))}catch(e){}};
 // ---- ligas: todas as 6 rodam a temporada inteira (para as classificações e as vagas nas copas) ----
 const LG=(l=CAR.liga)=>CAR.L[l];
@@ -66,7 +79,7 @@ const carMeuJogo=r=>LG().rod[r]&&LG().rod[r].find(j=>j.a===CAR.clube||j.b===CAR.
 const carAdv=(j,c)=>{const eu=carEu(c);return j.a===eu?j.b:j.a};
 const eMeu=(j,c)=>{const eu=carEu(c);return j.a===eu||j.b===eu};
 // saves antigos: ganham o que foi aparecendo nas fases (contrato, calendário, títulos, várias ligas...)
-function carGarante(){if(!CAR)return;
+function carGarante(){if(!CAR)return;if(!CAR.id)CAR.id=novoIdCar();
   if(!CAR.L){CAR.liga='bra';CAR.L={bra:{rod:CAR.rod,tab:CAR.tab}};for(const l of LIGAS_JOGAVEIS)if(l!=='bra')CAR.L[l]={rod:carCalendario(l),tab:novaTab(l)};
     delete CAR.rod;delete CAR.tab;CAR.ult=CAR.ultClass?{bra:CAR.ultClass}:{};delete CAR.ultClass;
     for(const s of CAR.cal||[]){if(s.c==='bra')s.c='liga';if(s.b==='bra')s.b='liga'}
@@ -179,7 +192,9 @@ function carCompRes(c){if(c==='liga')return CAR.fim?(CAR.pos===1?'Campeão':CAR.
   return C.campeao!=null?'—':'Disputando: '+C.nomesF[C.fases.length-1].toLowerCase()}
 const totalTit=()=>CAR.conq?CAR.conq.length:0;
 // negociação na janela: o clube aceita, faz contraproposta (só no salário) ou recusa (o seu clube nunca retira a renovação)
-function carNegocia(q,op,proprio){if(q.neg)return null;q.neg=true;
+function carNegocia(q,op,proprio){if(q.neg)return null;
+  if((op==='menos'&&q.anos<=1)||(op==='mais'&&q.anos>=4))return null; // 1 temporada já é o mínimo; 4, o máximo
+  q.neg=true;
   const p=clamp(NEGOCIA.base+(q.int||0)/50+(op==='menos'?.2:0),.15,.85),r=Math.random(),nome=OT(q.k??CAR.clube);
   if(r<p){if(op==='sal')q.salario=Math.round(q.salario*(1+NEGOCIA.aumento));else if(op==='mais')q.anos=Math.min(4,q.anos+1);else q.anos=Math.max(1,q.anos-1);
     return `${nome} aceitou: ${q.salario} moedas por jogo, ${q.anos} ${q.anos>1?'temporadas':'temporada'}.`}
@@ -261,7 +276,7 @@ function carDepoisDoJogo(venceu,g,st){
 }
 // prêmios individuais: os candidatos são o jogador de cada clube (o parceiro de dupla de lá) e você
 function carPremios(){
-  const E=CAR.stat,euNome=PERFIL.nome||'Você',titulo=(k,l)=>(CAR.ult[l][0]===k?4:0)+(['lib','ucl'].some(c=>CAR.comp[c]&&CAR.comp[c].campeao===k)?4:0);
+  const E=CAR.stat,euNome=craqueNome(),titulo=(k,l)=>(CAR.ult[l][0]===k?4:0)+(['lib','ucl'].some(c=>CAR.comp[c]&&CAR.comp[c].campeao===k)?4:0);
   const cand=l=>clubesDa(l).map(k=>{const t=CAR.L[l].tab[k],pos=CAR.ult[l].indexOf(k)+1,eu=k===CAR.clube,pts=eu?Math.max(0,t.pp-E.lpts):Math.round(t.pp*sorteia(.4,.6));
       return {nome:CLUBES[k].par,k,pts,r:pts/Math.max(1,t.j)+t.v/Math.max(1,t.j)*6+(13-pos)*.3+sorteia(0,1.2),b:titulo(k,l)}})
     .concat(l===CAR.liga?[(()=>{const t=carEuTab();return {nome:euNome,k:CAR.clube,eu:true,pts:E.lpts,r:E.lpts/Math.max(1,E.lj)+t.v/Math.max(1,t.j)*6+(13-CAR.pos)*.3+sorteia(0,1.2),
@@ -318,7 +333,7 @@ function carreiraJogar(){
 function carreiraFim(){
   const g=CR.g||carJogoDoDia(),venceu=S.ps>S.cs,adv=CR.adv,eu=carEu(g.c),rot=carRotulo(g);
   carRegistraMeu(g,S.ps,S.cs);CR.jogo=false;CR.g=null;carLimpa();const st=CST||{pts:0,aces:0,def:0};CST=null;
-  carEv({tipo:'partida',modo:'carreira',pj:S.ps,pa:S.cs,dia:CAR.dia,comp:g.c,salario:CAR.contrato.salario});
+  carEv({tipo:'partida',modo:'carreira',pj:S.ps,pa:S.cs,dia:CAR.dia,comp:g.c,salario:CAR.contrato.salario,adv:T(CR.adv).nome});
   const r=recompensa(S.ps,S.cs),{sal,extra}=carDepoisDoJogo(venceu,g,st);r.itens.push(['Salário '+doT(CAR.clube),0,sal]);r.moedas+=sal;
   if(extra&&extra.titulo){const t=extra.titulo;r.itens.push([t.nome,t.xp,t.moedas]);r.xp+=t.xp;r.moedas+=t.moedas}
   const msg=(venceu?'Vitória! ':'Derrota. ')+T(eu).sig+' '+S.ps+' x '+S.cs+' '+T(adv).sig+'  ·  '+rot+'  ·  +'+r.xp+' XP  ·  +'+r.moedas+' moedas'+carExtraTxt(extra);
@@ -328,7 +343,7 @@ function carreiraFim(){
 const carExtraTxt=x=>!x?'':x.titulo?'  ·  '+x.titulo.nome+'! +'+x.titulo.xp+' XP, +'+x.titulo.moedas+' moedas':x.msg?'  ·  '+x.msg:'';
 function carreiraSimular(){
   const g=carJogoDoDia(),eu=carEu(g.c),adv=carAdv(g.j,g.c),rot=carRotulo(g),[a,b]=carPlacar(carForca(eu),T(adv).f),venceu=a>b;
-  carRegistraMeu(g,a,b);carEv({tipo:'simulado',pj:a,pa:b,dia:CAR.dia,comp:g.c,salario:CAR.contrato.salario});
+  carRegistraMeu(g,a,b);carEv({tipo:'simulado',pj:a,pa:b,dia:CAR.dia,comp:g.c,salario:CAR.contrato.salario,adv:T(adv).nome});
   const xp=10+(venceu?20:0),moedas=5+(venceu?15:0);PERFIL.xp+=xp;PERFIL.moedas+=moedas;let subiu=0;
   while(PERFIL.xp>=xpNivel(PERFIL.nivel)){PERFIL.xp-=xpNivel(PERFIL.nivel);PERFIL.nivel++;PERFIL.pontos++;subiu++}salvaPerfil();perfilLobby();
   const {sal,st,extra}=carDepoisDoJogo(venceu,g);
@@ -428,7 +443,7 @@ function carreiraCentral(msg){
   let hoje='',jan='';
   if(CAR.fim){const p=CAR.premio||{},ct=CAR.contrato,props=CAR.propostas||[];
     // fica no clube: renovação (se o contrato acabou) ou segue o contrato atual
-    const negBtns=(id,q)=>q.neg?'':carNegAberta===id?`<div class="negops"><span>Pedir:</span><button data-car="neg" data-i="${id}" data-o="sal">Mais salário (+${Math.round(NEGOCIA.aumento*100)}%)</button><button data-car="neg" data-i="${id}" data-o="mais">Contrato mais longo</button><button data-car="neg" data-i="${id}" data-o="menos">Contrato mais curto</button><button class="x" data-car="negx">Cancelar</button></div>`:'';
+    const negBtns=(id,q)=>q.neg?'':carNegAberta===id?`<div class="negops"><span>Pedir:</span><button data-car="neg" data-i="${id}" data-o="sal">Mais salário (+${Math.round(NEGOCIA.aumento*100)}%)</button>${q.anos<4?`<button data-car="neg" data-i="${id}" data-o="mais">Contrato mais longo</button>`:''}${q.anos>1?`<button data-car="neg" data-i="${id}" data-o="menos">Contrato mais curto</button>`:''}<button class="x" data-car="negx">Cancelar</button></div>`:'';
     const negB=(id,q)=>q.neg||q.retirada?'':`<button class="neg" data-car="nega" data-i="${id}">Negociar</button>`;
     const multa=carMulta(),podeSair=PERFIL.moedas>=multa;
     const fica=CAR.renova?`<div class="prop fica">${esc(CAR.clube)}<div><b>Renovar com ${oT(CAR.clube)}</b><small>${CAR.renova.salario} moedas por jogo · ${CAR.renova.anos} ${CAR.renova.anos>1?'temporadas':'temporada'} · parceiro ${c.par}</small></div><div class="pbtns">${negB('r',CAR.renova)}<button class="pri" data-car="fica">Renovar</button></div>${negBtns('r',CAR.renova)}</div>`
@@ -447,9 +462,9 @@ function carreiraCentral(msg){
     <p>A janela de transferências está aberta${props.length?': '+props.length+(props.length>1?' propostas':' proposta')+' esperando você.':'.'}</p>
     <div class="cacoes"><button class="pri" data-car="aba" data-aba="contrato">Ver a janela ▸</button></div></div>`;
     jan=`<div class="cjan"><h5>Janela de transferências</h5><p class="jsub">${props.length?props.length+(props.length>1?' clubes querem':' clube quer')+' você'+(CAR.pedido?' (você pediu para ser negociado)':'')+'. Cada proposta pode ser negociada uma vez; se o pedido não agradar, o clube pode retirar a oferta.':'Nenhum clube fez proposta nesta janela.'+(CAR.pedido?'':' Pedir para ser negociado durante a temporada atrai mais clubes.')}</p>
-      ${multa?`<p class="jmulta">Seu contrato ainda tem ${CAR.contrato.anos} ${CAR.contrato.anos>1?'temporadas':'temporada'}: para sair agora, a multa rescisória é de <b>${multa} moedas</b>${CAR.pedido?' (metade, porque você pediu para ser negociado)':''}. Você tem ${PERFIL.moedas}.</p>`:''}
+      ${multa?`<p class="jmulta">Seu contrato ainda tem ${CAR.contrato.anos} ${CAR.contrato.anos>1?'temporadas':'temporada'}: para sair agora, a multa rescisória é de <b>${ICO_MOEDA}${multa} moedas</b>${CAR.pedido?' (metade, porque você pediu para ser negociado)':''}. Você tem ${PERFIL.moedas}.</p>`:''}
       ${props.map((q,i)=>`<div class="prop${q.retirada?' off':''}">${esc(q.k)}<div><b>${CLUBES[q.k].nome} <span class="plg">${LIGAS[ligaDe(q.k)].nome}</span></b><small>${q.retirada?'Retirou a proposta.':`${q.salario} moedas por jogo · ${q.anos} ${q.anos>1?'temporadas':'temporada'} · parceiro ${CLUBES[q.k].par}`}</small></div>
-        ${q.retirada?'':`<div class="pbtns">${negB(i,q)}<button class="sec" data-car="aceita" data-i="${i}"${podeSair?'':' disabled title="Moedas insuficientes para pagar a multa"'}>Aceitar${multa?' · multa '+multa:''}</button></div>`}${negBtns(i,q)}</div>`).join('')}
+        ${q.retirada?'':`<div class="pbtns">${negB(i,q)}<button class="sec" data-car="aceita" data-i="${i}"${podeSair?'':' disabled title="Moedas insuficientes para pagar a multa"'}>Aceitar${multa?' · multa '+ICO_MOEDA+multa:''}</button></div>`}${negBtns(i,q)}</div>`).join('')}
       ${fica}</div>`}
   else if(tipo==='jogo'&&adv!=null){
     // semana com 2 jogos: avisa no primeiro e no segundo
