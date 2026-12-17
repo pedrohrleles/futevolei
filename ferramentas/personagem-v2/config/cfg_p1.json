@@ -1,0 +1,1 @@
+{"body": "base_hi.glb", "tex": 4096, "sh_z": 1.517, "hip_z": 0.86, "knee_z": 0.46, "ank_z": 0.09, "targets": {"Hips": 0.92, "Spine": 0.99, "Spine1": 1.11, "Spine2": 1.25, "Neck": 1.545, "Head": 1.665, "HeadTop_End": 1.85}, "arm": [["Shoulder", 0.05], ["Arm", 0.19], ["ForeArm", 0.526], ["Hand", 0.823]], "arm_ang": 55.1, "leg_x": 0.096, "leg_ang": 7.8}
