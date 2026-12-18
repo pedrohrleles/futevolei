@@ -27,7 +27,7 @@ $('som').addEventListener('click',e=>{alternaSom();e.currentTarget.blur()});apli
 // ===== estádio 1 (dia) e estádio 2 (noite) =====
 const ARENA_KEY='futevolei.arena.v1';
 const SKY={dia:AMB.skyM.material.map,noite:null};
-function setArena(m){
+function setArena(m,salva=true){
   const n=m==='noite';
   if(n&&!SKY.noite)SKY.noite=skyTex(true);
   AMB.skyM.material.map=n?SKY.noite:SKY.dia;AMB.skyM.material.needsUpdate=true;AMB.moon.visible=n;
@@ -38,7 +38,7 @@ function setArena(m){
   AMB.glow.opacity=n?1:.5;for(const sp of AMB.glowS)sp.scale.setScalar(n?2.4:1.5);for(const h of AMB.halos)h.visible=n;
   document.body.style.background=n?'#060b18':'#0b3d5c';
   document.querySelectorAll('#arena .ar').forEach(b=>b.classList.toggle('sel',b.dataset.m===(n?'noite':'dia')));
-  try{localStorage.setItem(ARENA_KEY,n?'noite':'dia')}catch(e){}
+  if(salva)try{localStorage.setItem(ARENA_KEY,n?'noite':'dia')}catch(e){}
 }
 document.querySelectorAll('#arena .ar').forEach(b=>b.addEventListener('click',()=>setArena(b.dataset.m)));
 {let m='dia';try{m=localStorage.getItem(ARENA_KEY)||'dia'}catch(e){}setArena(m)}

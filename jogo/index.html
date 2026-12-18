@@ -9,6 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilo.css">
 <script>
+// RESET GERAL (17/12/2026): o banco foi zerado; cada navegador apaga a cópia antiga uma vez (mantém só as teclas)
+(function(){try{var R='2026-12-17';if(localStorage.getItem('fv-reset')===R)return;
+  for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('futevolei.')===0&&k!=='futevolei.teclas.v2')localStorage.removeItem(k)}
+  for(var j=sessionStorage.length-1;j>=0;j--){var s=sessionStorage.key(j);if(s&&s.indexOf('futevolei.')===0)sessionStorage.removeItem(s)}
+  localStorage.setItem('fv-reset',R)}catch(e){}})();
 // site publicado e sem login: vai para a página de login ANTES de carregar o jogo (nada do 3D é baixado).
 // Na prévia do Claude ou no arquivo aberto direto (sem servidor), o jogo abre normalmente, sem conta.
 (function(){try{if(!/^https?:$/.test(location.protocol)||sessionStorage.getItem('futevolei.sessao')||localStorage.getItem('futevolei.sessao'))return;
@@ -58,7 +63,7 @@
       <button class="tl" id="mcraque"><h4>Meu craque</h4><div class="sub" id="mcsub"></div><div class="corpo" id="mcbody"></div><div class="rod"><span></span><b>Ver ▸</b></div></button>
       <button class="tl largo" id="go"><h4>Partida rápida</h4><div class="sub">Você e seu parceiro contra a CPU · primeiro a 5</div><div class="corpo"></div><div class="rod"><span id="goarena"></span><b>Jogar ▸</b></div></button>
       <button class="tl" id="treino"><h4>Treino</h4><div class="sub">+1 no atributo por dia</div><div class="corpo" id="trbody"></div></button>
-      <button class="tl" id="onl"><span class="tag">Beta</span><h4>Online</h4><div class="sub">Jogue com um amigo por código de sala</div><div class="corpo"></div><div class="rod"><span>Criar ou entrar numa sala</span><b>Jogar ▸</b></div></button>
+      <button class="tl" id="onl"><span class="tag">Beta</span><h4>Online</h4><div class="sub">Até 4 jogadores · salas abertas</div><div class="corpo"></div><div class="rod"><span>Criar ou entrar numa sala</span><b>Jogar ▸</b></div></button>
     </div>
   </section>
 

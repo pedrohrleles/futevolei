@@ -28,7 +28,9 @@ const netOk=(pl,b)=>{if(S.side===pl.team)return true;const d=b.z*sideOf(pl);retu
 const inBox=(pl,b,r=1.2)=>Math.hypot(b.x-pl.x,b.z-pl.z)<r*alcMul(pl)&&b.y>.05&&b.y<3.4&&b.z*sideOf(pl)>-.25&&netOk(pl,b);
 // seu toque: se a bola estiver no alcance no quadro do contato, vai; se você apertou em cima da hora, a animação acelera
 // a bola estará, no quadro do contato, perto da parte do corpo que toca (pé, peito, cabeça)? (a correção final cobre o resto)
-const naParte=(pl,an,bp,t)=>{const o=worldOff(pl,an);return inBox(pl,bp)&&Math.hypot(bp.x-pl.x-o.x,bp.z-pl.z-o.z)<.55&&Math.abs(bp.y-o.y-(an==='cabset'?.1:0)-jumpAt(an,t))<.5};
+// DEFESA de pingo e shark (bola curta e rápida do adversário): dá para pegar um pouco mais longe da bola
+const defesaLarga=pl=>S.side!==pl.team&&(S.lastMv==='pingo'||S.lastMv==='shark');
+const naParte=(pl,an,bp,t)=>{const o=worldOff(pl,an),lg=defesaLarga(pl);return inBox(pl,bp,lg?1.5:1.2)&&Math.hypot(bp.x-pl.x-o.x,bp.z-pl.z-o.z)<(lg?.85:.55)&&Math.abs(bp.y-o.y-(an==='cabset'?.1:0)-jumpAt(an,t))<(lg?.65:.5)};
 function planBox(pl,a,pow){
   const cands=a==='set'?SETS:a==='cab'?[headMv(pow)]:['shark'];
   for(const mv of cands){const an=MOVES[mv].a,tc=CONTACT[an].tc,bp=ballAt(tc);

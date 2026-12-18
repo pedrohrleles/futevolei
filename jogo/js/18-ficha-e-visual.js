@@ -19,7 +19,9 @@ const PERS=[{arq:'assets/modelos/jogador_lo.json',hi:'assets/modelos/jogador.jso
 // UM craque por conta: um nome só, que vale para qualquer visual (Visual 1, 2 ou 3); trocar o visual não muda nome nem atributos.
 // Guardado como { "0": "Pedrão" } (no banco: tabela craques, personagem 0). Sem nome = "Craque".
 const CRAQ_KEY='futevolei.craques.v1';let NOME_CRAQ='';
-const craqueNome=()=>NOME_CRAQ||'Craque';
+// o nome que aparece em todo lugar (topo, Meu craque, carreira, online) é o nickname da conta
+const nickConta=()=>{if(typeof CONTA!=='undefined'&&CONTA.nick)return String(CONTA.nick);try{return localStorage.getItem('futevolei.conta')||''}catch(e){return''}};
+const craqueNome=()=>nickConta()||NOME_CRAQ||'Craque';
 const salvaNomeCraque=n=>{NOME_CRAQ=n||'';try{localStorage.setItem(CRAQ_KEY,JSON.stringify(NOME_CRAQ?{0:NOME_CRAQ}:{}))}catch(e){}};
 const NOME_CRAQ_OK=/^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,14}[\p{L}\p{N}.]$/u; // igual ao servidor: 2 a 16 letras/números
 let myLook={craque:'',uni:'clube',pers:'0',pele:'#c68a5a',estilo:'careca',corCabelo:'#1a120c',camisa:'#ffd23f',bermuda:'#1b4fd8',olhos:'neutro',nariz:'reto',boca:'neutra',corOlhos:'#5a3a22'};

@@ -15,7 +15,7 @@ function placarTimes(){for(const [pl,c,im] of [[P,'hcp','hep'],[C1,'hcc','hec']]
   const e=$(im);if(L.esc!=null){const src=escImgC(L.esc);if(e.getAttribute('src')!==src)e.src=src;e.classList.add('on')}else e.classList.remove('on')}}
 const advN=()=>ONL.on&&!ONL.coop?'Adversário':CR.jogo?T(CR.adv).nome:'CPU';
 // nomes no telão: seleções (Copa), clubes (Carreira) ou você x CPU
-function nomesPlacar(){if(TOR_.on)return[SELECOES[TOR_.meu].nome,SELECOES[TOR_.adv].nome];if(CR.jogo)return[T(CR.eu??CAR.clube).nome,T(CR.adv).nome];return['Você',ONL.on&&!ONL.coop?'Amigo':'CPU']}
+function nomesPlacar(){if(ONL.on)return nomesOnline();if(TOR_.on)return[SELECOES[TOR_.meu].nome,SELECOES[TOR_.adv].nome];if(CR.jogo)return[T(CR.eu??CAR.clube).nome,T(CR.adv).nome];return['Você',ONL.on&&!ONL.coop?'Amigo':'CPU']}
 function hud(){
   placarTimes();
   $('ps').textContent=S.ps;$('cs').textContent=S.cs;
@@ -83,7 +83,7 @@ function hit(pl,mv,pow,good){
   thump(m.s);
   if(pl===P&&mv==='shark'&&P.csh>0&&S.side!==null)pow=P.csh;
   if(pl===P)popPart(!good?'Toque ruim':pow>.9?'Forte demais!':mv==='shark'&&pow<PINGO?'Pingo de shark':m.n);
-  if(S.touches>3){B.vx=B.vz=0;B.vy=2;point(other(team),'4 toques');return}
+  if(S.touches>3){if(ONL.meu(pl))ONL.toque(pl,mv,MOVES[mv].a,false);B.vx=B.vz=0;B.vy=2;point(other(team),'4 toques');return} // online: o juiz conta o 4º toque
   let tx,tz,apex,T=0,err=good?0:1.6;
   const a=pl===P?aim():pl.team==='c'?cpuAim():{ax:rnd(-1,1),az:rnd(-1,1)};
   if(m.k==='set'){
@@ -128,6 +128,7 @@ function hit(pl,mv,pow,good){
 }
 
 function point(w,why){
+  if(ONL.on&&ONL.juiz&&!ONL.aplicando)return; // com o juiz no servidor, só ele marca ponto
   if(ONL.on&&!ONL.aplicando){
     if(S.state!=='play')return;
     // decide quem cuida da metade onde a bola parou (a falta de 4 toques, quem viu o 4º toque)
@@ -149,7 +150,7 @@ function serveSetup(){
   S.rcv=null;S.state='serve';S.side=null;S.touches=0;S.lastPl=null;B.live=false;B.vx=B.vy=B.vz=0;
   for(const pl of ALL){pl.x=pl.hx;pl.z=sideOf(pl)*6*F;pl.vx=pl.vz=0;pl.swing=null;pl.animHold=false;pl.st=pl.stMax??1}P.pend=null;B.hold=false;
   const sv=server();sv.z=sideOf(sv)*(HL+.8);sv.x=sv.hx*.6;
-  S.timer=1.4;hud();
+  S.timer=1.4;S.saqueT=10;S.saqueAv=0;hud(); // você tem 10 s para sacar; depois saca sozinho
   if(sv===P)banner('Seu saque','Segure '+nomeTecla(TEC.shark)+' (força) e solte para sacar · '+nomeTecla(TEC.left)+'/'+nomeTecla(TEC.right)+' mira',2.4);
 }
 // alvo do seu saque: A/D escolhe o lado (sem tecla = meio); a força escolhe a profundidade (fraco = curto, forte = fundo; cheio demais sai)

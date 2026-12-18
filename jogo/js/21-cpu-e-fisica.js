@@ -103,8 +103,10 @@ function step(dt){
   for(const pl of ALL)pl.cd-=dt;
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('on')}
   // trava na bola: dentro do círculo e com a bola chegando, o boneco se posiciona sozinho e WASD vira mira
+  // online: se a CPU está jogando por mim (fiquei parado / minimizei), o meu boneco vem pela rede, de quem cuida dele agora
+  const euP=!ONL.on||ONL.meu(P);
   let lp=null,locked=false;
-  if(S.state==='play'&&B.live&&(B.z>0||B.vz>0)&&P.cd<=0&&!blocked(P)){
+  if(euP&&S.state==='play'&&B.live&&(B.z>0||B.vz>0)&&P.cd<=0&&!blocked(P)){
     lp=predict(1)||predict(.45);
     locked=!!lp&&lp.z>.3&&lp.t<.75&&Math.hypot(lp.x-P.x,lp.z-P.z)<1.1;
   }
@@ -116,16 +118,21 @@ function step(dt){
   else if(P.cset>0&&(P.csetT-=dt)<=0)P.cset=0;
   if(P.cshOn&&P.csh>0){P.csh=Math.min(1,P.csh+dt/.7);P.cshT=1.2} // shark: barra cheia em 0,7 s
   else if(P.csh>0&&(P.cshT-=dt)<=0)P.csh=0;
-  if(caido(P)||(P.swing&&P.swing.v0!=null)){P.vx*=.8;P.vz*=.8} // no instante do contato o corpo para: a bola vem até ele
+  if(!euP){P.pend=null;P.charge=0}
+  else if(caido(P)||(P.swing&&P.swing.v0!=null)){P.vx*=.8;P.vz*=.8} // no instante do contato o corpo para: a bola vem até ele
   else if(locked)moveTo(P,lp.x,lp.z+.15,7,dt);
   else if(S.state==='play'||S.state==='point'){
     let mx=(K.right?1:0)-(K.left?1:0),mz=(K.down?1:0)-(K.up?1:0);const l=Math.hypot(mx,mz)||1;
     const k=Math.min(1,dt*14),vm=6.2*folego(P);P.vx+=(mx/l*vm-P.vx)*k;P.vz+=(mz/l*vm-P.vz)*k;
     P.x+=P.vx*dt;P.z+=P.vz*dt;
   }else{P.vx*=.8;P.vz*=.8}
-  P.x=clamp(P.x,-HW-2.5,HW+2.5);P.z=clamp(P.z,.5,HL+3);
-  if(S.state==='serve'&&server()===P){P.z=HL+.8;P.x=P.hx*.6;P.vx=P.vz=0} // saque travado no seu lado
+  if(euP){P.x=clamp(P.x,-HW-2.5,HW+2.5);P.z=clamp(P.z,.5,HL+3)}
+  if(euP&&S.state==='serve'&&server()===P){P.z=HL+.8;P.x=P.hx*.6;P.vx=P.vz=0} // saque travado no seu lado
   if(vitrine()&&S.state!=='edit'&&S.state!=='copa'){P.x=0;P.z=6*F;P.vx=P.vz=0;if(P.swing)P.swing=null}
+  // SAQUE: 10 s para sacar; nos 3 últimos aparece a contagem e, no zero, sai sozinho (com a força que estiver carregada)
+  if(euP&&S.state==='serve'&&server()===P&&!P.swing&&!TR.on&&!vitrine()&&S.saqueT!=null){S.saqueT-=dt;const n=Math.ceil(S.saqueT);
+    if(n<=3&&n>0&&n!==S.saqueAv){S.saqueAv=n;popPart('Saque automático em '+n)}
+    if(S.saqueT<=0){S.saqueT=null;const pw=P.charge>0?Math.min(P.charge,1):.55;P.charge=0;startSwing(P,{serve:true,an:'pe',pow:pw})}}
   if(P.pend&&!P.swing){
     const ok=livre(P),pn=ok&&S.state==='play'&&B.live&&P.cd<=0&&!blocked(P)?planBox(P,P.pend,P.pow):null;
     if(pn){startSwing(P,{...pn,pow:P.pow});P.pend=null;if(Q.swing&&!Q.swing.serve){Q.swing=null;Q.animHold=false;Q.actN=(Q.actN||0)+1;Q.anim='idle'}}
@@ -166,7 +173,8 @@ function step(dt){
     if(S.ps>=WIN||S.cs>=WIN){
       if(TOR_.on){S.state='over';torneioFim()}else if(CR.jogo){S.state='over';carreiraFim()}else{
       S.state='over';
-      if(ONL.on){noLobby();mostraRecompensa(recompensa(S.ps,S.cs,null,'online',ONL.remoto&&ONL.remoto.nick),S.ps>S.cs?'Vitória!':'Derrota','Sua dupla '+S.ps+' x '+S.cs+' '+advN());ONL.fimPartida()}
+      if(ONL.on){const [n1,n2]=nomesOnline(),r=recompensa(S.ps,S.cs,null,'online',ONL.remoto&&ONL.remoto.nick),tab=tabelaOnline();ONL.fimPartida();$('onFeed').innerHTML='';ausenteUI();noLobby();
+        telaFim({tipo:'Online',tit:S.ps>S.cs?'Vitória!':'Derrota',ok:S.ps>S.cs,plc:plcAtual(n1,n2),stats:[['Tempo de jogo',mmss(S.tempo||0)]],extra:tab,r,btns:[['Continuar',()=>noLobby(),true]]})}
       else{const r=recompensa(S.ps,S.cs,null,'rapida'),pl=plcAtual($('nps').textContent,$('ncs').textContent);
         telaFim({tipo:'Partida rápida',tit:S.ps>S.cs?'Vitória!':'Derrota',ok:S.ps>S.cs,plc:pl,stats:[['Tempo de jogo',mmss(S.tempo||0)],['Saldo',(S.ps-S.cs>0?'+':'')+(S.ps-S.cs)],['Pontos feitos',S.ps]],r,btns:[['Jogar de novo',()=>start()],['Continuar',()=>noLobby(),true]]})}}
     }else serveSetup();
@@ -196,12 +204,12 @@ function step(dt){
     const cp=contactPoint(pl,sw.an),y0=B.y;
     const junto=cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.85;          // a bola chegou no corpo
     const recente=S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4;            // outro acabou de tocar nela
-    if(junto&&!recente&&inBox(pl,B,1.5)&&!blocked(pl)){if(cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.35){const o=ONL.boff;o.x+=B.x-cp.x;o.y+=B.y-cp.y;o.z+=B.z-cp.z;B.x=cp.x;B.y=cp.y;B.z=cp.z}/* encaixa no corpo, mas o desenho da bola desliza até lá */B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,fits(MOVES[sw.mv],Math.max(y0,cp.y-.3)))}
+    if(junto&&!recente&&inBox(pl,B,1.5)&&!blocked(pl)){if(cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.35){const o=ONL.boff;o.x+=B.x-cp.x;o.y+=B.y-cp.y;o.z+=B.z-cp.z;ONL.boffK=Math.min(ONL.boffK||22,22);B.x=cp.x;B.y=cp.y;B.z=cp.z}/* encaixa no corpo, mas o desenho da bola desliza até lá */B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,fits(MOVES[sw.mv],Math.max(y0,cp.y-.3)))}
     else if(sw.v0!=null&&!recente&&cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.6){B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,false)} // a bola já tinha sido desviada pelo corpo dele: é toque dele (ruim)
     else if(pl===P)popPart('Passou!');
   }
   you.position.y=(P.rig?2.25:2.3)+Math.sin(performance.now()/250)*.06;you.visible=!vitrine();
-  {const o=ONL.boff,k=Math.exp(-dt*22);o.x*=k;o.y*=k;o.z*=k;ballM.position.set(B.x+o.x,Math.max(R,B.y+o.y),B.z+o.z)}ballM.rotation.x+=B.vz*dt/R;ballM.rotation.z-=B.vx*dt/R;
+  {const o=ONL.boff,k=Math.exp(-dt*(ONL.boffK||22));o.x*=k;if(Math.hypot(o.x,o.y,o.z)<.01)ONL.boffK=22;o.y*=k;o.z*=k;ballM.position.set(B.x+o.x,Math.max(R,B.y+o.y),B.z+o.z)}ballM.rotation.x+=B.vz*dt/R;ballM.rotation.z-=B.vx*dt/R;
   blob.position.set(B.x,.015,B.z);blob.material.opacity=clamp(.35-B.y*.04,.08,.35);
   const pr=B.live?predict(R):null;mark.visible=!!pr;if(pr)mark.position.set(pr.x,.02,pr.z);
   if(meuSaque()){const t=alvoSaque(P.charge>0?P.charge:null);mark.visible=true;mark.position.set(clamp(t.x,-HW-1,HW+1),.02,t.z)}

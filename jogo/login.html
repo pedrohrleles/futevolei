@@ -11,6 +11,13 @@
 <!-- Página de login: abre antes do jogo no site publicado. Leve (sem 3D): só o formulário e uma foto da arena ao fundo. -->
 <body class="pglogin">
 <div id="conta" class="on" role="main"><div class="cbox"><div class="logo">FUTEVÔLEI<span>BEACH</span></div><p class="cerro" style="color:#8e9bab">Carregando…</p></div></div>
+<script>
+// RESET GERAL (17/12/2026): o banco foi zerado; cada navegador apaga a cópia antiga uma vez (mantém só as teclas)
+(function(){try{var R='2026-12-17';if(localStorage.getItem('fv-reset')===R)return;
+  for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('futevolei.')===0&&k!=='futevolei.teclas.v2')localStorage.removeItem(k)}
+  for(var j=sessionStorage.length-1;j>=0;j--){var s=sessionStorage.key(j);if(s&&s.indexOf('futevolei.')===0)sessionStorage.removeItem(s)}
+  localStorage.setItem('fv-reset',R)}catch(e){}})();
+</script>
 <script src="js/conta-base.js"></script>
 <script src="js/login.js"></script>
 </body>

@@ -31,6 +31,7 @@ function drawEditor(){
    $('e-pers').innerHTML=`<button class="seta" data-k="pers" data-v="${v(-1)}" aria-label="Visual anterior">‹</button><div class="vnome"><b>Visual ${k+1}</b><small>${k+1} de ${n}</small></div><button class="seta" data-k="pers" data-v="${v(1)}" aria-label="Próximo visual">›</button>`+
      `<div class="pts">${PERS.map((_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</div>`}
   const inp=$('e-nome');if(inp&&document.activeElement!==inp){inp.value=NOME_CRAQ;nomeAviso('')}
+  if($('e-nomebox'))$('e-nomebox').style.display=nickConta()?'none':''; // com conta, o nome é o nickname: não precisa de campo
   if($('e-estilo'))$('e-estilo').innerHTML=ESTILOS.map(([v,n])=>`<button class="st${myLook.estilo===v?' on':''}" data-k="estilo" data-v="${v}">${n}</button>`).join('');
 }
 $('editor').addEventListener('click',e=>{
@@ -50,15 +51,15 @@ function abreEscolhaCraque(){
   S.state='edit';P.x=0;P.z=6*F;P.vx=P.vz=0;editSpin=0;applyLook(P,lookMeu());pertoHi();
   $('editor').classList.add('primeira');$('e-tit').textContent='Escolha o seu craque';$('ok').textContent='Começar';
   $('menu').classList.add('off');$('editor').classList.remove('off');wrap.classList.add('editing');drawEditor();
-  setTimeout(()=>$('e-nome').focus(),300)}
+  if(!nickConta())setTimeout(()=>$('e-nome').focus(),300)}
 $('edit').addEventListener('click',()=>{
   S.state='edit';P.x=0;P.z=6*F;P.vx=P.vz=0;editSpin=0;applyLook(P,lookMeu());pertoHi();
   $('menu').classList.add('off');$('editor').classList.remove('off');wrap.classList.add('editing');drawEditor();
 });
 $('ok').addEventListener('click',()=>{
-  if($('editor').classList.contains('primeira')){ // primeira vez: precisa de um nome válido
-    const v=$('e-nome').value.trim().replace(/\s+/g,' ');if(!NOME_CRAQ_OK.test(v))return nomeAviso('Dê um nome ao seu craque (de 2 a 16 letras ou números).'),$('e-nome').focus();
-    salvaNomeCraque(v);myLook.craque='1';saveLook();$('editor').classList.remove('primeira');$('e-tit').textContent='Meu craque';$('ok').textContent='Pronto';perfilLobby()}
+  if($('editor').classList.contains('primeira')){ // primeira vez: sem conta, precisa de um nome válido; com conta, o nome é o nickname
+    if(!nickConta()){const v=$('e-nome').value.trim().replace(/\s+/g,' ');if(!NOME_CRAQ_OK.test(v))return nomeAviso('Dê um nome ao seu craque (de 2 a 16 letras ou números).'),$('e-nome').focus();
+    salvaNomeCraque(v)}myLook.craque='1';saveLook();$('editor').classList.remove('primeira');$('e-tit').textContent='Meu craque';$('ok').textContent='Pronto';perfilLobby()}
   S.state='menu';$('editor').classList.add('off');wrap.classList.remove('editing');applyLook(P,lookMeu());longeLo();noLobby();
 });
 

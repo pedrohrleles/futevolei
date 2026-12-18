@@ -42,7 +42,8 @@ async function contaEventos(){
 function contaAviso(t){let el=$('contaaviso');if(!el){el=document.createElement('div');el.id='contaaviso';document.body.appendChild(el)}el.textContent=t;el.classList.toggle('on',!!t)}
 function contaSaiu(msg){CONTA.on=false;apagaToken();irParaLogin(msg||'Sua sessão terminou. Entre de novo.')}
 // ---- cartão da conta em Ajustes ----
-function contaCartao(){const box=document.querySelector('#lobby section[data-tab="ajustes"] .cards');if(!box)return;let c=$('cfgconta');
+function contaCartao(){if(typeof perfilLobby==='function')try{perfilLobby()}catch(e){} // o nickname chegou: atualiza o nome no topo e no Meu craque
+  const box=document.querySelector('#lobby section[data-tab="ajustes"] .cards');if(!box)return;let c=$('cfgconta');
   if(!c){c=document.createElement('div');c.id='cfgconta';c.className='cd';c.style.cursor='default';box.prepend(c)}
   c.innerHTML=CONTA.on?`<b>Conta</b><small>Você entrou como <strong>${CONTA.nick}</strong>. Seu progresso fica salvo no servidor.</small><button id="contasair">Sair da conta</button>`
     :`<b>Conta</b><small>Modo local: o progresso fica só neste navegador (sem servidor aqui).</small>`;

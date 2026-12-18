@@ -13,7 +13,8 @@ function aplicaPerf(){
 $('perf').addEventListener('change',e=>{const k=e.target.dataset.p;if(k){PERF[k]=e.target.checked;aplicaPerf();e.target.blur()}});
 // com a tela de login aberta, o 3D fica parado (deixa o computador livre para digitar)
 const telaConta=document.getElementById.bind(document,'conta');
-function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;
+function loop(t){const dt=Math.min(.05,(t-last)/1000); // até 20 quadros/s o jogo anda no tempo real (o juiz do online também)
+last=t;
   {const c=telaConta();if(c&&c.classList.contains('on')){requestAnimationFrame(loop);return}}
   step(dt);aplicaPerf();
   if(RES.quer&&RES.quer!==renderer.getPixelRatio()){renderer.setPixelRatio(RES.quer)}RES.quer=0;

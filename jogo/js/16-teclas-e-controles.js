@@ -43,11 +43,12 @@ function toMenu(){
 }
 // digitando num campo de texto (login, nomes...): o teclado é do campo, não do jogo
 const digitando=e=>{const t=e.target;return !!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)};
-addEventListener('keydown',e=>{if(digitando(e))return;if(e.code===TEC.som&&!e.repeat){alternaSom();return}
+addEventListener('keydown',e=>{if(digitando(e))return;if(ONL.on)ONL.mexeu();if(e.code===TEC.som&&!e.repeat){alternaSom();return}
   if(e.code==='Escape'){e.preventDefault();return toMenu()}
   if(S.state==='edit')return;
   if(map[e.code]){K[map[e.code]]=true;e.preventDefault()}
   if(e.repeat)return;
+  if(ONL.on&&!ONL.meu(P))return; // a CPU ainda está no meu lugar (o servidor devolve o boneco em instantes)
   const act=ACT[e.code];
   if(act||e.code==='Enter'){e.preventDefault();if(S.state==='menu'||S.state==='over'){if(!$('torneio').classList.contains('off')||!$('nivelup').classList.contains('off'))return;return start()}if(meuSaque()&&(act==='shark'||act==='cab'))return chargeStart();if(act==='cab')chargeStart();else if(act){press(act);if(act==='set'){P.cset=.001;P.csetOn=true}if(act==='shark'&&S.state==='play'){P.csh=.001;P.cshOn=true}}}
 });

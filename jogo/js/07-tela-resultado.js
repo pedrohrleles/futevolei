@@ -24,7 +24,7 @@ function telaFim(o){
       ${det.length>1?`<div class="det">${det.map(([n,x,m])=>`<span>${esc(n)}</span><span>${x?'+'+x+' XP':''}</span><span>${m?'+'+m:''}</span>`).join('')}</div>`:''}</section>`
     :`<section><h4>Recompensas</h4><p class="nada">${esc((r.itens&&r.itens[0]&&r.itens[0][0])||'Sem recompensa desta vez.')}</p></section>`;
   $('fimBox').innerHTML=`<header class="${o.ok?'ok':'no'}"><span>${esc(o.tipo)}</span><h3>${esc(o.tit)}</h3></header>
-    <div class="corpo"><div class="topo${p?' col':''}">${heroi}${stats}</div>${atr}${recomp}
+    <div class="corpo"><div class="topo${p?' col':''}">${heroi}${stats}</div>${atr}${o.extra||''}${recomp}
     <div class="btns">${o.btns.map(([t,,pri],i)=>`<button data-i="${i}" class="${pri?'pri':''}">${esc(t)}</button>`).join('')}</div></div>`;
   $('fimBox').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('fimDlg').classList.add('off');const f=o.btns[+b.dataset.i][1];f&&f();
     if(r&&(r.subiu||PERFIL.pontos))setTimeout(()=>abreNivel(r.subiu),250)});
