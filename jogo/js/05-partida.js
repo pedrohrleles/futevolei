@@ -36,8 +36,8 @@ const autoSet=()=>B.y<.9?'chapa':B.y<1.6?'peito':'cabeca';
 const stale={};
 function aim(){const k=d=>K[d]&&!stale[d]?1:0;return{ax:k('right')-k('left'),az:k('up')-k('down')}}
 // mira do ATAQUE: vale a tecla que estiver segurando (mesmo a que você usou para correr até a bola).
-// Só a lateral = bola no fundo daquele lado (perto da linha); a do meio (para frente) junto = bola no meio
-function aimAtk(){const k=d=>K[d]?1:0,meio=k('up');return{ax:meio?0:k('right')-k('left'),az:meio-k('down'),lado:3.85}}
+// A lateral manda a bola para aquele lado (perto da linha), mesmo segurando a do meio junto; só a do meio = bola no meio
+function aimAtk(){const k=d=>K[d]?1:0,lat=k('right')-k('left');return{ax:lat,az:lat?-k('down'):k('up')-k('down'),lado:3.85}} // (com a lateral, a do meio é ignorada)
 // sem mira, a levantada vai no parceiro; com WASD, vai livre para a direção apertada (o parceiro corre atrás)
 // o passe sempre vai para o parceiro; WASD só ajusta em volta dele (W = mais perto da rede, S = mais para trás, A/D = para os lados)
 // 2º toque (levantada para a 3ª bola): o alvo padrão é perto da rede, na frente do parceiro (é dali que ele ataca).

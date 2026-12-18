@@ -9,7 +9,7 @@
 // Cada boneco tem um "dono": o seu é seu; uma CPU é da pessoa do mesmo time (a primeira, se forem duas) ou, se o time
 // não tiver ninguém, do dono da sala. O dono de cada boneco o controla e manda a posição (20x/s) e os toques na bola.
 // O JUIZ (no servidor) é o dono da bola e dos pontos: confere cada toque e decide quando a bola cai.
-const VERSAO='2026-12-18k'; // muda a cada envio: todas as telas precisam estar iguais
+const VERSAO='2026-12-18l'; // muda a cada envio: todas as telas precisam estar iguais
 const SERVIDOR_ONLINE='wss://132-226-252-59.sslip.io'; // servidor em São Paulo (máquina da Oracle, com cadeado pelo Caddy)
 const SLOTS=['A-esq','A-dir','B-esq','B-dir'],IDS=['host','g1','g2','g3'];
 const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel:{},envT:0,pingT:0,
