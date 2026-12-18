@@ -83,7 +83,7 @@ function ai(pl,dt){
   if(sw&&!sw.serve){const bp=ballAt(Math.max(0,sw.tc-sw.t)),o=worldOff(pl,sw.an);tx=bp.x-o.x;tz=bp.z-o.z} // ajeita o corpo para a bola
   moveTo(pl,tx,tz,sw?6:pl.team==='p'?5.6:5.3,dt);
   pl.x=clamp(pl.x,-HW-2.5,HW+2.5);pl.z=s>0?clamp(pl.z,.5,HL+3):clamp(pl.z,-HL-3,-.5);
-  if(S.state==='play'&&livre(pl)&&pl.cd<=0&&B.live&&!blocked(pl)&&!(pl===Q&&(P.locked||P.swing))&&(B.z*s>0||B.vz*s>0)){
+  if(S.state==='play'&&livre(pl)&&pl.cd<=0&&B.live&&!blocked(pl)&&!saqueMeuTime(pl)&&!(pl===Q&&(P.locked||P.swing))&&(B.z*s>0||B.vz*s>0)){
     const pr=predict(1.05);
     const land=predict(R),fora=S.side!==pl.team&&land&&(Math.abs(land.x)>HW+.5||Math.abs(land.z)>HL+.5); // bola que vai sair: deixa passar
     if(pr&&!fora&&!(mate(pl).swing&&!mate(pl).swing.serve)&&receiver(pl.team,pr)===pl&&!(pl.team==='c'&&S.clk<(pl.reage||0))){
@@ -111,7 +111,7 @@ function step(dt){
   // online: se a CPU está jogando por mim (fiquei parado / minimizei), o meu boneco vem pela rede, de quem cuida dele agora
   const euP=!ONL.on||ONL.meu(P);
   let lp=null,locked=false;
-  if(euP&&S.state==='play'&&B.live&&(B.z>0||B.vz>0)&&P.cd<=0&&!blocked(P)){
+  if(euP&&S.state==='play'&&B.live&&(B.z>0||B.vz>0)&&P.cd<=0&&!blocked(P)&&!saqueMeuTime(P)){
     lp=predict(1)||predict(.45);
     locked=!!lp&&lp.z>.3&&lp.t<.75&&Math.hypot(lp.x-P.x,lp.z-P.z)<1.1;
   }
@@ -139,15 +139,12 @@ function step(dt){
     if(n<=3&&n>0&&n!==S.saqueAv){S.saqueAv=n;popPart('Saque automático em '+n)}
     if(S.saqueT<=0){S.saqueT=null;const pw=P.charge>0?Math.min(P.charge,1):.55;P.charge=0;startSwing(P,{serve:true,an:'pe',pow:pw})}}
   if(P.pend&&!P.swing){
-    const ok=livre(P),pode=ok&&S.state==='play'&&B.live&&P.cd<=0&&!blocked(P);let pn=pode?planBox(P,P.pend,P.pow):null;
+    const ok=livre(P),pode=ok&&S.state==='play'&&B.live&&P.cd<=0&&!blocked(P)&&!saqueMeuTime(P);let pn=pode?planBox(P,P.pend,P.pow):null;
     // C (cabeçada) com a bola já baixa e caindo: não dá mais de cabeça, então vai de CHAPA para o outro lado —
     // um ataque ruim, com a bola bem alta (dá tempo do adversário chegar)
     // a cabeça sempre tem prioridade: só vai de chapa quando a bola, caindo, já está ABAIXO da altura mais baixa em que
     // ainda dá para cabecear (a altura da cabeça menos a folga do toque) — aí não tem mais como ir de cabeça
     if(!pn&&pode&&P.pend==='cab'&&B.vy<=0&&B.y<Math.min(worldOff(P,'pingo').y,worldOff(P,'fundo').y)-.45){const ch=planBox(P,'set');pn=ch&&ch.mv==='chapa'?{...ch,lob:true}:chapaDeAtaque(P)}
-    // chapa às pressas com a bola já colada no pé (ela ia bater no chão antes do quadro do contato): o toque sai na hora
-    if(pn&&pn.lob&&pn.tc<=.12){const o=worldOff(P,'chapa');if(Math.hypot(B.x-P.x-o.x,B.z-P.z-o.z)<.9&&B.y<o.y+.9){
-      startSwing(P,{...pn,whiff:true,pow:P.pow});B.y=Math.max(B.y,R+.02);hit(P,'chapa',P.pow,false,true);P.pend=null;pn=null}}
     if(pn){startSwing(P,{...pn,pow:P.pow});P.pend=null;if(Q.swing&&!Q.swing.serve){Q.swing=null;Q.animHold=false;Q.actN=(Q.actN||0)+1;Q.anim='idle'}}
     else if((P.pendT-=dt)<=0){ // não deu tempo: faz o movimento mesmo assim, e erra
       if(ok&&S.state==='play'&&B.live&&dist(P,B)<3.5){const mv=P.pend==='set'?autoSet():P.pend==='cab'?headMv(P.pow):'shark';startSwing(P,{mv,an:MOVES[mv].a,whiff:true});popPart('Fora do tempo!')}
@@ -202,12 +199,12 @@ function step(dt){
       if(!sw.semBola&&!sw.solto&&rem>-.3&&rem<.5&&S.state==='play'&&B.live&&contactPoint(pl,sw.an).distanceTo(new THREE.Vector3(B.x,B.y,B.z))<3)puxaBola(pl,sw,rem,dt);
       // igual na tela dele: no quadro do contato o movimento "segura" até a bola encostar (o toque dele chega pela rede)
       if(sw.t>=sw.tc&&!sw.solto&&!sw.semBola&&sw.t<sw.tc+.35)pl.animHold=true;
-      else if(sw.t>=sw.tc){pl.swing=null;pl.animHold=false}
+      else if(sw.t>=sw.tc){pl.swing=null;pl.animHold=false;pl.animSpeed=1}
       continue}
     const rem=sw.tc-sw.t;
     {const livreB=rem>-.3&&rem<.5&&!sw.serve&&!sw.whiff&&S.state==='play'&&B.live&&!(S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4);
      if(livreB&&rem>0&&rem<.6)corpoAteBola(pl,sw,rem,dt); // o corpo vai até a bola desde o começo do movimento
-     if(livreB&&inBox(pl,B,1.5)&&!sw.lob)puxaBola(pl,sw,rem,dt); // (a chapa às pressas não puxa a bola: puxar para o pé, rente ao chão, fazia ela cair antes)
+     if(livreB&&inBox(pl,B,1.5))puxaBola(pl,sw,rem,dt); // (chapa de ataque: mesmo encaixe da chapa de levantar — a bola bate no pé)
      // seu ataque de cabeça (C) chegou tarde e a bola passou da cabeça: se ela ainda vai descer na altura da chapa
      // perto de você, vira a CHAPA para o outro lado (fraca e alta). Se passar até da chapa, aí sim "Passou!"
      if(pl===P&&sw.passou&&!sw.lob&&(sw.mv==='pingo'||sw.mv==='fundo')&&B.live&&S.state==='play'){const ch=chapaDeAtaque(P);if(ch){startSwing(P,{...ch,pow:sw.pow});continue}}}
@@ -215,16 +212,13 @@ function step(dt){
     if(!sw.serve&&!sw.whiff&&!sw.passou&&sw.v0!=null&&S.state==='play'&&B.live&&sw.t<sw.tc+.3&&
        contactPoint(pl,sw.an).distanceTo(new THREE.Vector3(B.x,B.y,B.z))>.12){pl.animHold=true;continue} // espera a bola encostar
     pl.animHold=false;
-    pl.swing=null;B.hold=false;
+    pl.swing=null;B.hold=false;pl.animSpeed=1; // depois do contato a jogada termina no ritmo normal (a queda do shark não acelera)
     if(sw.serve){if(S.state==='serve'&&server()===pl)serve(pl,sw.pow);continue}
     if(sw.whiff||S.state!=='play'||!B.live)continue;
     const cp=contactPoint(pl,sw.an),y0=B.y;
     let junto=cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<(sw.passou?.35:.85); // a bola chegou no corpo (se já tinha passado: só se ainda estiver encostando)
-    // chapa "de ataque" (bola baixa, feita às pressas): vale se a bola está na frente do pé, na altura da chapa
-    // (a pose acelerada ainda não chegou no quadro do contato, então não dá para medir pelo osso)
-    if(sw.lob&&!junto){const o=worldOff(pl,'chapa');junto=Math.hypot(B.x-pl.x-o.x,B.z-pl.z-o.z)<1&&B.y<o.y+.9}
     const recente=S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4;            // outro acabou de tocar nela
-    if(junto&&!recente&&inBox(pl,B,1.5)&&!blocked(pl)){if(cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.35){const o=ONL.boff;o.x+=B.x-cp.x;o.y+=B.y-cp.y;o.z+=B.z-cp.z;ONL.boffK=Math.min(ONL.boffK||22,22);B.x=cp.x;B.y=cp.y;B.z=cp.z}/* encaixa no corpo, mas o desenho da bola desliza até lá */B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,fits(MOVES[sw.mv],Math.max(y0,cp.y-.3)),sw.lob)}
+    if(junto&&!recente&&inBox(pl,B,1.5)&&!blocked(pl)&&!saqueMeuTime(pl)){if(cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.35){const o=ONL.boff;o.x+=B.x-cp.x;o.y+=B.y-cp.y;o.z+=B.z-cp.z;ONL.boffK=Math.min(ONL.boffK||22,22);B.x=cp.x;B.y=cp.y;B.z=cp.z}/* encaixa no corpo, mas o desenho da bola desliza até lá */B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,fits(MOVES[sw.mv],Math.max(y0,cp.y-.3)),sw.lob)}
     else if(sw.v0!=null&&!sw.passou&&!recente&&cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.6){B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,false,sw.lob)} // a bola já tinha sido desviada pelo corpo dele: é toque dele (ruim)
     else if(pl===P){const ch=!sw.lob&&(sw.mv==='pingo'||sw.mv==='fundo')&&B.live&&S.state==='play'?chapaDeAtaque(P):null; // passou da cabeça: ainda dá de chapa?
       if(ch)startSwing(P,{...ch,pow:sw.pow});else popPart('Passou!')}

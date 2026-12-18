@@ -7,7 +7,12 @@
 const CLIPS={pe:['serve',14,36],pingo:['pingo'],shark:['shark'],fundo:['fundo'],peito:['peito'],chapa:['chapa'],cabset:['cabset']};
 // CONTACT (quadro do contato), JUMP/jumpAt (pulo), OFF (parte do corpo no contato), worldOff, setFor e RECUP ficam no núcleo (00-nucleo.js)
 // depois do shark o jogador cai de costas na areia e leva ~1,2 s para levantar: nesse tempo não anda
-const caido=p=>p.anim==='shark'&&(p.actT||0)>.5&&(p.actT||0)<1.25;
+// saque do PRÓPRIO time ainda indo para o outro lado: ninguém da dupla pode tocar nele (antes dava para dar shark no saque do parceiro)
+const saqueMeuTime=pl=>S.state==='play'&&S.lastMv==='saque'&&S.side===pl.team;
+// tempo da jogada NO RELÓGIO DA ANIMAÇÃO (o que aparece na tela). Antes contava o tempo real: com a animação acelerada
+// (apertou tarde), o boneco já estava de pé na tela mas continuava "caído" (parado) por ~1 s
+const tempoAnim=p=>{const r=p.rig,a=r&&CLIPS[p.anim]&&r.acts[p.anim];if(a)return r.one===a&&a.enabled&&a.isScheduled()?a.time:99;return(p.actT||0)*(p.animSpeed||1)};
+const caido=p=>p.anim==='shark'&&tempoAnim(p)>.5&&tempoAnim(p)<1.25;
 const ballAt=t=>bolaEm(B,t);
 // escolhe, entre as jogadas possíveis, a que faz a parte do corpo encontrar a bola no quadro do contato
 function plan(pl,cands){
@@ -89,11 +94,12 @@ function corpoAteBola(pl,sw,rem,dt){
 // (o contato é quando a bola passa na altura do pé da chapa — antes pegava a bola ainda alta e o pé não alcançava)
 function chapaDeAtaque(pl){const s=sideOf(pl),o=worldOff(pl,'chapa');
   // começa quase na hora (bola já baixa, colada no pé: chapa rapidinha) e aceita do chão até um pouco acima do joelho
-  for(let t=.04;t<=1;t+=.02){const bp=ballAt(t);if(bp.z*s<.2||bp.y<R)break;
-    if(bp.y<o.y+.45&&Math.hypot(bp.x-o.x-pl.x,bp.z-o.z-pl.z)<1.1+5*t)return{mv:'chapa',an:'chapa',tc:t,speed:clamp(CONTACT.chapa.tc/t,.5,3.2),lob:true}}
+  // o contato é quando a bola passa NA ALTURA DO PÉ e perto dele (a bola bate no pé de verdade, como na chapa de levantar)
+  for(let t=.08;t<=1;t+=.02){const bp=ballAt(t);if(bp.z*s<.2||bp.y<R+.05)break;
+    if(Math.abs(bp.y-o.y)<.22&&Math.hypot(bp.x-o.x-pl.x,bp.z-o.z-pl.z)<.45+8*t)return{mv:'chapa',an:'chapa',tc:t,speed:clamp(CONTACT.chapa.tc/t,.5,3.2),lob:true}}
   return null}
 // o corpo já está livre para outra jogada? (no meio de uma jogada, caído depois do shark ou terminando o pulo: ainda não)
-const livre=pl=>!pl.swing&&!(RECUP[pl.anim]&&pl.rig&&(pl.actT||0)*(pl.animSpeed||1)<RECUP[pl.anim]);
+const livre=pl=>!pl.swing&&!(RECUP[pl.anim]&&pl.rig&&tempoAnim(pl)<RECUP[pl.anim]);
 function startSwing(pl,sw){
   if(!sw.whiff)gasta(pl,sw.serve?CUSTO.saque:CUSTO[sw.mv]||.04);
   pl.animHold=false;pl.swing={...sw,t:0,tc:sw.tc||CONTACT[sw.an].tc};pl.animSpeed=sw.speed||1;pl.anim=sw.an;pl.act=.35;pl.actN=(pl.actN||0)+1;

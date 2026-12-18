@@ -109,7 +109,9 @@ function rigAnimate(p,dt,jump){
     else if(r.one){r.one.fadeOut(.3);r.one=null}
   }
   if(r.one){const ts=((CONTACT[p.anim]||{}).ts||1)*(p.animSpeed||1);r.one.setEffectiveTimeScale(p.animHold?ts*.1:ts)} // esperando a bola no contato: câmera bem lenta (não congela)
-  if(r.one&&!p.animHold&&(r.oneT-=dt)<=0){r.one.fadeOut(.6);r.one=null} // volta para a corrida/parado sem pressa
+  // volta para a corrida/parado sem pressa, quando faltar ~0,4 s da jogada NA VELOCIDADE ATUAL. (Antes a hora de acabar
+  // era calculada no início: uma jogada que começava acelerada — chapa às pressas — "já tinha acabado" logo após o toque)
+  if(r.one&&!p.animHold&&!p.swing){const ts=Math.max(.3,r.one.getEffectiveTimeScale()),D=r.one.getClip().duration;if(r.one.time>=D-Math.min(.25*ts,D*.3)){r.one.fadeOut(.45);r.one=null}} // (nunca antes do toque; a jogada aparece quase inteira)
   // corrida: escolhe frente, trás ou lado conforme a velocidade em relação ao corpo
   // corrida em "espaço de mistura": frente, trás e lados somam conforme a direção (diagonal = mistura), e o parado some aos poucos com a velocidade
   const sp=Math.hypot(p.vx,p.vz),fwd=p.vz*face,side=-p.vx*face;
