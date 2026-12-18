@@ -1161,3 +1161,5 @@ body.pglogin #conta .ctabs button:not(.on):hover{box-shadow:0 0 .9em rgba(47,111
 #fimBox .tabOn .ol.eu{background:rgba(47,111,224,.12)}
 #fimBox .tabOn .ol em{font-style:normal;font-size:.72em;padding:1px 6px;border-radius:99px;background:#2f6fe0;color:#fff;margin-left:4px;vertical-align:2px}
 #fimBox .tabOn h5{margin:.5em 0 .15em;padding-left:8px;font:700 .72em Barlow,sans-serif;text-transform:uppercase;letter-spacing:.08em;opacity:.55}
+/* Treino: a foto tem a bola na direita; o card é mais estreito, então alinha a foto pela direita para a bola aparecer inteira */
+#treino.foto{background-position:95% 55%}

@@ -129,19 +129,28 @@ function tirarFotos(){
   if(!ALL.every(p=>p.rig))return false;
   const emQuadra=()=>{poe(P,2.3*F,4.6*F,Math.PI);poe(Q,-2.3*F,5.4*F,Math.PI);poe(C1,1.8*F,-4.2*F,0);poe(C2,-2.2*F,-5.6*F,0);ballM.visible=true;ballM.position.set(-1.6*F,3.2,1.2*F)};
   // todos na posição de atenção, cada um num quadro fixo da animação (nada de pose aleatória ou braços abertos)
-  FOTOS.quadra=comPose([[P,'atento',POSE_FOTO.p,lookMeu()],[Q,'atento',POSE_FOTO.q,lookParc()],[C1,'atento',POSE_FOTO.c1,LOOK.C1],[C2,'atento',POSE_FOTO.c2,LOOK.C2]],
+  if(!FOTO_OK.go)FOTOS.quadra=comPose([[P,'atento',POSE_FOTO.p,lookMeu()],[Q,'atento',POSE_FOTO.q,lookParc()],[C1,'atento',POSE_FOTO.c1,LOOK.C1],[C2,'atento',POSE_FOTO.c2,LOOK.C2]],
     ()=>foto([-4.2*F,3.1,HL+3.2],[0,1.1,-1],42,2.3,emQuadra));
   FOTOS.craque=fotoCraque()||FOTOS.craque;
-  FOTOS.bola=foto([2.35,.95,6*F+1.5],[.8,.15,6*F-1.7],40,1.05,()=>{for(const p of ALL)if(p.rig)p.rig.root.visible=false;TREINO_PROPS.visible=true;ballM.visible=true;ballM.position.set(1.15,R,6*F-.35)});
-  FOTOS.torcida=foto([0,2.2,HL+1],[0,7.5,-AZ],50,1.05,()=>{for(const p of ALL)if(p.rig)p.rig.root.visible=false});
+  if(!FOTO_OK.treino)FOTOS.bola=foto([2.35,.95,6*F+1.5],[.8,.15,6*F-1.7],40,1.05,()=>{for(const p of ALL)if(p.rig)p.rig.root.visible=false;TREINO_PROPS.visible=true;ballM.visible=true;ballM.position.set(1.15,R,6*F-.35)});
+  if(!FOTO_OK.onl)FOTOS.torcida=foto([0,2.2,HL+1],[0,7.5,-AZ],50,1.05,()=>{for(const p of ALL)if(p.rig)p.rig.root.visible=false});
   fotoChave=chaveFotos();return true;
 }
+// ===== FOTOS REAIS dos cards Partida rápida, Treino e Online (como no lobby do FIFA: fotos de verdade, não do jogo).
+// Ficam em assets/fotos/. Enquanto uma foto não existir/carregar, o card usa a foto tirada dentro do jogo, como antes.
+// Com as fotos reais, o jogo não precisa mais refazer essas cenas toda vez que a roupa do seu craque muda.
+const FOTO_REAL={go:'assets/fotos/partida.jpg',treino:'assets/fotos/treino.jpg',onl:'assets/fotos/online.jpg',tor:'assets/fotos/copa.jpg',car:'assets/fotos/carreira.jpg'},FOTO_OK={};
+for(const [k,u] of Object.entries(FOTO_REAL)){const im=new Image();im.onload=()=>{FOTO_OK[k]=u;lobbyTiles()};im.src=u}
 // ===== mosaico do lobby: cada bloco mostra o estado de verdade do modo; as imagens são fotos da arena =====
-const fundoFoto=(el,url)=>{el.style.backgroundImage=url?`linear-gradient(180deg,rgba(6,18,38,.85) 0%,rgba(6,18,38,.25) 40%,rgba(6,18,38,.12) 58%,rgba(6,18,38,.82) 100%),url(${url})`:'';el.classList.toggle('foto',!!url)};
+const fundoFoto=(el,url,modo)=>{el.style.backgroundImage=url?(modo==='quente' // pôr do sol: escurece pouco e sem puxar para o azul (o laranja aparece)
+  ?`linear-gradient(180deg,rgba(12,8,4,.6) 0%,rgba(12,8,4,.12) 38%,rgba(12,8,4,.12) 60%,rgba(12,8,4,.78) 100%),url(${url})`
+  :modo==='escuro' // foto clara com texto por cima (Treino): um véu escuro por igual, para a lista ficar fácil de ler
+  ?`linear-gradient(180deg,rgba(8,10,16,.78) 0%,rgba(8,10,16,.5) 40%,rgba(8,10,16,.48) 60%,rgba(8,10,16,.82) 100%),url(${url})`
+  :`linear-gradient(180deg,rgba(6,18,38,.85) 0%,rgba(6,18,38,.25) 40%,rgba(6,18,38,.12) 58%,rgba(6,18,38,.82) 100%),url(${url})`):'';el.classList.toggle('foto',!!url)};
 let fotoPend=false;
 function lobbyTiles(){try{
   {const kh=+lookMeu().pers||0;if(window.carregaHi&&!MODELOS_HI[kh])carregaHi(kh).then(m=>{if(m&&m.g){fotoChave='';lobbyTiles()}})} // modelo detalhado para o retrato
-  if((!FOTOS.quadra||fotoChave!==chaveFotos())&&!fotoPend&&ALL.every(p=>p.rig)){fotoPend=true;setTimeout(()=>{fotoPend=false;if(tirarFotos())lobbyTiles()},700)}
+  if(((!FOTOS.quadra&&!(FOTO_OK.go&&FOTO_OK.treino&&FOTO_OK.onl))||!FOTOS.craque||fotoChave!==chaveFotos())&&!fotoPend&&ALL.every(p=>p.rig)){fotoPend=true;setTimeout(()=>{fotoPend=false;if(tirarFotos())lobbyTiles()},700)}
   // Carreira
   if(CAR){carGarante();const c=CLUBES[CAR.clube],jogou=carEuTab().j>0,pg=!CAR.fim&&carProxJogo(true),pa=pg&&pg.j?carAdv(pg.j,pg.c):null;
     $('carsub').textContent=carBlocoNome()+' · Temporada '+CAR.temp;
@@ -149,14 +158,14 @@ function lobbyTiles(){try{
       <span>${CAR.fim?'Temporada encerrada · '+CAR.pos+'º '+compNo('liga'):jogou?carPos()+'º '+compNo('liga'):'Dia '+CAR.dia+' de '+CAR.cal.length}</span>
       ${pg?`<div class="cprox2">${pa!=null?`<img class="esc p" src="${tUrl(pa)}" alt="">`:''}${pg.d===CAR.dia?'Hoje':'Próximo'}: ${pa!=null?'x '+T(pa).sig:'a definir'} · ${compCurto(pg.c)}</div>`:''}</div>`;
     $('carrod').textContent=CAR.fim?'Janela de transferências aberta'+(CAR.propostas&&CAR.propostas.length?' · '+CAR.propostas.length+(CAR.propostas.length>1?' propostas':' proposta'):''):'Entrosamento '+CAR.ent+(CAR.pedido?' · pediu para sair':'');$('carcta').textContent='Continuar ▸'}
-  else{$('carsub').textContent='Brasil e as 5 ligas da Europa';
-    $('carbody').innerHTML='<div class="escs">'+clubesDa('bra').map(k=>`<img class="esc m" src="${escImgC(ESC_CLUBE(k))}" alt="">`).join('')+'</div>';
+  else{$('carsub').textContent='As principais ligas do mundo';
+    $('carbody').innerHTML=FOTO_OK.car?'':'<div class="escs">'+clubesDa('bra').map(k=>`<img class="esc m" src="${escImgC(ESC_CLUBE(k))}" alt="">`).join('')+'</div>';
     $('carrod').textContent='Escolha o seu clube';$('carcta').textContent='Começar ▸'}
   // Copa do Mundo
   const emCopa=TOR_.jogos&&!(TOR_.fase===2&&TOR_.jogos[2][0].pa!=null)&&!(meuJogo().pa!=null);
   if(emCopa){const mj=meuJogo(),ad=mj.a===TOR_.meu?mj.b:mj.a;$('torsub').textContent=FASES[TOR_.fase];
     $('torbody').innerHTML=`<div class="vs"><div><img class="esc m" src="${escImgC(TOR_.meu)}" alt="">${SELECOES[TOR_.meu].id}</div><em>x</em><div><img class="esc m" src="${escImgC(ad)}" alt="">${SELECOES[ad].id}</div></div>`;$('torcta').textContent='Continuar ▸'}
-  else{$('torsub').textContent='8 seleções · mata-mata';$('torbody').innerHTML=`<div class="flags">${SELECOES.map((_,i)=>`<img class="esc f" src="${escImgC(i)}" alt="">`).join('')}</div>`;$('torcta').textContent='Jogar ▸'}
+  else{$('torsub').textContent='8 seleções · mata-mata';$('torbody').innerHTML=FOTO_OK.tor?'':`<div class="flags">${SELECOES.map((_,i)=>`<img class="esc f" src="${escImgC(i)}" alt="">`).join('')}</div>`; /* com a foto (bandeiras na arena), o card fica só com ela */$('torcta').textContent='Jogar ▸'}
   // Meu craque: números à esquerda, foto do seu jogador à direita
   const g=geral(PERFIL.atr),[t,tn]=TIER(g);
   $('mcsub').textContent=craqueNome()+' · Nível '+PERFIL.nivel+(PERFIL.pontos?' · '+PERFIL.pontos+' melhoria'+(PERFIL.pontos>1?'s':''):'');
@@ -164,7 +173,7 @@ function lobbyTiles(){try{
   $('mcraque').style.setProperty('--foto',FOTOS.craque?`url(${FOTOS.craque})`:'none');$('mcraque').classList.toggle('comfoto',!!FOTOS.craque);
   // Partida rápida, Treino e Online: fotos da arena
   let ar='dia';try{ar=localStorage.getItem(ARENA_KEY)||'dia'}catch(e){}$('goarena').textContent=ar==='noite'?'Arena Noite':'Arena Sol';
-  fundoFoto($('go'),FOTOS.quadra);fundoFoto($('treino'),FOTOS.bola);fundoFoto($('onl'),FOTOS.torcida);
+  fundoFoto($('go'),FOTO_OK.go||FOTOS.quadra);fundoFoto($('treino'),FOTO_OK.treino||FOTOS.bola,FOTO_OK.treino&&'escuro');fundoFoto($('onl'),FOTO_OK.onl||FOTOS.torcida,FOTO_OK.onl&&'quente');fundoFoto($('tor'),FOTO_OK.tor||null);fundoFoto($('car'),FOTO_OK.car||null);
   $('trbody').innerHTML=`<div class="trl">${Object.keys(EXS).map(k=>`<span>${EXS[k].nome}</span>${TR.dia[k]===hoje()?'<em class="ok">✓ feito hoje</em>':'<em>disponível</em>'}`).join('')}</div>`;
 }catch(e){}}
 $('mcraque').addEventListener('click',()=>document.querySelector('#ltabs [data-tab=jogador]').click());

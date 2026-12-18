@@ -23,11 +23,14 @@ const PINGO=.2; // até 20% da barra (um toquinho) = pingo
 const headMv=pow=>pow<PINGO?'pingo':'fundo';
 const setFor=y=>y<.9?'chapa':y<1.6?'peito':'cabeca'; // levantada certa para a altura da bola
 // quadro do contato (30 por segundo), velocidade da animação e parte do corpo que toca a bola
-const CONTACT={pe:{f:8.5,ts:1.2,part:'rfoot'},pingo:{f:10,part:'head'},shark:{f:12,part:'rfoot'},fundo:{f:13,part:'head'},
+const CONTACT={pe:{f:8.5,ts:1.2,part:'rfoot'},pingo:{f:10,part:'head'},shark:{f:12,part:'rfoot'},fundo:{f:10,part:'head'},
   peito:{f:8,part:'chest'},chapa:{f:7,part:'rfoot'},cabset:{f:7,part:'head'}};
+// (ataque de fundo: o toque é no quadro em que a cabeça está mais à frente, batendo na bola — estava no quadro 13,
+// quando a cabeça já tinha voltado ~37 cm para trás, e a bola era puxada até ela. A levantada de cabeça fica no 7:
+// no 8 a CPU passava a tentar receber saque curto de cabeça e a bola passava)
 for(const c of Object.values(CONTACT)){c.ts=c.ts||1;c.tc=c.f/30/c.ts}
 // pulo de cada jogada: altura (m), quando começa e quanto dura (s, no tempo da animação)
-const JUMP={pingo:[.45,.17,.55],shark:[.8,.1,.55],fundo:[.6,.18,.55],cabset:[.1,.15,.3]};
+const JUMP={pingo:[.45,.17,.55],shark:[.8,.1,.55],fundo:[.6,.06,.55],cabset:[.1,.15,.3]};
 const jumpAt=(an,t)=>{const J=JUMP[an];if(!J)return 0;const u=(t-J[1])/J[2];return u>0&&u<1?J[0]*Math.sin(Math.PI*u):0};
 // tempo (no relógio da animação) até o corpo ficar livre para outra jogada (o shark inclui cair e levantar)
 const RECUP={shark:1.3,fundo:.75,pingo:.7,cabset:.5,peito:.5,chapa:.45,pe:.45};
