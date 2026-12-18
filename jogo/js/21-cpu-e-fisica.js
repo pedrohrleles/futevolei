@@ -57,8 +57,13 @@ function aiCands(pl){
   const t=S.side===pl.team?S.touches:0;
   if(t>=2)return (pl.st??1)<.25?ATKS.filter(m=>m!=='shark'):ATKS;
   if(pl.team==='p')return SETS; // seu parceiro sempre levanta para você finalizar
-  if(pl.plan==null||pl.planKey!==S.side+S.touches){pl.planKey=S.side+S.touches;pl.plan=Math.random()<(t===0?.12:.6)}
-  return pl.plan?((pl.st??1)<.25?ATKS.filter(m=>m!=='shark'):ATKS):SETS;
+  // recepção de SAQUE: sempre domina/levanta (nada de devolver de primeira, e muito menos de shark)
+  if(t===0&&S.lastMv==='saque')return SETS;
+  // a decisão (levantar ou devolver direto) é sorteada UMA vez por bola. Antes a chave não mudava de um ponto para o outro:
+  // se o sorteio desse "devolver", a CPU tentava devolver todos os seus saques seguidos (e errava)
+  const key=S.side+S.touches+':'+S.hitT;
+  if(pl.plan==null||pl.planKey!==key){pl.planKey=key;pl.plan=Math.random()<(t===0?.12:.6)}
+  return pl.plan?((pl.st??1)<.25||t===0?ATKS.filter(m=>m!=='shark'):ATKS):SETS; // de primeira, nunca shark
 }
 function ai(pl,dt){
   const s=sideOf(pl);
@@ -119,7 +124,7 @@ function step(dt){
   if(P.cshOn&&P.csh>0){P.csh=Math.min(1,P.csh+dt/.7);P.cshT=1.2} // shark: barra cheia em 0,7 s
   else if(P.csh>0&&(P.cshT-=dt)<=0)P.csh=0;
   if(!euP){P.pend=null;P.charge=0}
-  else if(caido(P)||(P.swing&&P.swing.v0!=null)){P.vx*=.8;P.vz*=.8} // no instante do contato o corpo para: a bola vem até ele
+  else if(caido(P)||(P.swing&&(P.swing.v0!=null||P.swing.corpo))){P.vx*=.8;P.vz*=.8} // no movimento: o corpo vai sozinho até a bola // no instante do contato o corpo para: a bola vem até ele
   else if(locked)moveTo(P,lp.x,lp.z+.15,7,dt);
   else if(S.state==='play'||S.state==='point'){
     let mx=(K.right?1:0)-(K.left?1:0),mz=(K.down?1:0)-(K.up?1:0);const l=Math.hypot(mx,mz)||1;
@@ -134,7 +139,15 @@ function step(dt){
     if(n<=3&&n>0&&n!==S.saqueAv){S.saqueAv=n;popPart('Saque automático em '+n)}
     if(S.saqueT<=0){S.saqueT=null;const pw=P.charge>0?Math.min(P.charge,1):.55;P.charge=0;startSwing(P,{serve:true,an:'pe',pow:pw})}}
   if(P.pend&&!P.swing){
-    const ok=livre(P),pn=ok&&S.state==='play'&&B.live&&P.cd<=0&&!blocked(P)?planBox(P,P.pend,P.pow):null;
+    const ok=livre(P),pode=ok&&S.state==='play'&&B.live&&P.cd<=0&&!blocked(P);let pn=pode?planBox(P,P.pend,P.pow):null;
+    // C (cabeçada) com a bola já baixa e caindo: não dá mais de cabeça, então vai de CHAPA para o outro lado —
+    // um ataque ruim, com a bola bem alta (dá tempo do adversário chegar)
+    // a cabeça sempre tem prioridade: só vai de chapa quando a bola, caindo, já está ABAIXO da altura mais baixa em que
+    // ainda dá para cabecear (a altura da cabeça menos a folga do toque) — aí não tem mais como ir de cabeça
+    if(!pn&&pode&&P.pend==='cab'&&B.vy<=0&&B.y<Math.min(worldOff(P,'pingo').y,worldOff(P,'fundo').y)-.45){const ch=planBox(P,'set');pn=ch&&ch.mv==='chapa'?{...ch,lob:true}:chapaDeAtaque(P)}
+    // chapa às pressas com a bola já colada no pé (ela ia bater no chão antes do quadro do contato): o toque sai na hora
+    if(pn&&pn.lob&&pn.tc<=.12){const o=worldOff(P,'chapa');if(Math.hypot(B.x-P.x-o.x,B.z-P.z-o.z)<.9&&B.y<o.y+.9){
+      startSwing(P,{...pn,whiff:true,pow:P.pow});B.y=Math.max(B.y,R+.02);hit(P,'chapa',P.pow,false,true);P.pend=null;pn=null}}
     if(pn){startSwing(P,{...pn,pow:P.pow});P.pend=null;if(Q.swing&&!Q.swing.serve){Q.swing=null;Q.animHold=false;Q.actN=(Q.actN||0)+1;Q.anim='idle'}}
     else if((P.pendT-=dt)<=0){ // não deu tempo: faz o movimento mesmo assim, e erra
       if(ok&&S.state==='play'&&B.live&&dist(P,B)<3.5){const mv=P.pend==='set'?autoSet():P.pend==='cab'?headMv(P.pow):'shark';startSwing(P,{mv,an:MOVES[mv].a,whiff:true});popPart('Fora do tempo!')}
@@ -173,8 +186,7 @@ function step(dt){
     if(S.ps>=WIN||S.cs>=WIN){
       if(TOR_.on){S.state='over';torneioFim()}else if(CR.jogo){S.state='over';carreiraFim()}else{
       S.state='over';
-      if(ONL.on){const [n1,n2]=nomesOnline(),r=recompensa(S.ps,S.cs,null,'online',ONL.remoto&&ONL.remoto.nick),tab=tabelaOnline();ONL.fimPartida();$('onFeed').innerHTML='';ausenteUI();noLobby();
-        telaFim({tipo:'Online',tit:S.ps>S.cs?'Vitória!':'Derrota',ok:S.ps>S.cs,plc:plcAtual(n1,n2),stats:[['Tempo de jogo',mmss(S.tempo||0)]],extra:tab,r,btns:[['Continuar',()=>noLobby(),true]]})}
+      if(ONL.on)fimPartidaOnline();
       else{const r=recompensa(S.ps,S.cs,null,'rapida'),pl=plcAtual($('nps').textContent,$('ncs').textContent);
         telaFim({tipo:'Partida rápida',tit:S.ps>S.cs?'Vitória!':'Derrota',ok:S.ps>S.cs,plc:pl,stats:[['Tempo de jogo',mmss(S.tempo||0)],['Saldo',(S.ps-S.cs>0?'+':'')+(S.ps-S.cs)],['Pontos feitos',S.ps]],r,btns:[['Jogar de novo',()=>start()],['Continuar',()=>noLobby(),true]]})}}
     }else serveSetup();
@@ -193,30 +205,41 @@ function step(dt){
       else if(sw.t>=sw.tc){pl.swing=null;pl.animHold=false}
       continue}
     const rem=sw.tc-sw.t;
-    if(rem>-.3&&rem<.5&&!sw.serve&&!sw.whiff&&S.state==='play'&&B.live&&inBox(pl,B,1.5)&&!(S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4))puxaBola(pl,sw,rem,dt);
+    {const livreB=rem>-.3&&rem<.5&&!sw.serve&&!sw.whiff&&S.state==='play'&&B.live&&!(S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4);
+     if(livreB&&rem>0&&rem<.6)corpoAteBola(pl,sw,rem,dt); // o corpo vai até a bola desde o começo do movimento
+     if(livreB&&inBox(pl,B,1.5)&&!sw.lob)puxaBola(pl,sw,rem,dt); // (a chapa às pressas não puxa a bola: puxar para o pé, rente ao chão, fazia ela cair antes)
+     // seu ataque de cabeça (C) chegou tarde e a bola passou da cabeça: se ela ainda vai descer na altura da chapa
+     // perto de você, vira a CHAPA para o outro lado (fraca e alta). Se passar até da chapa, aí sim "Passou!"
+     if(pl===P&&sw.passou&&!sw.lob&&(sw.mv==='pingo'||sw.mv==='fundo')&&B.live&&S.state==='play'){const ch=chapaDeAtaque(P);if(ch){startSwing(P,{...ch,pow:sw.pow});continue}}}
     if(sw.t<sw.tc)continue;
-    if(!sw.serve&&!sw.whiff&&sw.v0!=null&&S.state==='play'&&B.live&&sw.t<sw.tc+.3&&
+    if(!sw.serve&&!sw.whiff&&!sw.passou&&sw.v0!=null&&S.state==='play'&&B.live&&sw.t<sw.tc+.3&&
        contactPoint(pl,sw.an).distanceTo(new THREE.Vector3(B.x,B.y,B.z))>.12){pl.animHold=true;continue} // espera a bola encostar
     pl.animHold=false;
     pl.swing=null;B.hold=false;
     if(sw.serve){if(S.state==='serve'&&server()===pl)serve(pl,sw.pow);continue}
     if(sw.whiff||S.state!=='play'||!B.live)continue;
     const cp=contactPoint(pl,sw.an),y0=B.y;
-    const junto=cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.85;          // a bola chegou no corpo
+    let junto=cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<(sw.passou?.35:.85); // a bola chegou no corpo (se já tinha passado: só se ainda estiver encostando)
+    // chapa "de ataque" (bola baixa, feita às pressas): vale se a bola está na frente do pé, na altura da chapa
+    // (a pose acelerada ainda não chegou no quadro do contato, então não dá para medir pelo osso)
+    if(sw.lob&&!junto){const o=worldOff(pl,'chapa');junto=Math.hypot(B.x-pl.x-o.x,B.z-pl.z-o.z)<1&&B.y<o.y+.9}
     const recente=S.lastPl&&S.lastPl!==pl&&S.clk-(S.hitT||-9)<.4;            // outro acabou de tocar nela
-    if(junto&&!recente&&inBox(pl,B,1.5)&&!blocked(pl)){if(cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.35){const o=ONL.boff;o.x+=B.x-cp.x;o.y+=B.y-cp.y;o.z+=B.z-cp.z;ONL.boffK=Math.min(ONL.boffK||22,22);B.x=cp.x;B.y=cp.y;B.z=cp.z}/* encaixa no corpo, mas o desenho da bola desliza até lá */B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,fits(MOVES[sw.mv],Math.max(y0,cp.y-.3)))}
-    else if(sw.v0!=null&&!recente&&cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.6){B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,false)} // a bola já tinha sido desviada pelo corpo dele: é toque dele (ruim)
-    else if(pl===P)popPart('Passou!');
+    if(junto&&!recente&&inBox(pl,B,1.5)&&!blocked(pl)){if(cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.35){const o=ONL.boff;o.x+=B.x-cp.x;o.y+=B.y-cp.y;o.z+=B.z-cp.z;ONL.boffK=Math.min(ONL.boffK||22,22);B.x=cp.x;B.y=cp.y;B.z=cp.z}/* encaixa no corpo, mas o desenho da bola desliza até lá */B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,fits(MOVES[sw.mv],Math.max(y0,cp.y-.3)),sw.lob)}
+    else if(sw.v0!=null&&!sw.passou&&!recente&&cp.distanceTo(new THREE.Vector3(B.x,B.y,B.z))<.6){B.y=Math.max(B.y,R+.02);hit(pl,sw.mv,sw.pow,false,sw.lob)} // a bola já tinha sido desviada pelo corpo dele: é toque dele (ruim)
+    else if(pl===P){const ch=!sw.lob&&(sw.mv==='pingo'||sw.mv==='fundo')&&B.live&&S.state==='play'?chapaDeAtaque(P):null; // passou da cabeça: ainda dá de chapa?
+      if(ch)startSwing(P,{...ch,pow:sw.pow});else popPart('Passou!')}
   }
   you.position.y=(P.rig?2.25:2.3)+Math.sin(performance.now()/250)*.06;you.visible=!vitrine();
   {const o=ONL.boff,k=Math.exp(-dt*(ONL.boffK||22));o.x*=k;if(Math.hypot(o.x,o.y,o.z)<.01)ONL.boffK=22;o.y*=k;o.z*=k;ballM.position.set(B.x+o.x,Math.max(R,B.y+o.y),B.z+o.z)}ballM.rotation.x+=B.vz*dt/R;ballM.rotation.z-=B.vx*dt/R;
   blob.position.set(B.x,.015,B.z);blob.material.opacity=clamp(.35-B.y*.04,.08,.35);
-  const pr=B.live?predict(R):null;mark.visible=!!pr;if(pr)mark.position.set(pr.x,.02,pr.z);
-  if(meuSaque()){const t=alvoSaque(P.charge>0?P.charge:null);mark.visible=true;mark.position.set(clamp(t.x,-HW-1,HW+1),.02,t.z)}
+  // onde a bola vai cair: só quando ela vai cair no SEU lado — ataque/saque do adversário ou bola indo para o seu parceiro.
+  // Os toques deles entre eles e a sua bola indo para o outro lado não mostram nada (no treino, sempre aparece)
+  let pr=B.live?predict(R):null;if(pr&&!TR.on&&pr.z<=0)pr=null;mark.visible=!!pr;if(pr)mark.position.set(pr.x,.02,pr.z);
+  if(meuSaque()&&TR.on){const t=alvoSaque(P.charge>0?P.charge:null);mark.visible=true;mark.position.set(clamp(t.x,-HW-1,HW+1),.02,t.z)}
   mark.material.color.setHex(locked?0x2fdf6a:0xff4a26).convertSRGBToLinear();
-  // marcadores de mira: amarelo = levantada, coral = ataque
-  setMk.visible=atkMk.visible=locked;
-  if(locked){
+  // marcadores de mira (amarelo = levantada, coral = ataque): só no modo treino
+  setMk.visible=atkMk.visible=locked&&TR.on;
+  if(locked&&TR.on){
     const a=aim(),st=setTarget(a),pc=P.charge>0?P.charge:null;
     const at=atkTarget('p',pc!=null?headMv(pc):'shark',pc,a);
     setMk.position.set(st.tx,.03,st.tz);atkMk.position.set(at.tx,.03,at.tz);

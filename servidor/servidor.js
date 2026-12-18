@@ -14,7 +14,7 @@ try { N = require('./nucleo.js'); } catch (e) { try { N = require('../jogo/js/00
 const { Juiz, PASSO } = require('./juiz.js');
 
 const PORTA = +process.env.PORTA || 8080;
-const VERSAO = '2026-12-17-6';
+const VERSAO = '2026-12-17-8';
 const MAX_POR_SALA = 4;          // até 4 pessoas por sala (cada uma escolhe 1 das 4 posições; a CPU fica com o resto)
 const IDS = ['host', 'g1', 'g2', 'g3'];
 const salas = new Map();         // código (ex.: FUT-K7Q2) -> { jog: [conexões], criada }
@@ -81,12 +81,17 @@ const ativo = ws => ws.readyState === 1 && !ws.ocioso && Date.now() - (ws.ultSt 
 function reveDonos(s, primeira) {
   if (!s.mapa) return;
   const vivos = IDS.map(i => s.jog.find(o => o.papel === i)).filter(Boolean), ativos = vivos.filter(ativo);
-  const ant = s.donos || {}, d = {};
+  const ant = s.donos || {}, d = {}, meioPonto = !!(s.juiz && s.juiz.estado === 'jogo');
   for (const k of SLOTS) {
     const id = Object.keys(s.mapa).find(i => s.mapa[i] === k), w = id && vivos.find(o => o.papel === id);
-    if (w && ativo(w)) { d[k] = id; continue; }                       // a pessoa da posição, ativa
-    const mesmo = ativos.find(o => (s.mapa[o.papel] || '')[0] === k[0]); // CPU no lugar: no jogo de alguém ativo do mesmo time…
-    const quem = mesmo || ativos[0] || vivos.find(o => o.papel === ant[k]) || vivos[0]; // …ou de qualquer um ativo; ninguém ativo: fica como está
+    let quem;
+    if (w && ativo(w)) quem = w;                                       // a pessoa da posição, ativa
+    else quem = ativos.find(o => (s.mapa[o.papel] || '')[0] === k[0])   // CPU no lugar: no jogo de alguém ativo do mesmo time…
+      || ativos[0] || vivos.find(o => o.papel === ant[k]) || vivos[0]; // …ou de qualquer um ativo; ninguém ativo: fica como está
+    // com a bola em jogo, um boneco só troca de mãos se quem cuida dele agora sumiu: quem voltou assume no próximo ponto
+    // (trocar no meio da jogada fazia a CPU "esquecer" a bola)
+    const atual = ant[k] && vivos.find(o => o.papel === ant[k]);
+    if (meioPonto && atual && ativo(atual) && quem && quem.papel !== ant[k]) { d[k] = ant[k]; continue; }
     if (quem) d[k] = quem.papel;
   }
   // o que mudou para cada pessoa da partida: jogando / CPU no lugar / saiu
@@ -165,6 +170,8 @@ function entra(ws, cod, criar, d, ip) {
     if (!j && ws.papel === 'host' && msg.startsWith('{"t":"comeca"')) { s.emJogo = true; try { comecaDonos(s, JSON.parse(msg).map); } catch (e) {} }
     // posição dos bonecos (20x por segundo): a pessoa está com o jogo aberto; "o":1 = está parada há muito tempo
     if (msg.startsWith('{"t":"st"')) { ws.ultSt = Date.now(); const oc = msg.includes('"o":1'); if (oc !== !!ws.ocioso) { ws.ocioso = oc; reveDonos(s); } }
+    // voltou de outra aba / destravou: manda o estado inteiro da partida, para continuar de onde o servidor está
+    if (msg.startsWith('{"t":"sync"')) { if (j) { let T = 'A'; try { T = JSON.parse(msg).T === 'B' ? 'B' : 'A'; } catch (e) {} manda(ws, j.estadoPara(T)); } return; }
     if (msg.startsWith('{"t":"aus"')) { ws.ocioso = true; reveDonos(s); return; }        // minimizou a aba
     if (msg.startsWith('{"t":"volta"')) { ws.ocioso = false; ws.ultSt = Date.now(); reveDonos(s); return; } // apertou uma tecla
     // repassa para os outros, carimbando quem mandou ("de")
@@ -177,7 +184,7 @@ function entra(ws, cod, criar, d, ip) {
     if (!s.jog.length) { salas.delete(cod); return; }
     // no meio da partida: ela continua, com a CPU no lugar de quem saiu
     if (s.emJogo && s.mapa && (!s.juiz || s.juiz.estado !== 'fim')) { reveDonos(s); return; }
-    if (s.juiz) s.juiz.zera(null);
+    if (s.juiz && s.juiz.estado !== 'fim') s.juiz.zera(null);         // (partida que acabou: guarda o placar final)
     s.emJogo = false; s.mapa = null; s.donos = null;
   });
   ws.on('error', () => {});

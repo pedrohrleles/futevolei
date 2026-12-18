@@ -27,6 +27,7 @@ class Juiz {
     this.estado = timeQueSaca ? 'saque' : 'parado';
     this.placar = { A: 0, B: 0 };
     this.saca = timeQueSaca || 'A';
+    this.srv = { A: 0, B: 0 };  // quem da dupla saca (0 = esquerda, 1 = direita): troca quando o time recupera o saque (igual ao jogo)
     this.b = { x: 0, y: this.N.R, z: 0, vx: 0, vy: 0, vz: 0, live: false };
     this.lado = null; this.toques = 0; this.ultimo = null;
     this.ultDe = {};             // último toque de cada time neste ponto: { s: posição, mv: jogada, saque } (para dizer quem fez o ponto)
@@ -42,6 +43,8 @@ class Juiz {
     if (this.estado === 'ponto' && this.tEstado >= ESPERA_SAQUE) {
       this.estado = Math.max(this.placar.A, this.placar.B) >= N.WIN ? 'fim' : 'saque';
       this.tEstado = 0;
+      // acabou: avisa TODO mundo (inclusive quem está com a aba minimizada), com o placar e o tempo de jogo
+      if (this.estado === 'fim') this.avisa({ t: 'fim', pl: [this.placar.A, this.placar.B], tm: +this.t.toFixed(1) }, null);
     }
     if (this.estado !== 'jogo') return;
     const b = this.b, h = dt / 3;
@@ -68,10 +71,10 @@ class Juiz {
     if (this.estado !== 'jogo') return;
     this.placar[ganha]++;
     this.estado = 'ponto'; this.tEstado = 0; this.b.live = false; this.queda = null;
-    if (this.saca !== ganha) this.saca = ganha;                 // recuperou o saque
+    if (this.saca !== ganha) { this.srv[ganha] ^= 1; this.saca = ganha; } // recuperou o saque: troca quem saca
     // quem fez o ponto (a bola caiu no campo do outro: o último toque de quem ganhou) ou quem errou
     // (mandou para fora / na arquibancada / deu o 4º toque); "ace" = saque que caiu sem ninguém do outro lado tocar
-    const perde = outro(ganha), u = this.ultDe[ganha], e = this.ultDe[perde], o = { t: 'ponto', W: ganha, por, pl: [this.placar.A, this.placar.B] };
+    const perde = outro(ganha), u = this.ultDe[ganha], e = this.ultDe[perde], o = { t: 'ponto', W: ganha, por, pl: [this.placar.A, this.placar.B], sv: this.sacador(), tm: +this.t.toFixed(1) };
     if (por === 'dentro') { if (u) { o.quem = u.s; o.mv = u.mv; if (u.saque && !e) o.ace = 1; } }
     else { o.erro = por === '4toques' ? quemErrou || null : (this.ultimo && this.ultimo[0] === perde ? this.ultimo : null); if (o.erro && e && e.saque && e.s === o.erro) o.es = 1; }
     this.avisa(o, null);
@@ -118,6 +121,14 @@ class Juiz {
     if (this.b.y < N.R) this.b.y = N.R;
     m.n = this.toques;                                          // quantos toques a dupla já deu (conta do juiz)
     return true;
+  }
+
+  sacador() { return this.saca + '-' + (this.srv[this.saca] ? 'dir' : 'esq'); }
+
+  // TUDO da partida agora, no "lado" do time T: para quem volta de outra aba (ou travou) continuar exatamente daqui
+  estadoPara(T) {
+    const o = this.bolaPara(T);
+    return Object.assign(o, { t: 'sync', pl: [this.placar.A, this.placar.B], sv: this.sacador(), tE: +this.tEstado.toFixed(2), tm: +this.t.toFixed(1) });
   }
 
   // a bola oficial agora, no "lado" do time T (para corrigir quem ficou com a bola errada)

@@ -47,10 +47,16 @@ function gasta(pl,c){pl.st=Math.max(0,(pl.st==null?1:pl.st)-c*folMul(pl))}
 // a velocidade vai sendo corrigida aos poucos numa trajetória com gravidade (uma curva leve, nada de "teletransporte");
 // só no último instante (ou se o toque atrasar) ela vai reto até o corpo
 function puxaBola(pl,sw,rem,dt){
+  if(sw.passou)return;
   if(sw.v0==null)sw.v0=Math.hypot(B.vx,B.vy,B.vz);
+  // a bola JÁ PASSOU do ponto do corpo (apertou tarde): não puxa de volta nem espera ela "voltar" — segue o rumo dela.
+  // (antes ela parava, voltava até o corpo depois da animação e só então saía)
+  if(rem<=.1){const c=contactPoint(pl,sw.an),dx=c.x-B.x,dy=c.y-B.y,dz=c.z-B.z;
+    if(dx*B.vx+dy*B.vy+dz*B.vz<0&&Math.hypot(dx,dy,dz)>.2){sw.passou=true;B.hold=false;return}}
   if(rem>.06){ // ainda há tempo: trajetória com gravidade até ONDE A PARTE DO CORPO VAI ESTAR no contato
-    // (não onde ela está agora: no shark o pé começa lá embaixo e sobe; mirar nele agora puxava a bola para baixo)
-    const o=worldOff(pl,sw.an),c=CONTACT[sw.an],cp={x:pl.x+o.x,y:o.y+jumpAt(sw.an,c.f/30),z:pl.z+o.z};
+    // (não onde ela está agora: no shark o pé começa lá embaixo e sobe; mirar nele agora puxava a bola para baixo).
+    // Se o corpo está indo até a bola (corpoAteBola), mira onde o corpo VAI chegar: aí a bola quase não muda de rumo
+    const o=worldOff(pl,sw.an),c=CONTACT[sw.an],rx=sw.alvoX!=null?sw.alvoX:pl.x,rz=sw.alvoZ!=null?sw.alvoZ:pl.z,cp={x:rx+o.x,y:o.y+jumpAt(sw.an,c.f/30),z:rz+o.z};
     const r=rem,vx=(cp.x-B.x)/r,vz=(cp.z-B.z)/r,vy=(cp.y-B.y)/r+G/2*r;
     const k=Math.min(1,dt*2.2/r); // correção espalhada pelo tempo que falta: quanto mais perto, mais firme
     let dx=(vx-B.vx)*k,dy=(vy-B.vy)*k,dz=(vz-B.vz)*k;const m=Math.hypot(dx,dy,dz),cap=(sw.v0*.9+4)*dt*6;
@@ -63,6 +69,29 @@ function puxaBola(pl,sw,rem,dt){
   if(want>cap){vx*=cap/want;vy*=cap/want;vz*=cap/want}
   B.vx=vx;B.vy=vy;B.vz=vz;B.hold=true;
 }
+// O JOGADOR VAI ATÉ A BOLA (e não a bola até ele): nos instantes antes do contato, o corpo dá o passo/ajuste que falta
+// para a parte do corpo (pé, cabeça, peito) estar exatamente onde a bola vai passar, chegando junto com ela.
+// A bola segue a trajetória dela; só o que o corpo não alcança (passo de no máximo ~9 m/s) a bola corrige, de leve.
+function corpoAteBola(pl,sw,rem,dt){
+  if(rem<=0)return;
+  // onde a parte do corpo fica em relação ao pé: no começo, a medida da animação (worldOff); perto do contato, a posição
+  // real do osso agora (a pose já está quase no quadro do contato) — assim o corpo acerta a bola de verdade
+  const o=worldOff(pl,sw.an),w=clamp(1-rem/.35,0,1);
+  if(w>0&&pl.rig){const c=contactPoint(pl,sw.an);o.x+=(c.x-pl.x-o.x)*w;o.z+=(c.z-pl.z-o.z)*w}
+  const bp=ballAt(rem),tx=bp.x-o.x,tz=bp.z-o.z,dx=tx-pl.x,dz=tz-pl.z,d=Math.hypot(dx,dz);
+  const alc=Math.min(d,9*rem); // até onde o corpo chega até o contato
+  sw.alvoX=d>1e-3?pl.x+dx/d*alc:pl.x;sw.alvoZ=d>1e-3?pl.z+dz/d*alc:pl.z;sw.corpo=true;
+  if(d<.005)return;
+  const passo=Math.min(d*Math.min(1,dt/Math.max(rem,dt)),9*dt);
+  pl.x+=dx/d*passo;pl.z+=dz/d*passo;pl.vx=dx/d*passo/dt*.3;pl.vz=dz/d*passo/dt*.3}
+// a bola vai descer na altura da chapa perto do jogador (dá para alcançar com um passo)? então a chapa "de ataque"
+// (procura até ~1 s à frente; o alcance cresce com o tempo, porque o corpo dá o passo até a bola)
+// (o contato é quando a bola passa na altura do pé da chapa — antes pegava a bola ainda alta e o pé não alcançava)
+function chapaDeAtaque(pl){const s=sideOf(pl),o=worldOff(pl,'chapa');
+  // começa quase na hora (bola já baixa, colada no pé: chapa rapidinha) e aceita do chão até um pouco acima do joelho
+  for(let t=.04;t<=1;t+=.02){const bp=ballAt(t);if(bp.z*s<.2||bp.y<R)break;
+    if(bp.y<o.y+.45&&Math.hypot(bp.x-o.x-pl.x,bp.z-o.z-pl.z)<1.1+5*t)return{mv:'chapa',an:'chapa',tc:t,speed:clamp(CONTACT.chapa.tc/t,.5,3.2),lob:true}}
+  return null}
 // o corpo já está livre para outra jogada? (no meio de uma jogada, caído depois do shark ou terminando o pulo: ainda não)
 const livre=pl=>!pl.swing&&!(RECUP[pl.anim]&&pl.rig&&(pl.actT||0)*(pl.animSpeed||1)<RECUP[pl.anim]);
 function startSwing(pl,sw){

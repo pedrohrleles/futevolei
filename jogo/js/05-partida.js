@@ -35,6 +35,9 @@ const autoSet=()=>B.y<.9?'chapa':B.y<1.6?'peito':'cabeca';
 // mira: direções seguradas antes de travar na bola não contam até serem soltas
 const stale={};
 function aim(){const k=d=>K[d]&&!stale[d]?1:0;return{ax:k('right')-k('left'),az:k('up')-k('down')}}
+// mira do ATAQUE: vale a tecla que estiver segurando (mesmo a que você usou para correr até a bola).
+// Só a lateral = bola no fundo daquele lado (perto da linha); a do meio (para frente) junto = bola no meio
+function aimAtk(){const k=d=>K[d]?1:0,meio=k('up');return{ax:meio?0:k('right')-k('left'),az:meio-k('down'),lado:3.85}}
 // sem mira, a levantada vai no parceiro; com WASD, vai livre para a direção apertada (o parceiro corre atrás)
 // o passe sempre vai para o parceiro; WASD só ajusta em volta dele (W = mais perto da rede, S = mais para trás, A/D = para os lados)
 // 2º toque (levantada para a 3ª bola): o alvo padrão é perto da rede, na frente do parceiro (é dali que ele ataca).
@@ -60,7 +63,7 @@ function atkTarget(team,mv,pow,a){
   else if(mv==='shark'){depth=(5.6+a.az*2.2)*F;apex=2.35;T=.62}
   else if(mv==='pingo'){depth=pow==null?2.3+a.az*.6:1.6+pow/PINGO*1.2;apex=NET+.5}
   else{depth=F*(pow==null?7.6+a.az*.8:pow<=.9?4.5+(pow-PINGO)/(.9-PINGO)*4.1:9.4+(pow-.9)*4);apex=2.75;T=.9}
-  return{tx:clamp(a.ax*3.3*F,-HW+.3,HW-.3),tz:dir*depth,apex,T};
+  return{tx:clamp(a.ax*(a.lado||3.3)*F,-HW+.3,HW-.3),tz:dir*depth,apex,T};
 }
 
 // a CPU olha a sua dupla: se vocês estão perto da rede, ataca no fundo; se estão lá atrás, larga curto;
@@ -72,7 +75,7 @@ function cpuAim(){
   const ax=clamp(gapX/HW*1.4+rnd(-.5,.5),-1,1);
   return{ax,az};
 }
-function hit(pl,mv,pow,good){
+function hit(pl,mv,pow,good,lob){
   const m=MOVES[mv],team=pl.team,dir=team==='p'?-1:1;
   const first=S.side!==team,vin=Math.hypot(B.vx,B.vy,B.vz);
   // DEFESA: ataque muito forte pode escapar no toque (quanto mais defesa, menos chance)
@@ -82,11 +85,14 @@ function hit(pl,mv,pow,good){
   if(typeof CST!=='undefined'&&CST&&pl===P&&first&&S.state==='play'&&vin>9)CST.def++; // carreira: defesa (1º toque numa bola forte do adversário)
   thump(m.s);
   if(pl===P&&mv==='shark'&&P.csh>0&&S.side!==null)pow=P.csh;
-  if(pl===P)popPart(!good?'Toque ruim':pow>.9?'Forte demais!':mv==='shark'&&pow<PINGO?'Pingo de shark':m.n);
+  if(pl===P)popPart(lob?'Chapa pro outro lado':!good?'Toque ruim':pow>.9?'Forte demais!':mv==='shark'&&pow<PINGO?'Pingo de shark':m.n);
   if(S.touches>3){if(ONL.meu(pl))ONL.toque(pl,mv,MOVES[mv].a,false);B.vx=B.vz=0;B.vy=2;point(other(team),'4 toques');return} // online: o juiz conta o 4º toque
   let tx,tz,apex,T=0,err=good?0:1.6;
-  const a=pl===P?aim():pl.team==='c'?cpuAim():{ax:rnd(-1,1),az:rnd(-1,1)};
-  if(m.k==='set'){
+  const a=pl===P?(m.k==='set'?aim():aimAtk()):pl.team==='c'?cpuAim():{ax:rnd(-1,1),az:rnd(-1,1)};
+  if(lob){ // chapa "de ataque" (apertou C com a bola baixa): passa para o adversário, fraca e bem alta, em qualquer lugar do campo deles
+    tx=clamp(a.ax*2.5*F+rnd(-1.6,1.6),-HW+.6,HW-.6);tz=dir*rnd(3.5,7.5)*F;apex=Math.max(B.y+4.5,6.6+rnd(-.3,.7));T=0;
+    for(const o of TEAM[other(team)]){o.ex=rnd(-.3,.3);o.ez=rnd(-.3,.3);o.reage=0}
+  }else if(m.k==='set'){
     if(pl===P)({tx,tz}=setTarget(a,first));
     else{
       const to=mate(pl); // levanta para o parceiro, um pouco mais perto da rede
@@ -157,7 +163,7 @@ function serveSetup(){
 function alvoSaque(pow){const a=aim(),p=pow==null?.55:pow;
   return{x:a.ax*3*F,z:-F*(p<=.9?3.3+p/.9*4.9:9.6)}}
 function serve(pl,pow){
-  S.state='play';S.side=pl.team;S.touches=1;S.lastPl=pl;S.lastMv='saque';B.live=true;pl.cd=.3;thump(150);
+  S.state='play';S.side=pl.team;S.touches=1;S.lastPl=pl;S.lastMv='saque';S.hitT=S.clk;B.live=true;pl.cd=.3;thump(150);
   let tx,tz;
   if(pl===P){
     const t=alvoSaque(pow);tx=clamp(t.x+rnd(-.5,.5),-HW+.4,HW-.4);tz=t.z+rnd(-.4,.4);

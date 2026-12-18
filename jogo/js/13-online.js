@@ -9,7 +9,7 @@
 // Cada boneco tem um "dono": o seu é seu; uma CPU é da pessoa do mesmo time (a primeira, se forem duas) ou, se o time
 // não tiver ninguém, do dono da sala. O dono de cada boneco o controla e manda a posição (20x/s) e os toques na bola.
 // O JUIZ (no servidor) é o dono da bola e dos pontos: confere cada toque e decide quando a bola cai.
-const VERSAO='2026-12-17p'; // muda a cada envio: todas as telas precisam estar iguais
+const VERSAO='2026-12-18c'; // muda a cada envio: todas as telas precisam estar iguais
 const SERVIDOR_ONLINE='wss://132-226-252-59.sslip.io'; // servidor em São Paulo (máquina da Oracle, com cadeado pelo Caddy)
 const SLOTS=['A-esq','A-dir','B-esq','B-dir'],IDS=['host','g1','g2','g3'];
 const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel:{},envT:0,pingT:0,
@@ -77,6 +77,12 @@ const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel
       r.jit+=(Math.min(400,d-r.off)-r.jit)*.08;
       for(const k of SLOTS){const a=m.e[k];if(!Array.isArray(a)||a.length!==4||a.some(v=>typeof v!=='number'||!isFinite(v))||this.dono[k]!==de)continue;
         const f=vira?-1:1,b=this.alvo[k]||(this.alvo[k]=[]);if(b.length&&m.ts<=b[b.length-1].ts)continue;b.push({ts:m.ts,x:f*a[0],z:f*a[1],vx:f*a[2],vz:f*a[3]});if(b.length>40)b.shift()}return}
+    // aba escondida (alt-tab / minimizado): o jogo daqui está parado; não mexe na bola nem nas animações.
+    // Ao voltar, pede ao servidor o estado inteiro da partida e continua dali (ver 'sync')
+    if(document.hidden&&(m.t==='toque'||m.t==='golpe'||m.t==='nega'))return;
+    if(m.t==='sync')return aplicaSync(m);
+    // o servidor diz que a partida acabou: acaba aqui também, mesmo com a aba minimizada
+    if(m.t==='fim'){pegaPlacar(m);if(isFinite(m.tm))S.tempo=+m.tm;if(document.hidden||S.state!=='point'||(S.timer||0)>1)fimPartidaOnline();return}
     if(m.t==='toque')return toqueRemoto(m,vira);
     if(m.t==='golpe'){const pl=this.obj[m.s];if(!pl||this.dono[m.s]===this.papel||typeof m.an!=='string'||!CONTACT[m.an])return;
       startSwing(pl,{mv:m.mv,an:m.an,tc:clamp(+m.tc||.3,.02,2),speed:clamp(+m.sp||1,.3,3),whiff:true,semBola:!!m.w});
@@ -92,8 +98,8 @@ const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel
         else if(e.k==='saiu')onFeed(`<b>${nm}</b> saiu · CPU no lugar`,'sis')}
       ausenteUI();return}
     if(m.t==='ponto'){if(m.W!=='A'&&m.W!=='B')return;this.aplicando=true;
-      if(S.state==='serve'||S.state==='play'){S.state='play';point(m.W===this.meuT?'p':'c',textoPonto(m.por,outroT(m.W)))}
-      this.aplicando=false;
+      if(!document.hidden&&(S.state==='serve'||S.state==='play')){S.state='play';point(m.W===this.meuT?'p':'c',textoPonto(m.por,outroT(m.W)))}
+      this.aplicando=false;pegaSacador(m.sv);if(isFinite(m.tm))S.tempo=+m.tm; // o relógio da partida é o do servidor // quem saca agora: o servidor manda (todas as telas iguais)
       // placar oficial do juiz (se alguma tela tivesse se perdido, volta a bater)
       if(Array.isArray(m.pl)&&m.pl.length===2&&m.pl.every(v=>Number.isInteger(v)&&v>=0&&v<99)){const [a,b]=m.pl;S.ps=this.meuT==='A'?a:b;S.cs=this.meuT==='A'?b:a;hud()}
       feedPonto(m);return}
@@ -111,7 +117,7 @@ const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel
   cuidaDe(T){return this.humanosNoTime(T)[0]||'host'},
   toque(pl,mv,an,saque){this.manda({t:'toque',T:this.meuT,s:slotDe(pl),mv,an,saque,b:[B.x,B.y,B.z,B.vx,B.vy,B.vz].map(v=>+v.toFixed(3)),n:S.touches})},
   tick(dt){
-    {const ag=performance.now();if(this.ultTick&&ag-this.ultTick>4000&&!this.ausente){this.ausente=true;ausenteUI()}this.ultTick=ag} // o jogo ficou travado/escondido: volta "fora" até apertar uma tecla
+    {const ag=performance.now();if(this.ultTick&&ag-this.ultTick>1500){if(ag-this.ultTick>4000&&!this.ausente){this.ausente=true;ausenteUI()}this.manda({t:'sync',T:this.meuT})}this.ultTick=ag} // o jogo ficou travado/escondido: volta "fora" até apertar uma tecla
     if((this.envT-=dt)<=0){this.envT=.05;const e={};for(const k of SLOTS)if(this.dono[k]===this.papel){const p=this.obj[k];e[k]=[+p.x.toFixed(2),+p.z.toFixed(2),+p.vx.toFixed(2),+p.vz.toFixed(2)]}// parado há 15 s (ou aba minimizada): avisa o servidor, que passa o boneco para a CPU até apertar uma tecla
       if(!this.ausente&&(document.hidden||performance.now()-this.ultAtiv>15000)){this.ausente=true;ausenteUI()}
       this.manda(this.ausente?{t:'st',T:this.meuT,ts:Math.round(performance.now()),o:1,e}:{t:'st',T:this.meuT,ts:Math.round(performance.now()),e})}
@@ -228,10 +234,31 @@ function feedPonto(m){const nm=c=>{const e=ONL.est[c];return`<b class="${c[0]===
   else t=m.por==='4toques'?'4 toques':'Ponto';
   onFeed(t+' '+pl,m.W===ONL.meuT?'bom':'ruim')}
 // aviso na minha tela enquanto a CPU joga por mim
-function ausenteUI(){const a=$('onAus');if(a)a.classList.toggle('off',!(ONL.on&&ONL.slots[ONL.papel]&&ONL.dono[ONL.slots[ONL.papel]]!==ONL.papel))}
+function ausenteUI(){const a=$('onAus');if(!a)return;const fora=ONL.on&&ONL.slots[ONL.papel]&&ONL.dono[ONL.slots[ONL.papel]]!==ONL.papel;a.classList.toggle('off',!fora);
+  if(fora)a.innerHTML=ONL.ausente?'<b>A CPU está jogando por você</b><small>Aperte qualquer tecla para voltar</small>':'<b>Você volta no próximo ponto</b><small>A CPU termina esta jogada</small>'}
 // minimizou a aba: avisa na hora (o jogo para de rodar escondido); ao voltar, continua "fora" até apertar uma tecla
-addEventListener('visibilitychange',()=>{if(!ONL.on)return;if(document.hidden){ONL.ausente=true;ONL.manda({t:'aus'})}});
+addEventListener('visibilitychange',()=>{if(!ONL.on)return;if(document.hidden){ONL.ausente=true;ONL.manda({t:'aus'})}else ONL.manda({t:'sync',T:ONL.meuT})});
+// quem saca (posição como 'A-esq'), do jeito que o servidor conta
+function pegaSacador(sv){if(!SLOTS.includes(sv))return;S.server=sv[0]===ONL.meuT?'p':'c';S.srv[S.server]=sv.endsWith('dir')?1:0}
+// o estado inteiro da partida que o servidor mandou: placar, quem saca, a bola e em que momento está (jogo / ponto / saque).
+// Animações antigas (de quando a aba estava escondida) são descartadas; os bonecos dos outros chegam pela rede.
+function pegaPlacar(m){if(Array.isArray(m.pl)&&m.pl.length===2&&m.pl.every(v=>Number.isInteger(v)&&v>=0&&v<99)){const [a,b]=m.pl;S.ps=ONL.meuT==='A'?a:b;S.cs=ONL.meuT==='A'?b:a;hud()}}
+function aplicaSync(m){if(!ONL.on||!Array.isArray(m.b)||m.b.length!==6||m.b.some(v=>typeof v!=='number'||!isFinite(v)))return;
+  if(m.est==='parado')return; // (o servidor ainda não tem partida: nada para acertar)
+  pegaPlacar(m);if(isFinite(m.tm))S.tempo=+m.tm;
+  if(m.est==='fim')return fimPartidaOnline();
+  pegaSacador(m.sv);
+  for(const pl of ALL){pl.swing=null;pl.animHold=false}P.pend=null;P.charge=0;B.hold=false;ONL.boff={x:0,y:0,z:0};$('banner').classList.remove('on');
+  if(m.est==='jogo'){S.state='play';[B.x,B.y,B.z,B.vx,B.vy,B.vz]=m.b;B.live=!!m.live;
+    if(m.lado==='A'||m.lado==='B')S.side=m.lado===ONL.meuT?'p':'c';if(Number.isInteger(m.n))S.touches=clamp(m.n,0,4);S.lastPl=ONL.obj[m.ult]||null}
+  else if(m.est==='saque')serveSetup();
+  else{S.state='point';B.live=false;S.timer=Math.max(.2,1.9-(+m.tE||0))} // entre um ponto e outro: o relógio do jogo continua dali
+  hud()}
 addEventListener('pointerdown',()=>{if(ONL.on)ONL.mexeu()},true);
+// fim da partida online: tela de resultado com o placar geral (chamado pelo jogo ou pelo aviso do servidor)
+function fimPartidaOnline(){if(!ONL.on)return;S.state='over';B.live=false;
+  const [n1,n2]=nomesOnline(),r=recompensa(S.ps,S.cs,null,'online',ONL.remoto&&ONL.remoto.nick),tab=tabelaOnline();ONL.fimPartida();$('onFeed').innerHTML='';ausenteUI();noLobby();
+  telaFim({tipo:'Online',tit:S.ps>S.cs?'Vitória!':'Derrota',ok:S.ps>S.cs,plc:plcAtual(n1,n2),stats:[['Tempo de jogo',mmss(S.tempo||0)]],extra:tab,r,btns:[['Continuar',()=>noLobby(),true]]})}
 // placar geral do fim da partida: cada pessoa (e CPU) com pontos, aces e erros
 function tabelaOnline(){const linha=k=>{const e=ONL.est[k]||{pts:0,ace:0,err:0,nome:nomeSlot(k)},eu=ONL.slots[ONL.papel]===k;
     return`<div class="ol${eu?' eu':''}"><span>${escH(e.nome)}${eu?' <em>você</em>':''}</span><b>${e.pts}</b><b>${e.ace}</b><b>${e.err}</b></div>`};
