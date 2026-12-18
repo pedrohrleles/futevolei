@@ -14,7 +14,7 @@ try { N = require('./nucleo.js'); } catch (e) { try { N = require('../jogo/js/00
 const { Juiz, PASSO } = require('./juiz.js');
 
 const PORTA = +process.env.PORTA || 8080;
-const VERSAO = '2026-12-17-8';
+const VERSAO = '2026-12-18-1';
 const MAX_POR_SALA = 4;          // até 4 pessoas por sala (cada uma escolhe 1 das 4 posições; a CPU fica com o resto)
 const IDS = ['host', 'g1', 'g2', 'g3'];
 const salas = new Map();         // código (ex.: FUT-K7Q2) -> { jog: [conexões], criada }
@@ -152,7 +152,7 @@ function entra(ws, cod, criar, d, ip) {
     if (j && (msg.startsWith('{"t":"toque"') || msg.startsWith('{"t":"comeca"') || msg.startsWith('{"t":"ponto"'))) {
       let m; try { m = JSON.parse(msg); } catch (e) { return; }
       if (m.t === 'ponto') return;                                  // quem marca ponto é o juiz
-      if (m.t === 'comeca') { if (ws.papel === 'host' && typeof m.h === 'string') { j.zera(m.h[0] === 'B' ? 'B' : 'A'); s.emJogo = true; comecaDonos(s, m.map); } }
+      if (m.t === 'comeca') { if (ws.papel === 'host' && typeof m.h === 'string') { j.win = Number.isInteger(m.pt) ? Math.min(18, Math.max(3, m.pt)) : N.WIN; j.zera(m.h[0] === 'B' ? 'B' : 'A'); s.emJogo = true; comecaDonos(s, m.map); } }
       if (m.t === 'toque') {
         j.atrasoMax = Math.min(.15, Math.max(0, ...s.jog.map(o => (o.rtt || 80) / 2000)));
         const r = j.toque(m, Math.min(.2, (ws.rtt || 80) / 2000));   // atraso de ida desse jogador (metade do ping)

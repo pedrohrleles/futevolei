@@ -1163,3 +1163,42 @@ body.pglogin #conta .ctabs button:not(.on):hover{box-shadow:0 0 .9em rgba(47,111
 #fimBox .tabOn h5{margin:.5em 0 .15em;padding-left:8px;font:700 .72em Barlow,sans-serif;text-transform:uppercase;letter-spacing:.08em;opacity:.55}
 /* Treino: a foto tem a bola na direita; o card é mais estreito, então alinha a foto pela direita para a bola aparecer inteira */
 #treino.foto{background-position:95% 55%}
+/* sala online: posições menores (um "cartão" por jogador no meio de cada lado da quadra, sem ocupar a quadra toda) */
+#onBox.olob .corte .lado{place-items:center}
+#onBox.olob .pos{width:min(150px,86%);height:auto!important;min-height:0;aspect-ratio:1.12;padding:20px 8px 10px;gap:4px}
+#onBox.olob .pos .av.g{width:46px;height:46px;font-size:21px}
+#onBox.olob .pos b{font-size:15px}
+#onBox.olob .pos em{top:6px;left:8px;font-size:9px}
+#onBox.olob .pos.livre .av{font-size:22px}
+/* lista "Na sala": quem ainda não escolheu posição */
+#onBox.olob .nasala{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff14}
+#onBox.olob .nasala h5{margin:0 0 2px;font:700 11px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8e9bab}
+#onBox.olob .nasala .ns{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
+#onBox.olob .nasala .ns .av{grid-row:span 2;margin:0}
+#onBox.olob .nasala .ns b{color:#fff;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#onBox.olob .nasala .ns small{font-size:11px;color:#8e9bab}
+#onBox.olob .nasala .ns.eu small{color:#7fb0ff}
+/* pontos da partida: no criar sala (− 5 +) e na sala (‹ Partida até 5 pontos ›) */
+#onBox.olob .tile.pontos{height:58px}
+#onBox.olob .tile.pontos .lb b{font-size:15px}
+#onBox.olob .pts{display:flex;align-items:center;gap:14px}
+#onBox.olob .pts b{min-width:2ch;text-align:center;font:800 26px Saira,sans-serif;color:#fff}
+#onBox.olob .pts .sa{width:38px;height:38px;padding:0!important;border-radius:50%!important;background:#ffffff14!important;color:#fff;font-size:22px!important;font-weight:700}
+#onBox.olob .pts .sa:hover:not(:disabled){background:#4f86ff!important}
+#onBox.olob .pts .sa:disabled{opacity:.3;cursor:default}
+/* sala: bola e pontos lado a lado, compactos; a coluna da direita nunca empurra o botão para fora */
+#onBox.olob .salaC{grid-template-rows:minmax(0,1fr)}
+#onBox.olob .lado2{overflow:hidden}
+#onBox.olob .lado2>.pri.grande,#onBox.olob .lado2>.espera{flex:0 0 auto}
+#onBox.olob .cfg2{flex:0 0 auto}
+#onBox.olob .tile.arena{height:100px}
+#onBox.olob .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#onBox.olob .tile.mini{height:auto;flex-direction:column;gap:2px;padding:8px 6px}
+#onBox.olob .tile.mini small{font-size:10px;font-weight:800;color:#c9d3df;text-transform:uppercase;letter-spacing:.1em}
+#onBox.olob .tile.mini b{color:#fff;font-size:13px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#onBox.olob .tile.mini .ln{display:flex;align-items:center;justify-content:center;gap:6px;height:46px}
+#onBox.olob .tile.mini .sa{width:26px;height:26px;font-size:16px!important}
+#onBox.olob .tile.mini.bola img{width:44px;height:44px;filter:drop-shadow(0 5px 8px #0008)}
+#onBox.olob .tile.mini.pontos .nr{font:800 30px Saira,sans-serif;line-height:1;color:#fff;min-width:1.6ch;text-align:center}
+#onBox.olob .nasala{flex:0 1 auto;min-height:0;overflow-y:auto}
+#onBox.olob .nasala .ns{column-gap:8px}

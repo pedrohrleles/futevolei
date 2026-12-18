@@ -41,7 +41,7 @@ class Juiz {
     const N = this.N;
     this.t += dt; this.tEstado += dt;
     if (this.estado === 'ponto' && this.tEstado >= ESPERA_SAQUE) {
-      this.estado = Math.max(this.placar.A, this.placar.B) >= N.WIN ? 'fim' : 'saque';
+      this.estado = Math.max(this.placar.A, this.placar.B) >= (this.win || N.WIN) ? 'fim' : 'saque';
       this.tEstado = 0;
       // acabou: avisa TODO mundo (inclusive quem está com a aba minimizada), com o placar e o tempo de jogo
       if (this.estado === 'fim') this.avisa({ t: 'fim', pl: [this.placar.A, this.placar.B], tm: +this.t.toFixed(1) }, null);

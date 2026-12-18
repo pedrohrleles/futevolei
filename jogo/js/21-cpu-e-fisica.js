@@ -180,7 +180,7 @@ function step(dt){
     }
   }
   if(S.state==='point'&&(S.timer-=dt)<=0){
-    if(S.ps>=WIN||S.cs>=WIN){
+    if(S.ps>=ptsAlvo()||S.cs>=ptsAlvo()){
       if(TOR_.on){S.state='over';torneioFim()}else if(CR.jogo){S.state='over';carreiraFim()}else{
       S.state='over';
       if(ONL.on)fimPartidaOnline();
