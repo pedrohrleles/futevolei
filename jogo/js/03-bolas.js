@@ -65,7 +65,7 @@ const you=new THREE.Mesh(new THREE.ConeGeometry(.13,.26,4),new THREE.MeshBasicMa
 you.rotation.x=Math.PI;you.position.y=2.3;P.m.g.add(you);
 
 // estado
-const S={ps:0,cs:0,state:'menu',server:'p',srv:{p:0,c:0},side:null,touches:0,lastPl:null,timer:0};
+const S={ps:0,cs:0,sets:{p:0,c:0},state:'menu',server:'p',srv:{p:0,c:0},side:null,touches:0,lastPl:null,timer:0};
 const B={x:0,y:R,z:0,vx:0,vy:0,vz:0,live:false};
 const K={};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

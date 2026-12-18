@@ -14,7 +14,7 @@ try { N = require('./nucleo.js'); } catch (e) { try { N = require('../jogo/js/00
 const { Juiz, PASSO } = require('./juiz.js');
 
 const PORTA = +process.env.PORTA || 8080;
-const VERSAO = '2026-12-18-1';
+const VERSAO = '2026-12-18-2';
 const MAX_POR_SALA = 4;          // até 4 pessoas por sala (cada uma escolhe 1 das 4 posições; a CPU fica com o resto)
 const IDS = ['host', 'g1', 'g2', 'g3'];
 const salas = new Map();         // código (ex.: FUT-K7Q2) -> { jog: [conexões], criada }
@@ -113,6 +113,17 @@ function comecaDonos(s, map) {
   for (const o of s.jog) { o.ocioso = false; o.ultSt = Date.now() + 4000; s.nicks[o.papel] = o.nick || ''; }
   reveDonos(s, true);
 }
+// a partida acabou: a sala continua aberta (dá para jogar de novo e entrar gente nova).
+// Se o dono saiu no meio da partida, a sala fecha agora.
+function fimDaPartida(cod, s) {
+  s.emJogo = false; s.mapa = null; s.donos = null; s.estados = null;
+  if (!s.jog.some(o => o.papel === 'host')) fechaSala(cod, s);
+}
+function fechaSala(cod, s) {
+  salas.delete(cod);
+  for (const o of s.jog) { manda(o, { t: 'fechou' }); try { o.close(4001, 'fechou'); } catch (e) {} }
+  s.jog = [];
+}
 function entra(ws, cod, criar, d, ip) {
   const s0 = salas.get(cod), atuais = s0 ? s0.jog : [];
   const recusa = motivo => { manda(ws, { t: 'erro', motivo }); try { ws.close(4000, motivo); } catch (e) {} };
@@ -131,7 +142,7 @@ function entra(ws, cod, criar, d, ip) {
     s.arena = d.arena === 'noite' ? 'noite' : 'dia';
     salas.set(cod, s);
     // o juiz da sala: avisa todo mundo (para=null) ou um jogador só
-    s.juiz = N && process.env.JUIZ !== '0' ? new Juiz(N, (o, para) => { const txt = JSON.stringify(o); for (const w of para ? [para] : s.jog) manda(w, txt); }) : null;
+    s.juiz = N && process.env.JUIZ !== '0' ? new Juiz(N, (o, para) => { const txt = JSON.stringify(o); for (const w of para ? [para] : s.jog) manda(w, txt); if (o.t === 'fim') fimDaPartida(cod, s); }) : null;
   }
   // cada pessoa ganha um nome curto: quem cria é 'host'; quem entra, a 1ª vaga livre entre g1, g2 e g3
   ws.papel = criar ? 'host' : IDS.find(i => i !== 'host' && !s.jog.some(o => o.papel === i));
@@ -152,7 +163,7 @@ function entra(ws, cod, criar, d, ip) {
     if (j && (msg.startsWith('{"t":"toque"') || msg.startsWith('{"t":"comeca"') || msg.startsWith('{"t":"ponto"'))) {
       let m; try { m = JSON.parse(msg); } catch (e) { return; }
       if (m.t === 'ponto') return;                                  // quem marca ponto é o juiz
-      if (m.t === 'comeca') { if (ws.papel === 'host' && typeof m.h === 'string') { j.win = Number.isInteger(m.pt) ? Math.min(18, Math.max(3, m.pt)) : N.WIN; j.zera(m.h[0] === 'B' ? 'B' : 'A'); s.emJogo = true; comecaDonos(s, m.map); } }
+      if (m.t === 'comeca') { if (ws.papel === 'host' && typeof m.h === 'string') { j.win = Number.isInteger(m.pt) ? Math.min(18, Math.max(3, m.pt)) : N.WIN; j.nSets = [1, 3, 5].includes(m.st) ? m.st : 1; j.zera(m.h[0] === 'B' ? 'B' : 'A'); s.emJogo = true; comecaDonos(s, m.map); } }
       if (m.t === 'toque') {
         j.atrasoMax = Math.min(.15, Math.max(0, ...s.jog.map(o => (o.rtt || 80) / 2000)));
         const r = j.toque(m, Math.min(.2, (ws.rtt || 80) / 2000));   // atraso de ida desse jogador (metade do ping)
@@ -182,8 +193,10 @@ function entra(ws, cod, criar, d, ip) {
     s.jog = s.jog.filter(o => o !== ws);
     for (const o of s.jog) manda(o, { t: 'saiu', id: ws.papel });
     if (!s.jog.length) { salas.delete(cod); return; }
-    // no meio da partida: ela continua, com a CPU no lugar de quem saiu
+    // no meio da partida: ela continua, com a CPU no lugar de quem saiu (se foi o dono, a sala fecha quando a partida acabar)
     if (s.emJogo && s.mapa && (!s.juiz || s.juiz.estado !== 'fim')) { reveDonos(s); return; }
+    // fora da partida: o dono saiu = a sala fecha para todo mundo
+    if (ws.papel === 'host') { fechaSala(cod, s); return; }
     if (s.juiz && s.juiz.estado !== 'fim') s.juiz.zera(null);         // (partida que acabou: guarda o placar final)
     s.emJogo = false; s.mapa = null; s.donos = null;
   });

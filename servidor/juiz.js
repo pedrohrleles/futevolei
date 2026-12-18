@@ -26,6 +26,9 @@ class Juiz {
   zera(timeQueSaca) {
     this.estado = timeQueSaca ? 'saque' : 'parado';
     this.placar = { A: 0, B: 0 };
+    this.sets = { A: 0, B: 0 };  // sets ganhos por cada time (partida de 1, 3 ou 5 sets: "melhor de")
+    this.parciais = [];          // o placar de cada set que terminou: [[A, B], ...]
+    this.fimSet = null;          // o último ponto fechou um set: quem ganhou o set ('A' ou 'B')
     this.saca = timeQueSaca || 'A';
     this.srv = { A: 0, B: 0 };  // quem da dupla saca (0 = esquerda, 1 = direita): troca quando o time recupera o saque (igual ao jogo)
     this.b = { x: 0, y: this.N.R, z: 0, vx: 0, vy: 0, vz: 0, live: false };
@@ -41,10 +44,19 @@ class Juiz {
     const N = this.N;
     this.t += dt; this.tEstado += dt;
     if (this.estado === 'ponto' && this.tEstado >= ESPERA_SAQUE) {
-      this.estado = Math.max(this.placar.A, this.placar.B) >= (this.win || N.WIN) ? 'fim' : 'saque';
       this.tEstado = 0;
-      // acabou: avisa TODO mundo (inclusive quem está com a aba minimizada), com o placar e o tempo de jogo
-      if (this.estado === 'fim') this.avisa({ t: 'fim', pl: [this.placar.A, this.placar.B], tm: +this.t.toFixed(1) }, null);
+      const ganhouSet = this.fimSet; this.fimSet = null;
+      if (!ganhouSet) this.estado = 'saque';
+      else if (this.sets[ganhouSet] >= this.precisa()) {
+        // acabou: avisa TODO mundo (inclusive quem está com a aba minimizada), com o placar, os sets e o tempo de jogo
+        this.estado = 'fim';
+        this.avisa({ t: 'fim', pl: [this.placar.A, this.placar.B], st: [this.sets.A, this.sets.B], ps: this.parciais, tm: +this.t.toFixed(1) }, null);
+      } else {
+        // set novo: placar zerado; saca quem perdeu o set
+        this.estado = 'saque';
+        this.placar = { A: 0, B: 0 }; this.saca = outro(ganhouSet);
+        this.avisa({ t: 'set', n: this.parciais.length + 1, pl: [0, 0], st: [this.sets.A, this.sets.B], ps: this.parciais, sv: this.sacador(), tm: +this.t.toFixed(1) }, null);
+      }
     }
     if (this.estado !== 'jogo') return;
     const b = this.b, h = dt / 3;
@@ -72,9 +84,11 @@ class Juiz {
     this.placar[ganha]++;
     this.estado = 'ponto'; this.tEstado = 0; this.b.live = false; this.queda = null;
     if (this.saca !== ganha) { this.srv[ganha] ^= 1; this.saca = ganha; } // recuperou o saque: troca quem saca
+    if (this.placar[ganha] >= (this.win || this.N.WIN)) { this.sets[ganha]++; this.parciais.push([this.placar.A, this.placar.B]); this.fimSet = ganha; }
     // quem fez o ponto (a bola caiu no campo do outro: o último toque de quem ganhou) ou quem errou
     // (mandou para fora / na arquibancada / deu o 4º toque); "ace" = saque que caiu sem ninguém do outro lado tocar
-    const perde = outro(ganha), u = this.ultDe[ganha], e = this.ultDe[perde], o = { t: 'ponto', W: ganha, por, pl: [this.placar.A, this.placar.B], sv: this.sacador(), tm: +this.t.toFixed(1) };
+    const perde = outro(ganha), u = this.ultDe[ganha], e = this.ultDe[perde], o = { t: 'ponto', W: ganha, por, pl: [this.placar.A, this.placar.B], sv: this.sacador(), tm: +this.t.toFixed(1), st: [this.sets.A, this.sets.B] };
+    if (this.fimSet) o.set = 1;   // este ponto fechou um set
     if (por === 'dentro') { if (u) { o.quem = u.s; o.mv = u.mv; if (u.saque && !e) o.ace = 1; } }
     else { o.erro = por === '4toques' ? quemErrou || null : (this.ultimo && this.ultimo[0] === perde ? this.ultimo : null); if (o.erro && e && e.saque && e.s === o.erro) o.es = 1; }
     this.avisa(o, null);
@@ -123,12 +137,15 @@ class Juiz {
     return true;
   }
 
+  // sets que um time precisa ganhar: melhor de 1 = 1, de 3 = 2, de 5 = 3
+  precisa() { return Math.ceil((this.nSets || 1) / 2); }
+
   sacador() { return this.saca + '-' + (this.srv[this.saca] ? 'dir' : 'esq'); }
 
   // TUDO da partida agora, no "lado" do time T: para quem volta de outra aba (ou travou) continuar exatamente daqui
   estadoPara(T) {
     const o = this.bolaPara(T);
-    return Object.assign(o, { t: 'sync', pl: [this.placar.A, this.placar.B], sv: this.sacador(), tE: +this.tEstado.toFixed(2), tm: +this.t.toFixed(1) });
+    return Object.assign(o, { t: 'sync', pl: [this.placar.A, this.placar.B], st: [this.sets.A, this.sets.B], ps: this.parciais, sv: this.sacador(), tE: +this.tEstado.toFixed(2), tm: +this.t.toFixed(1) });
   }
 
   // a bola oficial agora, no "lado" do time T (para corrigir quem ficou com a bola errada)

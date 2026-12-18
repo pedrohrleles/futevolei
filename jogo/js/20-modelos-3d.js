@@ -133,7 +133,7 @@ function rigAnimate(p,dt,jump){
   r.lp=(r.lp||0)+(tP-(r.lp||0))*Math.min(1,dt*7);r.lr=(r.lr||0)+(tR-(r.lr||0))*Math.min(1,dt*7);
   r.root.rotation.order='YXZ';r.root.rotation.x=r.lp;r.root.rotation.z=r.lr;
   r.mixer.update(dt);
-  posePeito(r);
+  posePeito(r);poseFundo(r);
   // de olho na bola: com a bola em jogo e sem jogada em andamento, pescoço e cabeça viram para ela
   {const on=S.state==='play'&&!r.one?1:0;r.lk=(r.lk||0)+(on-(r.lk||0))*Math.min(1,dt*5);
    if(r.lk>.01){r.root.updateMatrixWorld(true);const lb=r.root.worldToLocal(new THREE.Vector3(B.x,B.y,B.z));
@@ -180,6 +180,40 @@ function posePeito(r){
     const eixo=new THREE.Vector3().crossVectors(fora,up).normalize(); // gira de "para fora" para "para cima"
     aponta(fa,hd,up.clone().multiplyScalar(.78-.1*amort).addScaledVector(fora,.38).addScaledVector(fr,.3),wB);
     inclina(hd,eixo,-.45*wB)} // punho um pouco para trás: palma virada para cima
+}
+// CABEÇADA DE ATAQUE ("fundo") mais natural, como nas fotos de cabeceio: em cima da animação, no ar o corpo
+// arqueia para trás (prepara) e vem para a frente no toque; os braços ficam dobrados e abertos para equilibrar
+// (cotovelos para trás antes, vindo à frente no toque), em vez de subirem esticados; os joelhos dobram com os pés para trás.
+// A cabeça e o pescoço não mudam (o toque continua no mesmo lugar); no quadro do toque o tronco está igual ao da animação.
+function poseFundo(r){
+  const a=r.acts.fundo;if(!a||!a.enabled||(!a.isRunning()&&a.time<=0))return;
+  const W=a.getEffectiveWeight();if(W<.01)return;
+  const t=a.time,tc=CONTACT.fundo.f/30; // segundos; tc = instante do toque
+  const lis=(x,e0,e1)=>{const k=clamp((x-e0)/(e1-e0),0,1);return k*k*(3-2*k)};
+  const sino=(x,c,l)=>{const k=(x-c)/l;return Math.exp(-k*k)};
+  const arco=(x,e0,e1)=>x<=e0||x>=e1?0:Math.sin(Math.PI*(x-e0)/(e1-e0)); // sobe e volta a zero nas pontas
+  const wA=W*lis(t,.02,.17)*(1-lis(t,.6,.98));        // braços: entram logo, ficam o pulo inteiro e saem na queda
+  const wP=W*lis(t,.06,.2)*(1-lis(t,.36,.58));         // pernas: no ar (esticam antes de cair na areia)
+  const ida=lis(t,tc*.7,tc*1.2);                        // 0 = preparando (cotovelos atrás), 1 = no toque/depois (braços à frente)
+  const bn=r.root.userData.bones;r.root.updateMatrixWorld(true);
+  const rq=new THREE.Quaternion();r.root.getWorldQuaternion(rq);
+  const fr=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),di=new THREE.Vector3().crossVectors(up,fr).normalize();
+  // tronco: arqueia para trás antes do toque e "chicoteia" para a frente depois (zero exatamente no toque)
+  const tronco=-.2*arco(t,tc*.2,tc)+.05*arco(t,tc,tc+.3);
+  for(const [k,g] of [['spine',.35],['spine1',.35],['spine2',.3]])inclina(bn[k],di,tronco*g*3*W);
+  // pernas: joelhos só um pouco dobrados, pés levemente para trás (uma mais que a outra), coxas retas
+  for(const [s,dob] of [['left',1],['right',.55]]){
+    inclina(bn[s+'upleg'],di,.05*dob*wP);inclina(bn[s+'leg'],di,.5*dob*wP);inclina(bn[s+'foot'],di,-.15*wP)}
+  // braços: o de cima (ombro → cotovelo) baixo e pouco aberto; o antebraço dobrado para a frente
+  for(const [s,lado,frente] of [['left',1,.85],['right',-1,1.15]]){
+    const sh=bn[s+'arm'],fa=bn[s+'forearm'],hd=bn[s+'hand'];if(!sh||!fa||!hd)continue;
+    const fora=di.clone().multiplyScalar(lado);
+    // (como na foto: braço baixo, junto do corpo e um pouco aberto; cotovelo dobrado, mão à frente, entre a cintura e o peito)
+    const braco=fora.clone().multiplyScalar(.8).addScaledVector(up,-.75).addScaledVector(fr,(-.2+.3*ida)*frente);
+    aponta(sh,fa,braco,wA);
+    const ante=up.clone().multiplyScalar(.3).addScaledVector(fr,.8*frente).addScaledVector(fora,.15-.1*ida);
+    aponta(fa,hd,ante,wA);
+    inclina(hd,fr.clone().multiplyScalar(lado),-.25*wA)} // mão aberta, palma um pouco para a frente
 }
 // carrega o modelo; até lá (ou se falhar) ficam os bonecos simples
 try{

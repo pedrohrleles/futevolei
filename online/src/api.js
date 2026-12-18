@@ -330,6 +330,22 @@ function infoCarreira(ev) {
   return { car, temporada, dia: inteiro(ev.dia, 0, 999), comp: texto(ev.comp, 10), clube: texto(ev.clube, 60) };
 }
 
+// partida online, para o HISTÓRICO: as duplas (nomes como estavam na quadra), o placar de cada set, quantos sets e pontos, e a sala
+function detalhesOnline(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const nomes = (v) => (Array.isArray(v) ? v : []).slice(0, 2).map((n) => texto(n, 16).replace(/[<>&"'`]/g, "").trim() || "CPU");
+  const sets = (Array.isArray(o.sets) ? o.sets : []).slice(0, 5)
+    .filter((x) => Array.isArray(x) && x.length === 2 && x.every((v) => Number.isInteger(v) && v >= 0 && v <= LIMITE.placarMax));
+  return { nos: nomes(o.nos), eles: nomes(o.eles), sets, ns: [1, 3, 5].includes(o.ns) ? o.ns : 1,
+    pts: inteiro(o.pts ?? 5, 3, 18), sala: texto(o.sala, 24).replace(/[<>&"'`]/g, "") };
+}
+// as últimas partidas online do jogador (aba Histórico do online)
+async function historicoOnline(sql, j) {
+  const r = await sql.query(`SELECT pt_jogador, pt_adversario, venceu, adversario, detalhes->'on' AS hist, criado_em
+    FROM partidas WHERE jogador_id = $1 AND tipo = 'online' ORDER BY criado_em DESC LIMIT 40`, [j.id]);
+  return r.map((p) => ({ pj: p.pt_jogador, pa: p.pt_adversario, v: !!p.venceu, adv: p.adversario || "", on: p.hist || null, em: p.criado_em }));
+}
+
 async function evento(sql, j, ev) {
   ev = objeto(ev, 4000);
   const tipo = String(ev.tipo || "");
@@ -357,6 +373,7 @@ async function evento(sql, j, ev) {
     }
     if (venceu && novo.dia_vitoria !== hoje) { xp *= 2; moedas += 50; novo.dia_vitoria = hoje; } // 1ª vitória do dia
     let detalhes = {};
+    if (modo === "online") { const on = detalhesOnline(ev.on); if (on) detalhes.on = on; } // para o histórico do online
     if (modo === "carreira") {
       const c = infoCarreira(ev); detalhes = { car: c.car, dia: c.dia }; comp = c.comp || null; temp = c.temporada;
       const sal = inteiro(ev.salario, 0, LIMITE.salarioMax); moedas += sal; detalhes.salario = sal;
@@ -484,6 +501,10 @@ export async function api(req, env) {
     if (rota === "evento" && req.method === "POST") {
       const j = await jogadorDaSessao(sql, req);
       return json(await evento(sql, j, await corpoJson(req)));
+    }
+    if (rota === "historico" && req.method === "GET") {
+      const j = await jogadorDaSessao(sql, req);
+      return json({ partidas: await historicoOnline(sql, j) });
     }
     if (rota === "sair" && req.method === "POST") {
       const m = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);

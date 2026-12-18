@@ -180,7 +180,8 @@ function step(dt){
     }
   }
   if(S.state==='point'&&(S.timer-=dt)<=0){
-    if(S.ps>=ptsAlvo()||S.cs>=ptsAlvo()){
+    const fs=ONL.on?checaSetOnline():null;if(fs==='set')novoSetOnline();
+    if(ONL.on?fs==='fim':(S.ps>=WIN||S.cs>=WIN)){
       if(TOR_.on){S.state='over';torneioFim()}else if(CR.jogo){S.state='over';carreiraFim()}else{
       S.state='over';
       if(ONL.on)fimPartidaOnline();
