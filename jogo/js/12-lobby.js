@@ -157,7 +157,7 @@ function lobbyTiles(){try{
     $('carbody').innerHTML=`<img class="esc" src="${tUrl(CAR.clube)}" alt=""><div class="cinfo"><b>${c.nome}</b>
       <span>${CAR.fim?'Temporada encerrada · '+CAR.pos+'º '+compNo('liga'):jogou?carPos()+'º '+compNo('liga'):'Dia '+CAR.dia+' de '+CAR.cal.length}</span>
       ${pg?`<div class="cprox2">${pa!=null?`<img class="esc p" src="${tUrl(pa)}" alt="">`:''}${pg.d===CAR.dia?'Hoje':'Próximo'}: ${pa!=null?'x '+T(pa).sig:'a definir'} · ${compCurto(pg.c)}</div>`:''}</div>`;
-    $('carrod').textContent=CAR.fim?'Janela de transferências aberta'+(CAR.propostas&&CAR.propostas.length?' · '+CAR.propostas.length+(CAR.propostas.length>1?' propostas':' proposta'):''):'Entrosamento '+CAR.ent+(CAR.pedido?' · pediu para sair':'');$('carcta').textContent='Continuar ▸'}
+    $('carrod').textContent=CAR.fim?'Janela de transferências aberta'+(CAR.propostas&&CAR.propostas.length?' · '+CAR.propostas.length+(CAR.propostas.length>1?' propostas':' proposta'):''):(CAR.pedido?'Pediu para sair':'');$('carcta').textContent='Continuar ▸'}
   else{$('carsub').textContent='As principais ligas do mundo';
     $('carbody').innerHTML=FOTO_OK.car?'':'<div class="escs">'+clubesDa('bra').map(k=>`<img class="esc m" src="${escImgC(ESC_CLUBE(k))}" alt="">`).join('')+'</div>';
     $('carrod').textContent='Escolha o seu clube';$('carcta').textContent='Começar ▸'}
