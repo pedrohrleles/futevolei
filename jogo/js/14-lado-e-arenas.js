@@ -343,4 +343,4 @@ function setLuz(n){
   document.body.style.background=n?'#060b18':'#0b3d5c';
 }
 document.querySelectorAll('#arena .ar').forEach(b=>b.addEventListener('click',()=>setArena(b.dataset.m)));
-{let m='dia';try{m=localStorage.getItem(ARENA_KEY)||'dia'}catch(e){}setArena(m)}
+/* (a arena salva é montada no fim do carregamento, em 22-loop.js, depois de acertar as cores da cena: se montasse aqui, as cores dela eram convertidas duas vezes e tudo ficava escuro) */

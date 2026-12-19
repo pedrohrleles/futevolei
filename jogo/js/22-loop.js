@@ -31,4 +31,5 @@ last=t;
 (function linearizaCena(){const vistos=new Set();scene.traverse(o=>{const ms=Array.isArray(o.material)?o.material:[o.material];
   for(const m of ms){if(!m||vistos.has(m)||m.userData.u)continue;vistos.add(m);if(m.color)lin(m.color);if(m.emissive)lin(m.emissive);
     for(const k of['map','emissiveMap'])if(m[k]){m[k].encoding=THREE.sRGBEncoding;m[k].needsUpdate=true}m.needsUpdate=true}})})();
+{let m='dia';try{m=localStorage.getItem(ARENA_KEY)||'dia'}catch(e){}setArena(m)} // arena escolhida da última vez (só agora, com as cores da cena já acertadas)
 aplicaTeclas();desenhaBolas();hud();perfilLobby();P.x=0;P.z=6*F;wrap.classList.add('nolobby');requestAnimationFrame(loop);
