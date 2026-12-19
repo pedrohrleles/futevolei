@@ -406,7 +406,7 @@ function ptsHtml(v,o){return`<button class="sa" data-o="${o}" data-d="-1"${v<=3?
 // arena e bola da partida (o dono troca com as setas)
 function cfgHtml(host){const a=ONL.cfg.arena,b=BOLAS.find(x=>x.id===ONL.cfg.bola)||BOLAS[0],ia=fotoArena(a);
   const set=(o,d)=>host?`<button class="sa" data-o="${o}" data-d="${d}" aria-label="${d<0?'Anterior':'Próxima'}">${d<0?'‹':'›'}</button>`:'';
-  return`<div class="cfg2"><div class="tile arena${a==='noite'?' noite':''}"><span class="bg"${ia?` style="background-image:url(${ia})"`:''}></span>${set('arena',-1)}<span class="lb"><small>Arena</small><b>${ARENA_NOME[a]||'Arena Sol'}</b></span>${set('arena',1)}</div>
+  return`<div class="cfg2"><div class="tile arena${a==='noite'?' noite':''}"><span class="bg"${ia?` style="background-image:url(${ia})"`:''}></span>${set('arena',-1)}<span class="lb"><small>Arena</small><b>${ARENA_NOME[a]||'Arena Dia'}</b></span>${set('arena',1)}</div>
     <div class="par"><div class="tile mini bola"><small>Bola</small><div class="ln">${set('bola',-1)}<img src="${fotoBola(b.id)}" alt="">${set('bola',1)}</div><b>${escH(b.nome)}</b></div>
     <div class="tile mini pontos"><small>Partida</small>
       <div class="ln2"><em>Pontos</em>${set('pts',-1)}<span class="nr">${ONL.cfg.pts||WIN}</span>${set('pts',1)}</div>

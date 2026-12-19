@@ -22,7 +22,7 @@ const inicio = Date.now();
 
 // endereço normal (sem WebSocket): /salas = a lista de salas abertas (para o jogo mostrar);
 // qualquer outro = uma página simples para saber se o servidor está no ar
-const ARENAS = { dia: 'Arena Sol', noite: 'Arena Noite', praia: 'Praia', condominio: 'Condomínio' };
+const ARENAS = { dia: 'Arena Dia', noite: 'Arena Noite', praia: 'Praia', condominio: 'Condomínio' };
 function listaSalas() {
   const L = [];
   for (const [cod, s] of salas) if (s.jog.length) L.push({ id: cod, nome: s.nome || 'Sala', senha: !!s.senha, n: s.jog.length, max: MAX_POR_SALA,

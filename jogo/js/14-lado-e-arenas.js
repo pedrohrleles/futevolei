@@ -35,9 +35,10 @@ function linGrupo(g){const vistos=new Set();g.traverse(o=>{const ms=Array.isArra
     for(const k of['map','emissiveMap'])if(m[k]){m[k].encoding=THREE.sRGBEncoding;m[k].needsUpdate=true}m.needsUpdate=true}})}
 const rnd2=(a,b)=>a+Math.random()*(b-a);
 // a mesma areia da quadra num pedaço de outro tamanho, com o grão do mesmo tamanho (a textura repete proporcionalmente)
-function areiaMat(w,d){const m=sand.material.clone();m.userData.linear=true;
-  for(const k of['map','normalMap'])if(sand.material[k]){const t=sand.material[k].clone();t.needsUpdate=true;t.repeat.set(sand.material[k].repeat.x*w/130,sand.material[k].repeat.y*d/130);m[k]=t}
-  return m}
+function areiaMat(w,d,branca){const m=sand.material.clone();m.userData.linear=true;
+  if(branca)m.color=lin(new THREE.Color(0xd3cfc6));
+  for(const k of['map','normalMap'])if(sand.material[k]){const t=(branca&&k==='map'?AREIA.branca():sand.material[k]).clone();t.needsUpdate=true;t.repeat.set(sand.material[k].repeat.x*w/130,sand.material[k].repeat.y*d/130);m[k]=t}
+  return AREIA.semRepetir(m)}
 // ---- texturas mais realistas (desenhadas aqui mesmo, sem baixar imagens) ----
 // manchas suaves (sujeira, umidade, variação de tinta) e grão fino
 function manchas(q,w,h,n,cor,a0,a1,r0,r1){for(let i=0;i<n;i++){const x=rnd2(0,w),y=rnd2(0,h),r=rnd2(r0,r1),g=q.createRadialGradient(x,y,0,x,y,r);
@@ -179,7 +180,7 @@ function montaCondominio(){
   const piso=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({map:pisoT,roughness:.92}));piso.rotation.x=-Math.PI/2;piso.position.y=-.01;piso.receiveShadow=true;g.add(piso);
   const AW=HW+3.6,AL=HL+4.2;sand.material.userData.linear=true;
   // a mesma areia da quadra, com a textura no mesmo tamanho de grão (a caixa é menor que o areal do estádio)
-  const am=areiaMat(2*AW,2*AL);
+  const am=areiaMat(2*AW,2*AL,true); /* areia branca (artificial) */
   const areia=new THREE.Mesh(new THREE.PlaneGeometry(2*AW,2*AL),am);areia.rotation.x=-Math.PI/2;areia.position.y=.006;areia.receiveShadow=true;g.add(areia);
   const mad=M(0x8a5a2b),guia=new THREE.MeshStandardMaterial({color:0xc9c3b8,roughness:.95});
   // meio-fio de concreto em volta da areia: as laterais vão de ponta a ponta e as cabeceiras encaixam entre elas (cantos fechados)

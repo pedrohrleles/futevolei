@@ -3,7 +3,7 @@
 
 // ===== estádio =====
 // as arenas do jogo (o cenário de cada uma é montado em 14-lado-e-arenas.js)
-const ARENAS=[{id:'dia',nome:'Arena Sol',sub:'De dia, céu aberto'},{id:'noite',nome:'Arena Noite',sub:'Sob os refletores'},
+const ARENAS=[{id:'dia',nome:'Arena Dia',sub:'De dia, céu aberto'},{id:'noite',nome:'Arena Noite',sub:'Sob os refletores'},
   {id:'praia',nome:'Praia',sub:'Pé na areia, beira-mar'},{id:'condominio',nome:'Condomínio',sub:'A quadra do prédio'}];
 const arenaOk=m=>ARENAS.some(a=>a.id===m)?m:'dia';
 const nomeArena=m=>(ARENAS.find(a=>a.id===m)||ARENAS[0]).nome;
@@ -44,37 +44,66 @@ scene.add(AMB.skyM);
 // do relevo de luz (normal map) — ondulações de areia fofa em várias escalas, covinhas de pisadas e grãos — e da cor que
 // clareia nas cristas e escurece nas baixadas, com grãos claros/escuros e conchinhas
 const AREIA=(()=>{const S=1024,h=new Float32Array(S*S),md=(v,n)=>((v%n)+n)%n;
-  const ruido=(cel,amp)=>{const n=S/cel,gr=new Float32Array(n*n);for(let i=0;i<n*n;i++)gr[i]=Math.random();
+  // ruído suave que se repete sem emenda (cel = tamanho da mancha em pixels); soma em 'o' com peso amp
+  const ruido=(cel,amp,o=h)=>{const n=S/cel,gr=new Float32Array(n*n);for(let i=0;i<n*n;i++)gr[i]=Math.random();
     for(let y=0;y<S;y++){const fy=y/cel,y0=fy|0,ty=fy-y0,sy=ty*ty*(3-2*ty),r0=(y0%n)*n,r1=((y0+1)%n)*n;
       for(let x=0;x<S;x++){const fx=x/cel,x0=fx|0,tx=fx-x0,sx=tx*tx*(3-2*tx),c0=x0%n,c1=(x0+1)%n;
-        const a=gr[r0+c0]+(gr[r0+c1]-gr[r0+c0])*sx,b=gr[r1+c0]+(gr[r1+c1]-gr[r1+c0])*sx;h[y*S+x]+=amp*(a+(b-a)*sy)}}};
-  ruido(256,1);ruido(128,.55);ruido(64,.32);ruido(32,.18);ruido(16,.1);ruido(8,.06);ruido(4,.05);ruido(2,.035);
-  // pisadas: covinhas ovais com a borda um pouco levantada (areia empurrada)
-  for(let k=0;k<40;k++){const cx=Math.random()*S,cy=Math.random()*S,r=7+Math.random()*9,an=Math.random()*6.28,ca=Math.cos(an),sa=Math.sin(an),R=Math.ceil(r*1.9);
-    for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const u=(dx*ca+dy*sa)/(r*1.45),v=(-dx*sa+dy*ca)/r,q=Math.sqrt(u*u+v*v);
-      if(q<1.3){const k2=md((cy+dy)|0,S)*S+md((cx+dx)|0,S);h[k2]+=q<1?-.17*Math.cos(q*Math.PI/2):.05*Math.sin((q-1)/.3*Math.PI)}}}
+        const a=gr[r0+c0]+(gr[r0+c1]-gr[r0+c0])*sx,b=gr[r1+c0]+(gr[r1+c1]-gr[r1+c0])*sx;o[y*S+x]+=amp*(a+(b-a)*sy)}}};
+  // base: areia fofa, ondulada em várias escalas
+  ruido(256,1);ruido(128,.55);ruido(64,.3);ruido(32,.16);ruido(16,.08);ruido(8,.05);ruido(4,.04);ruido(2,.03);
+  // pisoteio: baixadas irregulares e suaves (como areia remexida por pés), com borda arredondada — na quadra inteira
+  const pis=new Float32Array(S*S);ruido(64,1,pis);ruido(32,.5,pis);ruido(16,.25,pis);
+  const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+  for(let i=0;i<S*S;i++){const p=pis[i]/1.75,cova=ss(.42,.78,p),borda=ss(.3,.45,p)*(1-ss(.45,.6,p));h[i]+=-cova*.34+borda*.07}
   let mn=1e9,mx=-1e9;for(const v of h){if(v<mn)mn=v;if(v>mx)mx=v}for(let i=0;i<h.length;i++)h[i]=(h[i]-mn)/(mx-mn);
   // cor: base areia; cristas mais claras (secas, pegando sol), baixadas um pouco mais escuras; grãos e conchinhas
   const cc=document.createElement('canvas');cc.width=cc.height=S;const q=cc.getContext('2d'),im=q.createImageData(S,S),d=im.data;
   const base=[214,178,112],claro=[238,212,160],escuro=[186,148,90];
-  for(let i=0;i<S*S;i++){const t=h[i],k=i*4;let c;if(t>.5){const f=(t-.5)*2;c=[0,1,2].map(j=>base[j]+(claro[j]-base[j])*f*.8)}else{const f=(.5-t)*2;c=[0,1,2].map(j=>base[j]+(escuro[j]-base[j])*f*.9)}
+  for(let i=0;i<S*S;i++){const t=h[i],k=i*4;let c;if(t>.5){const f=(t-.5)*2;c=[0,1,2].map(j=>base[j]+(claro[j]-base[j])*f*.8)}else{const f=(.5-t)*2;c=[0,1,2].map(j=>base[j]+(escuro[j]-base[j])*f*.85)}
     const g=(Math.random()-.5)*16;d[k]=c[0]+g;d[k+1]=c[1]+g;d[k+2]=c[2]+g*.8;d[k+3]=255}
   q.putImageData(im,0,0);
   for(let i=0;i<26000;i++){const r=Math.random();q.fillStyle=r<.4?'rgba(150,112,60,.35)':r<.85?'rgba(255,246,222,.45)':r<.97?'rgba(110,84,52,.4)':'rgba(250,250,245,.8)';
     q.fillRect(Math.random()*S,Math.random()*S,Math.random()<.9?1:2,Math.random()<.9?1:2)}
   for(let i=0;i<14;i++){q.fillStyle=Math.random()<.5?'rgba(245,238,225,.9)':'rgba(200,180,150,.85)';q.beginPath();q.ellipse(Math.random()*S,Math.random()*S,1.5+Math.random()*2,1+Math.random(),Math.random()*3,0,7);q.fill()}
   // relevo de luz a partir da altura
-  const cn=document.createElement('canvas');cn.width=cn.height=S;const qn=cn.getContext('2d'),imn=qn.createImageData(S,S),dn=imn.data,K=5.5;
+  const cn=document.createElement('canvas');cn.width=cn.height=S;const qn=cn.getContext('2d'),imn=qn.createImageData(S,S),dn=imn.data,K=8;
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const dx=(h[y*S+md(x+1,S)]-h[y*S+md(x-1,S)])*K,dy=(h[md(y+1,S)*S+x]-h[md(y-1,S)*S+x])*K,L=Math.hypot(dx,dy,1),k=(y*S+x)*4;
     dn[k]=(-dx/L*.5+.5)*255;dn[k+1]=(dy/L*.5+.5)*255;dn[k+2]=(1/L*.5+.5)*255;dn[k+3]=255}
   qn.putImageData(imn,0,0);
   const map=new THREE.CanvasTexture(cc),nor=new THREE.CanvasTexture(cn);
   for(const t of[map,nor]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.repeat.set(14,14)}
-  return{map,nor}})();
+  // versão BRANCA (areia artificial de quadra, ex.: condomínio): mesma textura, quase sem amarelo e mais clara
+  let br=null;const branca=()=>{if(br)return br;const c2=document.createElement('canvas');c2.width=c2.height=S;const q2=c2.getContext('2d');q2.drawImage(cc,0,0);
+    const im2=q2.getImageData(0,0,S,S),e=im2.data;for(let i=0;i<e.length;i+=4){const l=.3*e[i]+.59*e[i+1]+.11*e[i+2];
+      e[i]=Math.min(255,(l+(e[i]-l)*.25)*1.02+4);e[i+1]=Math.min(255,(l+(e[i+1]-l)*.25)*1.02+2);e[i+2]=Math.min(255,(l+(e[i+2]-l)*.25)*1.02)}
+    q2.putImageData(im2,0,0);br=new THREE.CanvasTexture(c2);br.wrapS=br.wrapT=THREE.RepeatWrapping;br.anisotropy=8;br.encoding=THREE.sRGBEncoding;return br};
+  // MÁSCARA de manchas bem grandes: mistura duas leituras da textura (uma girada e em outra escala) e varia o tom,
+  // para a areia não mostrar o "ladrilho" repetido em áreas grandes (praia)
+  const cm=document.createElement('canvas');cm.width=cm.height=256;const qm=cm.getContext('2d'),imm=qm.createImageData(256,256),dm=imm.data;
+  const vn=(cel,seed)=>{const n=256/cel,g=[];for(let i=0;i<n*n;i++)g.push(Math.random());return(x,y)=>{const fx=x/cel,fy=y/cel,x0=fx|0,y0=fy|0,tx=fx-x0,ty=fy-y0,
+    sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),a=g[(y0%n)*n+x0%n],b=g[(y0%n)*n+(x0+1)%n],c=g[((y0+1)%n)*n+x0%n],d=g[((y0+1)%n)*n+(x0+1)%n];return a+(b-a)*sx+(c-a+(a-b+d-c)*sx)*sy}};
+  const n1=vn(64),n2=vn(32),n3=vn(128),n4=vn(32);
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){const k=(y*256+x)*4;dm[k]=(n1(x,y)*.7+n2(x,y)*.3)*255;dm[k+1]=(n3(x,y)*.7+n4(x,y)*.3)*255;dm[k+2]=0;dm[k+3]=255}
+  qm.putImageData(imm,0,0);const mask=new THREE.CanvasTexture(cm);mask.wrapS=mask.wrapT=THREE.RepeatWrapping;
+  // aplica no material (troca a leitura da textura e do relevo no shader)
+  const semRepetir=m=>{m.onBeforeCompile=sh=>{sh.uniforms.tMask={value:mask};
+    sh.fragmentShader='uniform sampler2D tMask;\nfloat aW;\n'+sh.fragmentShader
+      .replace('#include <map_fragment>',`
+        vec2 aUv2=mat2(.8,-.6,.6,.8)*vUv*.61+vec2(.37,.11);
+        aW=smoothstep(.38,.62,texture2D(tMask,vUv*.071).r);
+        vec4 texelColor=mix(texture2D(map,vUv),texture2D(map,aUv2),aW);
+        texelColor=mapTexelToLinear(texelColor);
+        texelColor.rgb*=.9+.2*texture2D(tMask,vUv*.027+.5).g;
+        diffuseColor*=texelColor;`)
+      .replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;',`
+        vec3 aN1=texture2D(normalMap,vUv).xyz*2.-1.,aN2=texture2D(normalMap,mat2(.8,-.6,.6,.8)*vUv*.61+vec2(.37,.11)).xyz*2.-1.;
+        aN2.xy=mat2(.8,.6,-.6,.8)*aN2.xy;
+        vec3 mapN=normalize(mix(aN1,aN2,aW));`))};m.customProgramCacheKey=()=>'areia-sem-repetir';return m};
+  return{map,nor,branca,semRepetir}})();
 const sandT=AREIA.map;
 // (o material de PBR responde à luz do sol: as ondulações e pisadas ficam com luz e sombra de verdade)
-const sand=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshStandardMaterial({map:AREIA.map,normalMap:AREIA.nor,normalScale:new THREE.Vector2(1.5,1.5),roughness:1,metalness:0,envMapIntensity:.35,color:0xdcd0bd}) /* (cor um tom abaixo: o material novo reflete mais luz que o antigo) */);
-sand.rotation.x=-Math.PI/2;sand.receiveShadow=true;scene.add(sand);
+const sand=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshStandardMaterial({map:AREIA.map,normalMap:AREIA.nor,normalScale:new THREE.Vector2(2,2),roughness:1,metalness:0,envMapIntensity:.35,color:0xdcd0bd}) /* (cor um tom abaixo: o material novo reflete mais luz que o antigo) */);
+AREIA.semRepetir(sand.material);sand.rotation.x=-Math.PI/2;sand.receiveShadow=true;scene.add(sand);
 
 // placas de publicidade em volta da quadra (VERSE, IP Control, Polaris RH)
 const _PL0=scene.children.length; // (o que vem daqui até a cadeira do juiz é o ESTÁDIO: some nas arenas praia e condomínio)
