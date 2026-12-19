@@ -34,6 +34,10 @@ function linGrupo(g){const vistos=new Set();g.traverse(o=>{const ms=Array.isArra
   for(const m of ms){if(!m||vistos.has(m)||m.userData.linear)continue;vistos.add(m);m.userData.linear=true;if(m.color)lin(m.color);if(m.emissive)lin(m.emissive);
     for(const k of['map','emissiveMap'])if(m[k]){m[k].encoding=THREE.sRGBEncoding;m[k].needsUpdate=true}m.needsUpdate=true}})}
 const rnd2=(a,b)=>a+Math.random()*(b-a);
+// a mesma areia da quadra num pedaço de outro tamanho, com o grão do mesmo tamanho (a textura repete proporcionalmente)
+function areiaMat(w,d){const m=sand.material.clone();m.userData.linear=true;
+  for(const k of['map','normalMap'])if(sand.material[k]){const t=sand.material[k].clone();t.needsUpdate=true;t.repeat.set(sand.material[k].repeat.x*w/130,sand.material[k].repeat.y*d/130);m[k]=t}
+  return m}
 // ---- texturas mais realistas (desenhadas aqui mesmo, sem baixar imagens) ----
 // manchas suaves (sujeira, umidade, variação de tinta) e grão fino
 function manchas(q,w,h,n,cor,a0,a1,r0,r1){for(let i=0;i<n;i++){const x=rnd2(0,w),y=rnd2(0,h),r=rnd2(r0,r1),g=q.createRadialGradient(x,y,0,x,y,r);
@@ -109,7 +113,7 @@ function montaPraia(){
   sand.material.userData.linear=true; // (a areia da quadra já está pronta)
   const g=new THREE.Group();
   // areia até o mar e o mar com ondas (a textura anda devagar) e espuma na beira
-  const areia2=new THREE.Mesh(new THREE.PlaneGeometry(700,300),sand.material);areia2.rotation.x=-Math.PI/2;areia2.position.set(0,-.02,40);areia2.receiveShadow=true;g.add(areia2);
+  const areia2=new THREE.Mesh(new THREE.PlaneGeometry(700,300),areiaMat(700,300));areia2.rotation.x=-Math.PI/2;areia2.position.set(0,-.02,40);areia2.receiveShadow=true;g.add(areia2);
   const molT=tex(8,128,(q,w,h)=>{const gr=q.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(140,108,66,.95)');gr.addColorStop(.6,'rgba(170,135,85,.55)');gr.addColorStop(1,'rgba(200,165,110,0)');q.fillStyle=gr;q.fillRect(0,0,w,h)});
   const molhada=new THREE.Mesh(new THREE.PlaneGeometry(700,14),new THREE.MeshStandardMaterial({map:molT,transparent:true,depthWrite:false,roughness:.45})); /* areia molhada: escura na beira, sumindo para o seco */molhada.rotation.x=-Math.PI/2;molhada.position.set(0,.004,-54);g.add(molhada);
   // mar: turquesa perto da praia, azul fundo mais longe; o brilho vem do relevo das ondinhas (que anda devagar)
@@ -175,7 +179,7 @@ function montaCondominio(){
   const piso=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({map:pisoT,roughness:.92}));piso.rotation.x=-Math.PI/2;piso.position.y=-.01;piso.receiveShadow=true;g.add(piso);
   const AW=HW+3.6,AL=HL+4.2;sand.material.userData.linear=true;
   // a mesma areia da quadra, com a textura no mesmo tamanho de grão (a caixa é menor que o areal do estádio)
-  const am=sand.material.clone();am.userData.linear=true;for(const k of['map','bumpMap'])if(sand.material[k]){const t=sand.material[k].clone();t.needsUpdate=true;t.repeat.set(sand.material[k].repeat.x*2*AW/130,sand.material[k].repeat.y*2*AL/130);am[k]=t}
+  const am=areiaMat(2*AW,2*AL);
   const areia=new THREE.Mesh(new THREE.PlaneGeometry(2*AW,2*AL),am);areia.rotation.x=-Math.PI/2;areia.position.y=.006;areia.receiveShadow=true;g.add(areia);
   const mad=M(0x8a5a2b),guia=new THREE.MeshStandardMaterial({color:0xc9c3b8,roughness:.95});
   // meio-fio de concreto em volta da areia: as laterais vão de ponta a ponta e as cabeceiras encaixam entre elas (cantos fechados)

@@ -40,16 +40,40 @@ scene.add(AMB.skyM);
     g.fillStyle='#f3efe2';g.beginPath();g.arc(64,64,22,0,7);g.fill();g.fillStyle='rgba(180,175,160,.35)';for(const [x,y,r] of[[58,58,5],[71,67,4],[62,73,3]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}});
   AMB.moon=new THREE.Sprite(new THREE.SpriteMaterial({map:t,fog:false,depthWrite:false}));AMB.moon.position.set(40,165,-250);AMB.moon.scale.set(40,40,1);AMB.moon.visible=false;scene.add(AMB.moon);
 }
-// areia com relevo (grãos e pisadas)
-const sandT=tex(512,512,(g,w,h)=>{g.fillStyle='#d9b06c';g.fillRect(0,0,w,h);
-  for(let i=0;i<22000;i++){const r=Math.random();g.fillStyle=r<.45?'rgba(160,118,62,.2)':r<.9?'rgba(255,240,205,.28)':'rgba(120,90,50,.22)';g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*1.5,1+Math.random()*1.5)}
-  for(let i=0;i<120;i++){const x=Math.random()*w,y=Math.random()*h;g.fillStyle='rgba(150,108,58,.12)';g.beginPath();g.ellipse(x,y,7+Math.random()*7,4+Math.random()*4,Math.random()*3,0,7);g.fill()}});
-sandT.wrapS=sandT.wrapT=THREE.RepeatWrapping;sandT.repeat.set(14,14);
-const sandB=tex(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);
-  for(let i=0;i<9000;i++){g.fillStyle=Math.random()<.5?'#6a6a6a':'#9a9a9a';g.fillRect(Math.random()*w,Math.random()*h,1.5,1.5)}
-  for(let i=0;i<70;i++){const x=Math.random()*w,y=Math.random()*h,r=5+Math.random()*7;const gr=g.createRadialGradient(x,y,1,x,y,r);gr.addColorStop(0,'#4a4a4a');gr.addColorStop(1,'rgba(128,128,128,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}});
-sandB.wrapS=sandB.wrapT=THREE.RepeatWrapping;sandB.repeat.set(28,28);
-const sand=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshPhongMaterial({map:sandT,bumpMap:sandB,bumpScale:.06,shininess:0,specular:0x000000}));
+// AREIA: textura e relevo gerados aqui (1 bloco = ~9 m). Sem montinhos de verdade (o chão continua plano): o EFEITO vem
+// do relevo de luz (normal map) — ondulações de areia fofa em várias escalas, covinhas de pisadas e grãos — e da cor que
+// clareia nas cristas e escurece nas baixadas, com grãos claros/escuros e conchinhas
+const AREIA=(()=>{const S=1024,h=new Float32Array(S*S),md=(v,n)=>((v%n)+n)%n;
+  const ruido=(cel,amp)=>{const n=S/cel,gr=new Float32Array(n*n);for(let i=0;i<n*n;i++)gr[i]=Math.random();
+    for(let y=0;y<S;y++){const fy=y/cel,y0=fy|0,ty=fy-y0,sy=ty*ty*(3-2*ty),r0=(y0%n)*n,r1=((y0+1)%n)*n;
+      for(let x=0;x<S;x++){const fx=x/cel,x0=fx|0,tx=fx-x0,sx=tx*tx*(3-2*tx),c0=x0%n,c1=(x0+1)%n;
+        const a=gr[r0+c0]+(gr[r0+c1]-gr[r0+c0])*sx,b=gr[r1+c0]+(gr[r1+c1]-gr[r1+c0])*sx;h[y*S+x]+=amp*(a+(b-a)*sy)}}};
+  ruido(256,1);ruido(128,.55);ruido(64,.32);ruido(32,.18);ruido(16,.1);ruido(8,.06);ruido(4,.05);ruido(2,.035);
+  // pisadas: covinhas ovais com a borda um pouco levantada (areia empurrada)
+  for(let k=0;k<40;k++){const cx=Math.random()*S,cy=Math.random()*S,r=7+Math.random()*9,an=Math.random()*6.28,ca=Math.cos(an),sa=Math.sin(an),R=Math.ceil(r*1.9);
+    for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const u=(dx*ca+dy*sa)/(r*1.45),v=(-dx*sa+dy*ca)/r,q=Math.sqrt(u*u+v*v);
+      if(q<1.3){const k2=md((cy+dy)|0,S)*S+md((cx+dx)|0,S);h[k2]+=q<1?-.17*Math.cos(q*Math.PI/2):.05*Math.sin((q-1)/.3*Math.PI)}}}
+  let mn=1e9,mx=-1e9;for(const v of h){if(v<mn)mn=v;if(v>mx)mx=v}for(let i=0;i<h.length;i++)h[i]=(h[i]-mn)/(mx-mn);
+  // cor: base areia; cristas mais claras (secas, pegando sol), baixadas um pouco mais escuras; grãos e conchinhas
+  const cc=document.createElement('canvas');cc.width=cc.height=S;const q=cc.getContext('2d'),im=q.createImageData(S,S),d=im.data;
+  const base=[214,178,112],claro=[238,212,160],escuro=[186,148,90];
+  for(let i=0;i<S*S;i++){const t=h[i],k=i*4;let c;if(t>.5){const f=(t-.5)*2;c=[0,1,2].map(j=>base[j]+(claro[j]-base[j])*f*.8)}else{const f=(.5-t)*2;c=[0,1,2].map(j=>base[j]+(escuro[j]-base[j])*f*.9)}
+    const g=(Math.random()-.5)*16;d[k]=c[0]+g;d[k+1]=c[1]+g;d[k+2]=c[2]+g*.8;d[k+3]=255}
+  q.putImageData(im,0,0);
+  for(let i=0;i<26000;i++){const r=Math.random();q.fillStyle=r<.4?'rgba(150,112,60,.35)':r<.85?'rgba(255,246,222,.45)':r<.97?'rgba(110,84,52,.4)':'rgba(250,250,245,.8)';
+    q.fillRect(Math.random()*S,Math.random()*S,Math.random()<.9?1:2,Math.random()<.9?1:2)}
+  for(let i=0;i<14;i++){q.fillStyle=Math.random()<.5?'rgba(245,238,225,.9)':'rgba(200,180,150,.85)';q.beginPath();q.ellipse(Math.random()*S,Math.random()*S,1.5+Math.random()*2,1+Math.random(),Math.random()*3,0,7);q.fill()}
+  // relevo de luz a partir da altura
+  const cn=document.createElement('canvas');cn.width=cn.height=S;const qn=cn.getContext('2d'),imn=qn.createImageData(S,S),dn=imn.data,K=5.5;
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const dx=(h[y*S+md(x+1,S)]-h[y*S+md(x-1,S)])*K,dy=(h[md(y+1,S)*S+x]-h[md(y-1,S)*S+x])*K,L=Math.hypot(dx,dy,1),k=(y*S+x)*4;
+    dn[k]=(-dx/L*.5+.5)*255;dn[k+1]=(dy/L*.5+.5)*255;dn[k+2]=(1/L*.5+.5)*255;dn[k+3]=255}
+  qn.putImageData(imn,0,0);
+  const map=new THREE.CanvasTexture(cc),nor=new THREE.CanvasTexture(cn);
+  for(const t of[map,nor]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.repeat.set(14,14)}
+  return{map,nor}})();
+const sandT=AREIA.map;
+// (o material de PBR responde à luz do sol: as ondulações e pisadas ficam com luz e sombra de verdade)
+const sand=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshStandardMaterial({map:AREIA.map,normalMap:AREIA.nor,normalScale:new THREE.Vector2(1.5,1.5),roughness:1,metalness:0,envMapIntensity:.35,color:0xdcd0bd}) /* (cor um tom abaixo: o material novo reflete mais luz que o antigo) */);
 sand.rotation.x=-Math.PI/2;sand.receiveShadow=true;scene.add(sand);
 
 // placas de publicidade em volta da quadra (VERSE, IP Control, Polaris RH)
