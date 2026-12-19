@@ -157,3 +157,7 @@ O login pede nickname e senha. Tudo do jogador fica num banco **Postgres** no **
 - Onde não há servidor (a prévia no Claude ou o arquivo aberto direto), o jogo funciona sem conta, como antes.
 
 Depois de mexer no servidor: `cd online`, `npm install` (só quando mudar o package.json) e `npx wrangler deploy`.
+
+## Créditos
+
+- Coqueiro 3D: "Palm Tree Realistic" de 00amza (https://sketchfab.com/00amza), licença Creative Commons Attribution (CC BY 4.0). Usado na arena Praia (`jogo/assets/modelos/coqueiro.json`; a textura foi reduzida para ficar mais leve).

@@ -101,6 +101,23 @@ function coqueiro(x,z,H,ang,giro){
     const f=new THREE.Mesh(geo,folhaM);f.position.copy(topo);f.rotation.order='YXZ';f.rotation.set(-Math.PI/2+rnd2(.25,.6),k/9*Math.PI*2+rnd2(-.2,.2),0);g.add(f)}
   for(let k=0;k<4;k++){const c=malha(new THREE.SphereGeometry(.16,8,6),M(0x5a3d1e));c.position.copy(topo).add(new THREE.Vector3(Math.cos(k*1.6)*.25,-.25,Math.sin(k*1.6)*.25));g.add(c)}
   return g}
+// COQUEIRO 3D (modelo "Palm Tree Realistic" de 00amza, Sketchfab, licença CC BY — crédito no README):
+// carrega uma vez; a geometria fica com a base do tronco no chão (0,0,0) e altura de ~7 m
+function carregaCoqueiro(){if(carregaCoqueiro.p)return carregaCoqueiro.p;
+  return carregaCoqueiro.p=fetch('assets/modelos/coqueiro.json').then(r=>r.json()).then(j=>new Promise((ok,no)=>{const b=atob(j.glb),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    new THREE.GLTFLoader().parse(u.buffer,'',g=>{let ms=null;g.scene.updateMatrixWorld(true);
+      g.scene.traverse(o=>{if(o.isMesh&&!ms){const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);ms={geo,mat:o.material}}});if(!ms)return no();
+      const p=ms.geo.attributes.position;let y0=1e9;for(let i=0;i<p.count;i++)y0=Math.min(y0,p.getY(i));
+      let sx=0,sz=0,n=0;for(let i=0;i<p.count;i++)if(p.getY(i)<y0+.4){sx+=p.getX(i);sz+=p.getZ(i);n++}
+      ms.geo.translate(-sx/n,-y0,-sz/n);ms.geo.computeBoundingBox();ms.alt=ms.geo.boundingBox.max.y;
+      const m=ms.mat;m.roughness=.85;m.metalness=0;m.alphaTest=.45;m.transparent=false;m.side=THREE.DoubleSide;m.envMapIntensity=.6;m.userData.linear=true;ok(ms)},no)}));}
+// vários coqueiros do modelo 3D numa malha só (leve): [x,z,altura,inclinação,giro]
+function coqueiros3D(lista){const g=new THREE.Group();
+  carregaCoqueiro().then(ms=>{const im=new THREE.InstancedMesh(ms.geo,ms.mat,lista.length),mx=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+    lista.forEach(([x,z,h,a,r],i)=>{const k=h/ms.alt;mx.compose(new THREE.Vector3(x,0,z),q.setFromEuler(e.set(0,r,a*.35,'YXZ')),new THREE.Vector3(k,k,k));im.setMatrixAt(i,mx)});
+    im.castShadow=true;im.receiveShadow=true;g.add(im)})
+  .catch(()=>{for(const [x,z,h,a,r] of lista)g.add(coqueiro(x,z,h,a,r))}); // sem o modelo: coqueiro desenhado aqui mesmo
+  return g}
 // guarda-sol listrado e duas cadeiras de praia
 function guardaSol(x,z,c1,c2){const g=new THREE.Group();g.position.set(x,0,z);
   const t=tex(256,32,(q,w,h)=>{for(let i=0;i<8;i++){q.fillStyle=i%2?c1:c2;q.fillRect(i*w/8,0,w/8,h)}});
@@ -124,23 +141,33 @@ function montaPraia(){
   const espT=tex(512,32,(q,w,h)=>{q.clearRect(0,0,w,h);for(let i=0;i<40;i++){q.fillStyle=`rgba(255,255,255,${rnd2(.4,.9)})`;q.beginPath();q.ellipse(rnd2(0,w),h/2+rnd2(-6,6),rnd2(10,40),rnd2(2,6),0,0,7);q.fill()}});
   espT.wrapS=THREE.RepeatWrapping;espT.repeat.set(20,1);
   const espuma=new THREE.Mesh(new THREE.PlaneGeometry(900,3),new THREE.MeshBasicMaterial({map:espT,transparent:true,depthWrite:false}));espuma.rotation.x=-Math.PI/2;espuma.position.set(0,.03,-61.5);g.add(espuma);
-  // morros no horizonte (lembra o Rio) e ilhas
-  const morroM=new THREE.MeshLambertMaterial({color:0x2f5a36,flatShading:true});
-  const morro=(x,z,r,h,s)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,9,3),morroM);const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>-h/2+.1)p.setX(i,p.getX(i)*(1+Math.sin(i*1.7)*.12));
-    m.geometry.computeVertexNormals();m.position.set(x,h/2-2,z);m.scale.set(1,1,s);g.add(m)};
-  morro(-190,-300,60,95,.7);morro(-120,-330,40,55,.8);morro(150,-340,30,26,1);morro(210,-300,22,18,1);
   // barquinho à vela lá no fundo
   {const b=new THREE.Group();b.position.set(60,0,-170);b.add(malha(new THREE.BoxGeometry(5,.8,1.6),M(0xffffff),0,.4,0));
    const vs=new THREE.Shape();vs.moveTo(0,0);vs.lineTo(0,6);vs.lineTo(3.2,0);vs.lineTo(0,0);b.add(malha(new THREE.ShapeGeometry(vs),new THREE.MeshLambertMaterial({color:0xfff6e8,side:THREE.DoubleSide}),-.8,.8,0));
    b.add(malha(new THREE.CylinderGeometry(.05,.05,6.4,5),M(0x8a6a45),-.8,3.6,0));g.add(b);g.userData.barco=b}
   // coqueiros nas laterais e no fundo (atrás das placas)
-  for(const [x,z,h,a,r] of [[-12.5,-4,8,.18,.4],[-14,6,9.5,.22,-.3],[-11.5,15,7.5,.15,1],[12.5,-2,8.5,.2,2.6],[14.5,9,9,.24,3.1],[12,17,7,.12,2],
-    [-9,-26,9,.2,-.6],[8,-27,8,.25,3.6],[-22,-20,10,.2,.3],[22,-22,9.5,.18,2.8],[-38,0,10,.25,.1],[38,4,9,.2,3.3],[-38,-14,9,.2,.4],[37,-16,8.5,.2,3],[-17,-32,8,.15,0],[18,-34,10,.22,3]])g.add(coqueiro(x,z,h,a,r));
+  {const L=[ /* (nenhum entre as quadras) */
+    [-9,-26,9,.2,-.6],[8,-27,8,.25,3.6],[-22,-20,10,.2,.3],[22,-22,9.5,.18,2.8],[-38,0,10,.25,.1],[38,4,9,.2,3.3],[-38,-14,9,.2,.4],[37,-16,8.5,.2,3],[-17,-32,8,.15,0],[18,-34,10,.22,3]];g.add(coqueiros3D(L));}
   // guarda-sóis e cadeiras
   // guarda-sóis em fileiras entre a quadra e o mar (como na praia de verdade), cadeiras viradas para a água
-  for(const [x,z,c1] of [[-26,-40,'#e94c49'],[-17,-43,'#1b4fd8'],[-8,-45,'#f5c400'],[2,-46,'#0e9f4f'],[11,-44,'#ff7a1a'],[20,-42,'#e94c89'],[29,-39,'#1b4fd8'],
-      [-21,-31,'#f5c400'],[-12,-33,'#e94c89'],[13,-32,'#e94c49'],[23,-30,'#0e9f4f'],[-16,-21,'#ff7a1a'],[17,-20,'#1b4fd8']])
-    g.add(guardaSol(x+rnd2(-.6,.6),z+rnd2(-.6,.6),c1,'#ffffff'));
+  // (muitos guarda-sóis pela praia inteira, de um lado ao outro: tudo em poucas malhas repetidas, para não pesar)
+  {const cores=['#e94c49','#1b4fd8','#f5c400','#0e9f4f','#ff7a1a','#e94c89'],pos=[];
+   for(const [z0,dx] of[[-46,9],[-37.5,9.5],[-29,10]])for(let x=-118+(z0===-37.5?4.5:0);x<=118;x+=dx){
+     const x1=x+rnd2(-1.4,1.4),z1=z0+rnd2(-1.5,1.5);if(Math.hypot(x1-17,z1+42)<5)continue; /* (lugar do posto de salva-vidas) */pos.push([x1,z1,pos.length%cores.length])}
+   const dm=new THREE.Object3D(),mx=new THREE.Matrix4(),cn=new THREE.Color(),porCor=cores.map(()=>[]);for(const p of pos)porCor[p[2]].push(p);
+   cores.forEach((c,ci)=>{const L=porCor[ci];if(!L.length)return;const t=tex(256,32,(q,w,h)=>{for(let i=0;i<8;i++){q.fillStyle=i%2?c:'#ffffff';q.fillRect(i*w/8,0,w/8,h)}});
+     const im=new THREE.InstancedMesh(new THREE.ConeGeometry(1.5,.5,16,1,true),new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide}),L.length);
+     L.forEach(([x,z],i)=>{dm.position.set(x,2.25,z);dm.rotation.set(0,rnd2(0,6.28),0);dm.updateMatrix();im.setMatrixAt(i,dm.matrix)});im.castShadow=true;g.add(im)});
+   const n=pos.length,haste=new THREE.InstancedMesh(new THREE.CylinderGeometry(.03,.03,2.3,6),M(0xdddddd),n);
+   const assento=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,.05,1.1),M(0xffffff),2*n),encosto=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,.6,.05),M(0xffffff),2*n),pe=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.3,.04),M(0x999999),4*n);
+   const base=new THREE.Object3D(),cad=new THREE.Object3D(),pc=new THREE.Object3D();base.add(cad);cad.add(pc);
+   pos.forEach(([x,z,ci],i)=>{dm.position.set(x,1.15,z);dm.rotation.set(0,0,0);dm.updateMatrix();haste.setMatrixAt(i,dm.matrix);
+     base.position.set(x,0,z);base.rotation.set(0,rnd2(-.3,.3),0);
+     [-1,1].forEach((sg,k)=>{const j=2*i+k;cad.position.set(sg*.7,0,.5);cad.rotation.set(0,Math.PI+sg*.25,0); /* virada para o mar */
+       const set=(m,id,x2,y2,z2,rx)=>{pc.position.set(x2,y2,z2);pc.rotation.set(rx,0,0);base.updateMatrixWorld(true);m.setMatrixAt(id,pc.matrixWorld)};
+       set(assento,j,0,.32,0,0);set(encosto,j,0,.55,-.55,-.5);set(pe,2*j,0,.16,-.45,0);set(pe,2*j+1,0,.16,.45,0);
+       const col=sg<0?cores[ci]:'#ffffff';assento.setColorAt(j,lin(cn.set(col)));encosto.setColorAt(j,lin(cn.set(col)))})});
+   for(const m of[haste,assento,encosto,pe]){m.castShadow=true;g.add(m)}}
   // outras quadras de futevôlei na areia, uma de cada lado (como o society no condomínio): linhas, rede e postes
   net.material.userData.linear=true; // (a rede da quadra principal já está pronta)
   {const lm=new THREE.MeshBasicMaterial({color:0xeeeeee}),pm=M(0x2b5a7a),bm=M(0xffffff);
@@ -148,19 +175,53 @@ function montaPraia(){
      ln(0,-HL,2*HW+.1,.1);ln(0,HL,2*HW+.1,.1);ln(-HW,0,.1,2*HL);ln(HW,0,.1,2*HL);
      const n=net.clone();n.position.set(cx,net.position.y,cz);g.add(n);g.add(malha(new THREE.BoxGeometry(2*HW+1.2,.08,.03),bm,cx,NET,cz));
      for(const sg of[-1,1]){const p=malha(new THREE.CylinderGeometry(.07,.07,2.7,10),pm,cx+sg*(HW+.6),1.35,cz);p.castShadow=true;g.add(p)}};
-   quadra(-25,-4);quadra(25,-4)}
+   quadra(-15,0);quadra(15,0)} /* 4 m de areia entre uma quadra e outra */
   // quiosque de palha à esquerda, no fundo
   {const q=new THREE.Group();q.position.set(-15,0,13);q.rotation.y=.4;
    for(const [x,z] of[[-2,-2],[2,-2],[-2,2],[2,2]])q.add(malha(new THREE.CylinderGeometry(.12,.12,2.8,6),M(0x7a5a38),x,1.4,z));
    const teto=malha(new THREE.ConeGeometry(3.6,1.8,4),M(0xc9a35b),0,3.6,0);teto.rotation.y=Math.PI/4;q.add(teto);
    q.add(malha(new THREE.BoxGeometry(3.6,1.05,1),M(0x8a6a45),0,.52,1.7));q.add(malha(new THREE.BoxGeometry(3.8,.08,1.2),M(0xe8dcc0),0,1.08,1.7));g.add(q)}
   // posto de salva-vidas à direita, perto do mar
-  {const p=new THREE.Group();p.position.set(17,0,-42);p.rotation.y=-.4;
-   for(const [x,z] of[[-1,-1],[1,-1],[-1,1],[1,1]])p.add(malha(new THREE.CylinderGeometry(.08,.08,2.6,6),M(0xdddddd),x,1.3,z));
-   p.add(malha(new THREE.BoxGeometry(2.6,1.6,2.6),M(0xf2f2f2),0,3.4,0));p.add(malha(new THREE.BoxGeometry(2.7,.4,2.7),M(0xe11d2a),0,4.4,0));
-   p.add(malha(new THREE.CylinderGeometry(.03,.03,2.4,5),M(0xcccccc),1.2,5.6,1.2));
+  // (madeira nos pés, deck e rampa; cabine de tábuas pintadas de branco, janelas, telhado vermelho, placa, boia e bandeira)
+  {const p=new THREE.Group();p.position.set(17,0,-42);p.rotation.y=Math.PI; /* porta e rampa viradas para o mar */
+   const madT=tex(128,128,(q,w,h)=>{q.fillStyle='#9a7650';q.fillRect(0,0,w,h);for(let i=0;i<60;i++){q.strokeStyle=`rgba(60,40,20,${rnd2(.1,.3)})`;q.lineWidth=rnd2(.5,1.5);const y=rnd2(0,h);q.beginPath();q.moveTo(0,y);q.bezierCurveTo(w*.3,y+rnd2(-4,4),w*.6,y+rnd2(-4,4),w,y+rnd2(-3,3));q.stroke()}grao(q,w,h,1500,.1)});
+   madT.wrapS=madT.wrapT=THREE.RepeatWrapping;const mad=new THREE.MeshStandardMaterial({map:madT,roughness:.9});
+   const tabT=tex(256,256,(q,w,h)=>{q.fillStyle='#f4f1ea';q.fillRect(0,0,w,h);for(let y=0;y<h;y+=21){q.fillStyle='rgba(90,80,70,.35)';q.fillRect(0,y,w,2);q.fillStyle='rgba(255,255,255,.6)';q.fillRect(0,y+2,w,1)}
+     manchas(q,w,h,25,'120,110,90',.03,.08,10,40);grao(q,w,h,6000,.06)});const tab=new THREE.MeshStandardMaterial({map:tabT,roughness:.8});
+   const verm=new THREE.MeshStandardMaterial({color:0xd9232f,roughness:.6}),vidro=new THREE.MeshStandardMaterial({color:0x1b2a33,roughness:.15,metalness:.3}),branco=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6});
+   const cx=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+   const H=2.6; // altura do deck
+   for(const [x,z] of[[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]])cx(new THREE.BoxGeometry(.2,H,.2),mad,x,H/2,z);
+   for(const sg of[-1,1]){const L=Math.hypot(3,H*.8),an=Math.atan2(H*.8,3); // travas em X nas laterais e atrás
+     cx(new THREE.BoxGeometry(L,.1,.08),mad,sg*1.5,H*.5,0,an,Math.PI/2,0);cx(new THREE.BoxGeometry(L,.1,.08),mad,sg*1.5,H*.5,0,-an,Math.PI/2,0);
+     cx(new THREE.BoxGeometry(L,.1,.08),mad,0,H*.5,1.5,0,0,sg*an)}
+   cx(new THREE.BoxGeometry(3.8,.16,3.8),mad,0,H,0);
+   // grade em volta do deck (na frente e dos lados)
+   for(const [x,z,w,d] of[[0,-1.85,3.8,.08],[-1.85,0,.08,3.8],[1.85,0,.08,3.8]]){cx(new THREE.BoxGeometry(w,.08,d),mad,x,H+.9,z);
+     const n=6;for(let i=0;i<=n;i++){const t=i/n-.5;cx(new THREE.BoxGeometry(.06,.9,.06),mad,x+(w>1?t*w:0),H+.45,z+(d>1?t*d:0))}}
+   // cabine
+   const CH=2.1,cy=H+.08+CH/2;cx(new THREE.BoxGeometry(2.6,CH,2.4),tab,0,cy,.3);
+   cx(new THREE.BoxGeometry(2.1,.8,.04),vidro,0,cy+.25,-.92);cx(new THREE.BoxGeometry(2.2,.08,.1),branco,0,cy-.17,-.94); // janelão para o mar
+   for(const sg of[-1,1])cx(new THREE.BoxGeometry(.04,.7,1.3),vidro,sg*1.32,cy+.25,.3);
+   cx(new THREE.BoxGeometry(.8,1.7,.04),new THREE.MeshStandardMaterial({color:0xb81d27,roughness:.7}),.5,H+.08+.85,1.52); // porta atrás
+   // placa SALVA-VIDAS
+   const plT=tex(512,96,(q,w,h)=>{q.fillStyle='#d9232f';q.fillRect(0,0,w,h);q.fillStyle='#fff';q.font='bold 62px Nunito, Arial, sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('SALVA-VIDAS',w/2,h/2+3)});
+   const plM=new THREE.MeshStandardMaterial({map:plT,roughness:.6});cx(new THREE.BoxGeometry(2.4,.42,.06),plM,0,cy+CH/2-.12,-.95);
+   cx(new THREE.BoxGeometry(2.4,.42,.06),plM,0,cy+CH/2-.12,1.55,0,Math.PI,0); // (também atrás, para quem está na areia)
+   // telhado: pirâmide vermelha com beiral
+   const tet=cx(new THREE.ConeGeometry(2.45,1.1,4),verm,0,H+.08+CH+.55,.3,0,Math.PI/4,0);
+   cx(new THREE.BoxGeometry(3.4,.08,3.2),verm,0,H+.08+CH+.04,.3);
+   // rampa atrás, do deck até a areia, com degraus e corrimão
+   {const L=Math.hypot(H,4.2),an=Math.atan2(H,4.2);const r=new THREE.Group();r.position.set(-.9,H/2,1.9+2.1);r.rotation.x=an;p.add(r);
+    const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;r.add(o)};
+    add(new THREE.BoxGeometry(1.1,.1,L),mad,0,0,0);for(let i=0;i<9;i++)add(new THREE.BoxGeometry(1.1,.06,.08),mad,0,.08,-L/2+.3+i*(L-.6)/8);
+    for(const sg of[-1,1]){add(new THREE.BoxGeometry(.06,.06,L),mad,sg*.55,.9,0);for(let i=0;i<4;i++)add(new THREE.BoxGeometry(.06,.9,.06),mad,sg*.55,.45,-L/2+.2+i*(L-.4)/3)}}
+   // boia laranja pendurada na grade da frente e mastro com bandeira no telhado
+   const boia=cx(new THREE.TorusGeometry(.32,.09,8,16),new THREE.MeshStandardMaterial({color:0xff6a00,roughness:.6}),-1.1,H+.45,-1.92);
+   cx(new THREE.CylinderGeometry(.03,.03,2.2,6),branco,1.1,H+CH+1.1,.3+1);
    const fl=tex(64,32,(q,w,h)=>{q.fillStyle='#e11d2a';q.fillRect(0,0,w,h/2);q.fillStyle='#f5c400';q.fillRect(0,h/2,w,h/2)});
-   p.add(malha(new THREE.PlaneGeometry(1,.6),new THREE.MeshLambertMaterial({map:fl,side:THREE.DoubleSide}),1.7,6.5,1.2));g.add(p)}
+   const band=cx(new THREE.PlaneGeometry(1,.6),new THREE.MeshLambertMaterial({map:fl,side:THREE.DoubleSide}),1.6,H+CH+1.85,1.3);band.castShadow=false;
+   g.add(p)}
   linGrupo(g);
   const ond={t:0};g.userData.tick=dt=>{ond.t+=dt;marN.offset.y=(ond.t*.02)%1;marN.offset.x=Math.sin(ond.t*.07)*.05;espT.offset.x=(ond.t*.006)%1;
     espuma.position.z=-61.5+Math.sin(ond.t*.6)*.8;espuma.material.opacity=.65+.3*Math.sin(ond.t*.6+1);
