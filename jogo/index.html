@@ -82,6 +82,7 @@
   <section class="tab" data-tab="ajustes">
     <div class="cards">
       <button class="cd" id="cfgsom"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><b>Som <em id="cfgsomi">OFF</em></b><small id="cfgsomt">Clique para ligar · atalho M</small></button>
+      <button class="cd" id="cfgnick"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 4v6M17 4v6"/><circle cx="12" cy="15" r="3"/><path d="M7 21a5 5 0 0 1 10 0"/></svg><b>Nomes <em id="cfgnicki">ON</em></b><small id="cfgnickt">Nomes em cima dos jogadores</small></button>
       <button class="cd" id="cfgperf"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><b>Desempenho</b><small id="cfgperft">Painel de fps escondido</small></button>
     </div>
     <h3>Teclas</h3>
@@ -91,6 +92,11 @@
   <small id="load">Carregando jogadores…</small>
 </div></div>
 <div id="fimDlg" class="off" role="dialog" aria-label="Resultado"><div id="fimBox"></div></div>
+<div id="pausa" class="off" role="dialog" aria-label="Pausa"><div id="pzBox">
+  <h2 id="pzTit">Pausa</h2><p id="pzSub"></p>
+  <div id="pzOps"><button id="pzSom">Som <em id="pzSomi">ON</em></button><button id="pzNick">Nomes <em id="pzNicki">ON</em></button><button id="pzTec">Teclas</button></div>
+  <div id="pzTecla" class="off"></div>
+  <div id="pzBtns"><button id="pzSair">Sair da partida</button><button id="pzVolta">Continuar ▸</button></div></div></div>
 <div id="nivelup" class="off" role="dialog" aria-label="Subiu de nível"><div class="nvbox">
   <h2 id="nvtit">Nível 2!</h2><p id="nvsub"></p><div id="nvlista"></div><button id="nvdepois">Depois</button></div></div>
 <div id="onDlg" class="off" role="dialog" aria-label="Online"><div id="onBox"></div></div><div id="ping" class="off"></div>
@@ -161,5 +167,7 @@
 <script src="js/conta-base.js"></script>
 <script src="js/23-conta.js"></script>
 <script src="js/24-clube.js"></script>
+<script src="js/25-nicks.js"></script>
+<script src="js/26-pausa.js"></script>
 </body>
 </html>

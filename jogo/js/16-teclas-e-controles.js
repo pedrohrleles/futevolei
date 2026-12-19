@@ -16,7 +16,7 @@ function nomeTecla(c){if(!c)return'—';if(c.startsWith('Key'))return c.slice(3)
   return({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Espaço',ShiftLeft:'Shift',ShiftRight:'Shift dir.',ControlLeft:'Ctrl',ControlRight:'Ctrl dir.',AltLeft:'Alt',AltRight:'Alt Gr',Enter:'Enter',Tab:'Tab',Backspace:'Apagar',Semicolon:'Ç',Comma:',',Period:'.',Slash:';',Quote:'~',BracketLeft:'´',BracketRight:'[',Backslash:']',Minus:'-',Equal:'='})[c]||c}
 let tecEsperando=null;
 function desenhaTeclas(){
-  const ed=$('tecedit');if(ed)ed.innerHTML=Object.keys(TEC_PAD).map(k=>`<button class="tk${tecEsperando===k?' esperando':''}" data-tec="${k}">${tecEsperando===k?'…':nomeTecla(TEC[k])}</button><span>${TEC_NOME[k]}</span>`).join('')+'<kbd class="fixa">ESC</kbd><span>voltar ao lobby (fixa)</span>';
+  const ed=$('tecedit');if(ed)ed.innerHTML=Object.keys(TEC_PAD).map(k=>`<button class="tk${tecEsperando===k?' esperando':''}" data-tec="${k}">${tecEsperando===k?'…':nomeTecla(TEC[k])}</button><span>${TEC_NOME[k]}</span>`).join('')+'<kbd class="fixa">ESC</kbd><span>pausa (fixa)</span>';
   const mv=['up','left','down','right'].map(d=>nomeTecla(TEC[d])).join('');
   $('help').innerHTML='<table>'+[[mv.length<=4?mv:mv.split('').join(' '),'mover'],[nomeTecla(TEC.set),'levantar (peito, cabeça ou chapa)'],[nomeTecla(TEC.shark),'shark attack'],[nomeTecla(TEC.cab),'cabeçada: toque = pingo, segure = fundo']].map(([k,t])=>`<tr><td><kbd>${k}</kbd></td><td>${t}</td></tr>`).join('')+'</table>';
 }
@@ -43,8 +43,10 @@ function toMenu(){
 }
 // digitando num campo de texto (login, nomes...): o teclado é do campo, não do jogo
 const digitando=e=>{const t=e.target;return !!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)};
-addEventListener('keydown',e=>{if(digitando(e))return;if(ONL.on)ONL.mexeu();if(e.code===TEC.som&&!e.repeat){alternaSom();return}
-  if(e.code==='Escape'){e.preventDefault();return toMenu()}
+addEventListener('keydown',e=>{if(digitando(e))return;const pz=typeof PAUSA!=='undefined'&&PAUSA.on;if(ONL.on&&!pz)ONL.mexeu();
+  if(e.code==='Escape'){e.preventDefault();if(typeof pausaEsc==='function'&&pausaEsc())return;return toMenu()} // na partida, Esc abre/fecha a pausa
+  if(pz)return; // pausado: o teclado não mexe no jogo
+  if(e.code===TEC.som&&!e.repeat){alternaSom();return}
   if(S.state==='edit')return;
   if(map[e.code]){K[map[e.code]]=true;e.preventDefault()}
   if(e.repeat)return;

@@ -258,5 +258,5 @@ function montaJogador(p,look,hi=false){
   let k=+look.pers||0;if(!MODELOS[k])k=MODELOS.findIndex(Boolean);if(k<0||!MODELOS[k])return;
   const M=hi&&MODELOS_HI[k]&&MODELOS_HI[k].g?MODELOS_HI[k]:MODELOS[k];
   makeRig(M.g,p,look,k);p.hi=M!==MODELOS[k];
-  if(p===P){P.rig.root.add(you);you.position.y=2.25}
+  if(p===P)scene.add(you) /* (a seta fica solta na cena e segue a cabeça, igual ao nome: ver 25-nicks.js) */
 }

@@ -16,8 +16,10 @@ const telaConta=document.getElementById.bind(document,'conta');
 function loop(t){const dt=Math.min(.05,(t-last)/1000); // até 20 quadros/s o jogo anda no tempo real (o juiz do online também)
 last=t;
   {const c=telaConta();if(c&&c.classList.contains('on')){requestAnimationFrame(loop);return}}
-  step(dt);aplicaPerf();
+  if(!(typeof PAUSA!=='undefined'&&PAUSA.on&&!ONL.on))step(dt); // pausa contra a CPU: o jogo para (no online continua, com a CPU no seu lugar)
+  aplicaPerf();
   if(RES.quer&&RES.quer!==renderer.getPixelRatio()){renderer.setPixelRatio(RES.quer)}RES.quer=0;
+  if(typeof nicksTick==='function')nicksTick(); // nomes em cima das cabeças
   renderer.render(scene,cam);
   PERF.fr++;const now=performance.now();if(now-PERF.t0>500){const fps=PERF.fr*1000/(now-PERF.t0);$('fps').textContent=Math.round(fps)+' fps'+(RES.cur<RES.max?' · res '+Math.round(RES.cur/RES.max*100)+'%':'');
     // resolução dinâmica: abaixo de 50 fps por 1 s, desenha menos pixels; acima de 58 por 3 s, volta a subir

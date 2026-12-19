@@ -286,7 +286,7 @@ function aplicaSync(m){if(!ONL.on||!Array.isArray(m.b)||m.b.length!==6||m.b.some
   else if(m.est==='saque')serveSetup();
   else{S.state='point';B.live=false;S.timer=Math.max(.2,1.9-(+m.tE||0))} // entre um ponto e outro: o relógio do jogo continua dali
   hud()}
-addEventListener('pointerdown',()=>{if(ONL.on)ONL.mexeu()},true);
+addEventListener('pointerdown',()=>{if(ONL.on&&!(typeof PAUSA!=='undefined'&&PAUSA.on))ONL.mexeu()},true);
 // fim da partida online: tela de resultado com o placar geral (chamado pelo jogo ou pelo aviso do servidor)
 function fimPartidaOnline(){if(!ONL.on)return;S.state='over';B.live=false;
   const [n1,n2]=nomesOnline(),ns=ONL.cfg.sets||1,comSets=ns>1,sp=S.sets.p||0,sc=S.sets.c||0;

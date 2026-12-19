@@ -161,3 +161,4 @@ Depois de mexer no servidor: `cd online`, `npm install` (só quando mudar o pack
 ## Créditos
 
 - Coqueiro 3D: "Palm Tree Realistic" de 00amza (https://sketchfab.com/00amza), licença Creative Commons Attribution (CC BY 4.0). Usado na arena Praia (`jogo/assets/modelos/coqueiro.json`; a textura foi reduzida para ficar mais leve).
+- Árvores 3D: "Tree Animate" de RandyGF (https://sketchfab.com/RandyGF), licença Creative Commons Attribution (CC BY 4.0). Usadas na arena Condomínio (`jogo/assets/modelos/arvores.json`; as 3 árvores foram separadas, simplificadas e com texturas reduzidas).

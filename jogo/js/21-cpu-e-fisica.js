@@ -224,7 +224,7 @@ function step(dt){
     else if(pl===P){const ch=!sw.lob&&(sw.mv==='pingo'||sw.mv==='fundo')&&B.live&&S.state==='play'?chapaDeAtaque(P):null; // passou da cabeça: ainda dá de chapa?
       if(ch)startSwing(P,{...ch,pow:sw.pow});else popPart('Passou!')}
   }
-  you.position.y=(P.rig?2.25:2.3)+Math.sin(performance.now()/250)*.06;you.visible=!vitrine();
+  you.visible=!vitrine();
   {const o=ONL.boff,k=Math.exp(-dt*(ONL.boffK||22));o.x*=k;if(Math.hypot(o.x,o.y,o.z)<.01)ONL.boffK=22;o.y*=k;o.z*=k;ballM.position.set(B.x+o.x,Math.max(R,B.y+o.y),B.z+o.z)}ballM.rotation.x+=B.vz*dt/R;ballM.rotation.z-=B.vx*dt/R;
   blob.position.set(B.x,.015,B.z);blob.material.opacity=clamp(.35-B.y*.04,.08,.35);
   // onde a bola vai cair: só quando ela vai cair no SEU lado — ataque/saque do adversário ou bola indo para o seu parceiro.

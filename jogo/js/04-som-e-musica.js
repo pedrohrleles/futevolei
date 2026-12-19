@@ -3,7 +3,7 @@
 
 // ===== botão de som: começa mudo; M ou o botão liga/desliga tudo (torcida e toques) =====
 let mudo=true;
-function aplicaSom(){$('som').textContent=mudo?'🔇':'🔊';if($('cfgsomi')){$('cfgsomi').textContent=mudo?'OFF':'ON';$('cfgsomt').textContent=(mudo?'Clique para ligar':'Clique para desligar')+' · atalho '+(()=>{try{return nomeTecla(TEC.som)}catch(e){return'M'}})()}$('som').title=mudo?'Ligar som (M)':'Desligar som (M)';
+function aplicaSom(){$('som').textContent=mudo?'🔇':'🔊';if($('pzSomi'))$('pzSomi').textContent=mudo?'OFF':'ON';if($('cfgsomi')){$('cfgsomi').textContent=mudo?'OFF':'ON';$('cfgsomt').textContent=(mudo?'Clique para ligar':'Clique para desligar')+' · atalho '+(()=>{try{return nomeTecla(TEC.som)}catch(e){return'M'}})()}$('som').title=mudo?'Ligar som (M)':'Desligar som (M)';
   if(!ac&&!mudo){try{ac=new (window.AudioContext||window.webkitAudioContext)();torcidaSom()}catch(e){}}
   if(ac){try{mudo?ac.suspend():ac.resume()}catch(e){}}}
 function alternaSom(){mudo=!mudo;aplicaSom()}

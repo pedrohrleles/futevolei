@@ -60,9 +60,11 @@ P.m.g.rotation.y=Q.m.g.rotation.y=Math.PI;
 const ALL=[P,Q,C1,C2],TEAM={p:[P,Q],c:[C1,C2]};
 const mate=pl=>TEAM[pl.team][0]===pl?TEAM[pl.team][1]:TEAM[pl.team][0];
 const other=t=>t==='p'?'c':'p';
-// seta amarela sobre a sua cabeça
-const you=new THREE.Mesh(new THREE.ConeGeometry(.13,.26,4),new THREE.MeshBasicMaterial({color:0xffd23f}));
-you.rotation.x=Math.PI;you.position.y=2.3;P.m.g.add(you);
+// seta sobre a sua cabeça: triângulo chato apontando para baixo (como no FIFA), sem animação, sempre do mesmo tamanho na tela
+const you=new THREE.Sprite(new THREE.SpriteMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d');
+  q.fillStyle='#e8205a';q.beginPath();q.moveTo(6,10);q.lineTo(58,10);q.lineTo(32,54);q.closePath();q.fill();const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})(),
+  transparent:true,depthWrite:false,sizeAttenuation:false}));
+you.material.userData.u=true;you.material.userData.linear=true;you.scale.set(.02,.02,1);you.renderOrder=20;you.position.y=2.3;P.m.g.add(you);
 
 // estado
 const S={ps:0,cs:0,sets:{p:0,c:0},state:'menu',server:'p',srv:{p:0,c:0},side:null,touches:0,lastPl:null,timer:0};

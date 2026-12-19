@@ -1327,3 +1327,16 @@ body.pglogin #conta .ctabs button:not(.on):hover{box-shadow:0 0 .9em rgba(47,111
 #e-ver .op img{object-fit:contain}
 #e-ver .op .kit.lis i{border-radius:.2em}
 #e-ver.tres .op b{font-size:.8em;word-break:keep-all;overflow-wrap:normal;white-space:nowrap}#e-ver.tres .op small{font-size:.72em}
+/* ===== pausa (Esc) ===== */
+#pausa{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:rgba(4,12,22,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:Barlow,sans-serif;font-size:clamp(14px,min(1.1vw,1.8vh),20px)}
+#pausa.off{display:none}
+#pzBox{background:#0f1a2b;color:#fff;border-radius:18px;padding:1.6em 1.8em 1.4em;width:min(30em,92vw);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45);text-align:center}
+#pzTit{margin:0;font:800 2.4em/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.5px}
+#pzSub{margin:.5em 0 1.2em;color:#a9b6c6;font-size:.95em}
+#pzOps{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em}
+#pzOps button{background:#1b2a40;color:#fff;border:0;border-radius:12px;padding:.9em .5em;font:700 1.15em 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer}
+#pzOps button:hover{background:#243650}#pzOps em{font-style:normal;color:#c6ff3d;margin-left:.2em}
+#pzTecla{margin-top:1em;text-align:left}#pzTecla.off{display:none}#pzTecla .teclasbox{background:#16233a;border-radius:12px;padding:1em}
+#pzBtns{display:flex;gap:.7em;justify-content:center;margin-top:1.4em}
+#pzBtns button{border:0;border-radius:999px;padding:.7em 1.4em;font:700 1.15em 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer}
+#pzVolta{background:#c6ff3d;color:#0b0f14}#pzSair{background:#2a3a52;color:#fff}
