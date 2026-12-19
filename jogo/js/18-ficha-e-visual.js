@@ -83,11 +83,15 @@ function hairPiece(estilo,mat){
   }
   return g;
 }
+// logo do clube no peito: cada imagem vira uma textura uma vez só (guardada pelo próprio texto da imagem)
+const _logos=new Map();
+function texLogo(url){let t=_logos.get(url);if(!t){t=new THREE.TextureLoader().load(url);t.anisotropy=4;_logos.set(url,t)}return t}
 function applyLook(p,look){
   p.lookAtual=look;const r=p.rig;if(!r)return;const L=look,col=h=>new THREE.Color(h);
   const hairCol=L.estilo==='careca'?col(L.pele):L.estilo==='raspado'?col(L.pele).lerp(col(L.corCabelo),.55):col(L.corCabelo);
   for(const m of r.mats){const u=m.userData.u;lin(u.uCamisa.value.set(L.camisa));lin(u.uBermuda.value.set(L.bermuda));
-    u.uEscOn.value=L.esc!=null?1:0;if(L.esc!=null)u.uEscI.value.set(L.esc%8,L.esc>>3)}
+    u.uEscOn.value=L.esc!=null?1:0;if(L.esc!=null)u.uEscI.value.set(L.esc%8,L.esc>>3);
+    const lg=typeof L.logo==='string'&&L.logo.startsWith('data:image/')?texLogo(L.logo):null;u.uLogoOn.value=lg?1:0;if(lg)u.tLogo.value=lg}
   for(const sm of r.skinned){const i=sm.morphTargetDictionary&&sm.morphTargetDictionary.Careca;if(i!=null)sm.morphTargetInfluences[i]=L.estilo==='curto'?0:1}
   lin(r.hairMat.color.set(L.estilo==='raspado'?col(L.corCabelo).lerp(col(L.pele),.45):col(L.corCabelo)));
   // rosto: vem pronto da cabeça gerada (por enquanto um só)

@@ -172,7 +172,7 @@ function lobbyTiles(){try{
   $('mcbody').innerHTML=`<div class="mcinfo"><div class="geral"><b>${g}</b><span style="background:${TCOR[t]}">${tn}</span></div><div class="mini">${ATRS.map(([k,n])=>`<span>${n}</span><i style="--v:${PERFIL.atr[k]}%;--c:${TCOR[TIER(PERFIL.atr[k])[0]]}"></i><b>${PERFIL.atr[k]}</b>`).join('')}</div></div>`;
   $('mcraque').style.setProperty('--foto',FOTOS.craque?`url(${FOTOS.craque})`:'none');$('mcraque').classList.toggle('comfoto',!!FOTOS.craque);
   // Partida rápida, Treino e Online: fotos da arena
-  let ar='dia';try{ar=localStorage.getItem(ARENA_KEY)||'dia'}catch(e){}$('goarena').textContent=ar==='noite'?'Arena Noite':'Arena Sol';
+  let ar='dia';try{ar=localStorage.getItem(ARENA_KEY)||'dia'}catch(e){}$('goarena').textContent=nomeArena(ar);
   fundoFoto($('go'),FOTO_OK.go||FOTOS.quadra);fundoFoto($('treino'),FOTO_OK.treino||FOTOS.bola,FOTO_OK.treino&&'escuro');fundoFoto($('onl'),FOTO_OK.onl||FOTOS.torcida,FOTO_OK.onl&&'quente');fundoFoto($('tor'),FOTO_OK.tor||null);fundoFoto($('car'),FOTO_OK.car||null);
   $('trbody').innerHTML=`<div class="trl">${Object.keys(EXS).map(k=>`<span>${EXS[k].nome}</span>${TR.dia[k]===hoje()?'<em class="ok">✓ feito hoje</em>':'<em>disponível</em>'}`).join('')}</div>`;
 }catch(e){}}

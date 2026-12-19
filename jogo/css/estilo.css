@@ -1254,3 +1254,76 @@ body.pglogin #conta .ctabs button:not(.on):hover{box-shadow:0 0 .9em rgba(47,111
 #ping{left:auto;right:4.6em;top:1.6em;transform:none}
 #onBox.olob .hist .vazio{flex:none;margin:auto}
 #onBox.olob .hl .du i.ant{font-size:12px;color:#6b7785}
+/* ===== CLUBE (mesma janela do online) ===== */
+#onBox.olob .av.lis{text-shadow:0 1px 3px #000,0 0 2px #000}
+#onBox.olob .tclb{display:inline-block;padding:1px 7px;margin-right:2px;border-radius:999px;background:#ffffff14;color:#c6ff3d;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;vertical-align:1px}
+#onBox.clb .esc{border-radius:14px;object-fit:contain;flex:0 0 auto;background:#ffffff0d}
+#onBox.clb .esc.sem{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-family:Saira,sans-serif;font-weight:800;text-shadow:0 1px 4px #000;box-shadow:inset 0 0 0 2px #0004}
+#onBox.clb .clbCab{display:flex;align-items:center;gap:14px;min-width:0}
+#onBox.clb .clbCab h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#onBox.clb .clbCab .sub{display:flex;gap:6px;margin-top:4px}
+#onBox.clb .clbIni{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:16px}
+#onBox.clb .clbIni section{display:flex;flex-direction:column;gap:8px}
+#onBox.clb h5{margin:0;font:700 11px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8e9bab}
+#onBox.clb .convite{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:#171e26}
+#onBox.clb .convite .ci{flex:1;display:flex;flex-direction:column}
+#onBox.clb .convite .ci b{color:#fff;font-size:16px}#onBox.clb .convite .ci small{color:#8e9bab}
+/* formulário */
+#onBox.clb .clbForm{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 240px;gap:24px}
+#onBox.clb .campos{display:flex;flex-direction:column;gap:18px}
+#onBox.clb input#clbNome{width:100%;font:700 20px Saira,sans-serif!important;text-transform:none!important;letter-spacing:0!important;padding:12px 14px!important;border-radius:10px!important}
+#onBox.clb .sws{display:flex;flex-wrap:wrap;gap:8px}
+#onBox.clb .sw{width:34px;height:34px;padding:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 2px #ffffff30!important;cursor:pointer;flex:0 0 auto}
+#onBox.clb .sw.on{box-shadow:0 0 0 3px #0e1319,0 0 0 5px #4f86ff!important}
+#onBox.clb .sw.outra{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative;overflow:hidden}
+#onBox.clb .sw.outra input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;min-width:0;padding:0}
+#onBox.clb .logoLin{display:flex;align-items:center;gap:10px}
+#onBox.clb .logoLin img{width:56px;height:56px;object-fit:contain;border-radius:10px;background:#ffffff0d}
+#onBox.clb .logoLin .semlogo{width:56px;height:56px;display:grid;place-items:center;border-radius:10px;background:#171e26;color:#8e9bab;font-size:11px;text-align:center}
+#onBox.clb label.arq{cursor:pointer;display:inline-flex;align-items:center}
+#onBox.clb .prev{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border-radius:14px;background:#171e26;align-self:start}
+#onBox.clb .prev small,#onBox.clb .prev .ico small{font-size:10px;font-weight:800;color:#8e9bab;text-transform:uppercase;letter-spacing:.1em}
+#onBox.clb .prev .cam{width:170px;height:200px;filter:drop-shadow(0 10px 14px #0008)}
+#onBox.clb .prev .ico{display:flex;align-items:center;gap:10px}
+/* membros */
+#onBox.clb .clbLista{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 4px 4px 2px}
+#onBox.clb .conv{display:flex;gap:8px;flex:0 0 auto}
+#onBox.clb .conv input{text-transform:none!important;font-size:16px!important}
+#onBox.clb .env{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#8e9bab;font-size:12px;flex:0 0 auto}
+#onBox.clb .env .tag{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;background:#171e26;color:#c9d3df;font-weight:700}
+#onBox.clb .env .tag button{width:20px;height:20px;padding:0!important;border-radius:50%!important;background:transparent!important;color:#8e9bab!important;font-size:11px}
+#onBox.clb .mb{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:#171e26;flex:0 0 auto}
+#onBox.clb .mb .mi{flex:1;min-width:0;display:flex;flex-direction:column}
+#onBox.clb .mb .mi b{color:#fff;font-size:15px}#onBox.clb .mb .mi b em{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#2f6fe0;padding:1px 6px;border-radius:999px;margin-left:4px;vertical-align:2px;text-transform:uppercase}
+#onBox.clb .mb .mi small{color:#8e9bab;font-size:12px}
+#onBox.clb .pp{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:3px 9px;border-radius:999px;background:#ffffff14;color:#c9d3df}
+#onBox.clb .pp.dono{background:#f2b01e;color:#0b0f14}#onBox.clb .pp.gerente{background:#2f6fe0;color:#fff}
+#onBox.clb .mini{padding:6px 10px!important;font-size:12px!important}
+#onBox.clb .perigo{background:#c62828!important;color:#fff!important}
+#onBox.clb .clbPe{gap:10px;align-items:center}#onBox.clb .clbPe .esp{flex:1}
+@media (max-width:760px){#onBox.clb .clbForm{grid-template-columns:1fr}#onBox.clb .mb{flex-wrap:wrap}}
+#onBox.clb .sws{padding:4px}
+#onBox.clb label.arq{padding:9px 14px;border-radius:10px;background:#ffffff14;color:#fff;font-weight:700;font-size:14px}
+#onBox.clb label.arq:hover{background:#ffffff22}
+#onBox.clb .mb>button,#onBox.clb .mb>.pp,#onBox.clb .mb>.av,#onBox.clb .conv>button,#onBox.clb .convite>button{flex:0 0 auto;width:auto}
+#onBox.clb .mb>.av{width:34px;height:34px}
+#onBox.clb .mb .mi small b.st{color:#fff;font-weight:800}
+#onBox.clb .mb .est{display:flex;gap:4px;flex:0 0 auto;margin-right:6px}
+#onBox.clb .mb .est span{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:4px 6px;border-radius:8px;background:#0e1319}
+#onBox.clb .mb .est b{font:800 17px Saira,sans-serif;color:#fff;line-height:1.1}
+#onBox.clb .mb .est small{font-size:9px;font-weight:800;color:#8e9bab;text-transform:uppercase;letter-spacing:.08em}
+#onBox.clb .mb .pp{min-width:84px;text-align:center}
+#onBox.clb .mb .acs{width:300px;flex:0 0 auto;display:flex;justify-content:flex-end;gap:6px}
+#onBox.clb .mb .acs button{flex:0 0 auto;width:auto}
+/* tela de resultado: altura limitada; o meio rola e os botões ficam sempre à vista embaixo */
+#fimBox{display:flex;flex-direction:column;max-height:min(92vh,48em)}
+#fimBox header{flex:0 0 auto}
+#fimBox .corpo{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:.6em}
+#fimBox .btns{flex:0 0 auto;margin-top:0;padding:.8em 1.5em 1.1em;border-top:1px solid rgba(255,255,255,.06)}
+#fimBox .stats b{white-space:nowrap}
+#fimBox .topo.col .stats .l2{grid-column:span 2}#fimBox .topo.col .stats .l3{grid-column:1/-1}
+/* Meu craque: carreira, clube e personalizável (3 opções) */
+#e-ver.tres{grid-template-columns:repeat(3,1fr)!important}
+#e-ver .op img{object-fit:contain}
+#e-ver .op .kit.lis i{border-radius:.2em}
+#e-ver.tres .op b{font-size:.8em;word-break:keep-all;overflow-wrap:normal;white-space:nowrap}#e-ver.tres .op small{font-size:.72em}

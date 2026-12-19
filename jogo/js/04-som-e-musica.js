@@ -90,7 +90,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function torcidaTick(dt){
   if(!TOR)return;const t=ac.currentTime,jogo=S.state==='play'||S.state==='serve'||S.state==='point'||S.state==='over';
   const lobby=!jogo&&!(typeof TR!=='undefined'&&TR.on);
-  const base=lobby?0:jogo?(S.state==='play'?.32:.24):.12; // no lobby a torcida fica em silêncio (só a música)          // bola em jogo: um pouco mais de expectativa
+  const base=(lobby?0:jogo?(S.state==='play'?.32:.24):.12)*(AMB.torcidaVol??1); // (praia: pouca gente; condomínio: quase silêncio) // no lobby a torcida fica em silêncio (só a música)          // bola em jogo: um pouco mais de expectativa
   TOR.mur.gain.setTargetAtTime(lobby?0:base+(cheer>0?.25:0),t,lobby?.25:.4);
   TOR.gr.gain.setTargetAtTime(cheer>0?.55*Math.min(1,cheer/1.2):0,t,cheer>0?.12:.6); // o grito sobe rápido e some devagar
   if(t>TOR.next){TOR.next=t+.25+Math.random()*.5;TOR.vz.gain.setTargetAtTime(.75+Math.random()*.5,t,.3);TOR.bp.frequency.setTargetAtTime(520+Math.random()*300,t,.5)}

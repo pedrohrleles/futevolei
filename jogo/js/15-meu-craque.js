@@ -12,18 +12,24 @@ function longeLo(){if(P.hi)montaJogador(P,lookMeu())} // boneco de frente, giran
  el.addEventListener('pointermove',e=>{if(dragX!==null&&vitrine()){editSpin+=(e.clientX-dragX)*.012;dragX=e.clientX}});
  el.addEventListener('pointerup',()=>dragX=null);el.addEventListener('pointercancel',()=>dragX=null);}
 function saveLook(){try{localStorage.setItem(FICHA_KEY,JSON.stringify(myLook))}catch(e){}}
-// MEU CRAQUE: uniforme do clube da carreira (padrão) ou personalizado. Vale também para a partida rápida (você e o parceiro).
-const usaClube=()=>!!CAR&&myLook.uni!=='perso';
+// MEU CRAQUE: uniforme da CARREIRA (o clube em que ele joga na carreira), do CLUBE dele (o time que ele criou ou entrou,
+// aba Clube) ou personalizado. Vale também para a partida rápida (você e o parceiro).
+// (myLook.uni: 'clube' = carreira, como sempre foi; 'time' = o clube; 'perso' = suas cores)
+const usaTime=()=>myLook.uni==='time'&&typeof CLUBE!=='undefined'&&!!CLUBE.meu;
+const usaClube=()=>!!CAR&&myLook.uni!=='perso'&&!usaTime()&&!(myLook.uni==='time'&&!CAR);
+const kitTime=b=>({...b,camisa:CLUBE.meu.c1,bermuda:CLUBE.meu.c2,esc:null,logo:CLUBE.meu.logo||null}); // com a logo do clube no peito
 const kitClube=b=>({...b,camisa:CLUBES[CAR.clube].cam,bermuda:CLUBES[CAR.clube].ber,esc:ESC_CLUBE(CAR.clube)});
-const lookMeu=()=>usaClube()?kitClube(myLook):myLook;
-const lookParc=()=>usaClube()?kitClube(LOOK.Q):LOOK.Q;
+const lookMeu=()=>usaTime()?kitTime(myLook):usaClube()?kitClube(myLook):myLook;
+const lookParc=()=>usaTime()?kitTime(LOOK.Q):usaClube()?kitClube(LOOK.Q):LOOK.Q;
 const lookCraque=lookMeu;
 const escN=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function drawEditor(){
-  $('e-verbox').style.display=CAR?'':'none';
-  if(CAR)$('e-ver').innerHTML=`<button class="op${usaClube()?' on':''}" data-k="uni" data-v="clube"><img src="${escImgC(ESC_CLUBE(CAR.clube))}" alt=""><b>${CLUBES[CAR.clube].nome}</b><small>Uniforme do clube</small></button>`+
-    `<button class="op${usaClube()?'':' on'}" data-k="uni" data-v="perso"><span class="kit"><i style="background:${myLook.camisa}"></i><i style="background:${myLook.bermuda}"></i></span><b>Personalizável</b><small>Suas cores</small></button>`;
-  $('e-cores').style.display=usaClube()?'none':'';
+  const tm=typeof CLUBE!=='undefined'&&CLUBE.meu,tem=!!CAR||!!tm,ut=usaTime(),uc=usaClube();
+  $('e-verbox').style.display=tem?'':'none';$('e-ver').classList.toggle('tres',!!CAR&&!!tm);
+  if(tem)$('e-ver').innerHTML=(CAR?`<button class="op${uc?' on':''}" data-k="uni" data-v="clube"><img src="${escImgC(ESC_CLUBE(CAR.clube))}" alt=""><b>${CLUBES[CAR.clube].nome}</b><small>Carreira</small></button>`:'')+
+    (tm?`<button class="op${ut?' on':''}" data-k="uni" data-v="time">${tm.logo?`<img src="${tm.logo}" alt="">`:`<span class="kit lis"><i style="background:${tm.c1}"></i><i style="background:${tm.c2}"></i></span>`}<b>${escN(tm.n)}</b><small>Uniforme do clube</small></button>`:'')+
+    `<button class="op${uc||ut?'':' on'}" data-k="uni" data-v="perso"><span class="kit"><i style="background:${myLook.camisa}"></i><i style="background:${myLook.bermuda}"></i></span><b>Personalizável</b><small>Suas cores</small></button>`;
+  $('e-cores').style.display=uc||ut?'none':'';
   for(const k of['camisa','bermuda'])
     $('e-'+k).innerHTML=PAL[k].map(c=>`<button class="sw${myLook[k]===c?' on':''}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
   // visual: um de cada vez, passando para o lado (igual à coleção de bolas e arenas); o boneco na quadra é a vitrine

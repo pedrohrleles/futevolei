@@ -15,7 +15,7 @@ function telaFim(o){
     heroi=`<div class="anel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="fundo"/><circle cx="50" cy="50" r="42" class="prog" style="stroke-dasharray:${C*fr} ${C}"/>
       <line x1="${50+36*Math.cos(a*Math.PI/180)}" y1="${50+36*Math.sin(a*Math.PI/180)}" x2="${50+48*Math.cos(a*Math.PI/180)}" y2="${50+48*Math.sin(a*Math.PI/180)}" class="meta"/></svg>
       <div><b>${g.v}</b><small>de ${g.total}</small></div></div>`}
-  const stats=o.stats&&o.stats.length?`<div class="stats">${o.stats.map(([n,v])=>`<div><small>${esc(n)}</small><b>${esc(v)}</b></div>`).join('')}</div>`:'';
+  const stats=o.stats&&o.stats.length?`<div class="stats">${o.stats.map(([n,v])=>{const L=String(v).length;return`<div class="${L>22?'l3':L>9?'l2':''}"><small>${esc(n)}</small><b>${esc(v)}</b></div>`}).join('')}</div>`:''; // valor comprido (ex.: placar dos sets) ocupa mais espaço, numa linha só
   const atr=o.atr?`<section><h4>Evolução</h4><div class="evo"><span>${esc(o.atr.nome)}</span><i><u style="width:${o.atr.antes}%"></u><s style="left:${o.atr.antes}%;width:${o.atr.depois-o.atr.antes}%"></s></i><b>${o.atr.antes} → ${o.atr.depois}</b></div></section>`:'';
   const nx=xpNivel(PERFIL.nivel),det=(r.itens||[]).filter(([n,x,m])=>x||m);
   const recomp=r.xp||r.moedas?`<section><h4>Recompensas</h4><div class="recs">
@@ -24,8 +24,8 @@ function telaFim(o){
       ${det.length>1?`<div class="det">${det.map(([n,x,m])=>`<span>${esc(n)}</span><span>${x?'+'+x+' XP':''}</span><span>${m?'+'+m:''}</span>`).join('')}</div>`:''}</section>`
     :`<section><h4>Recompensas</h4><p class="nada">${esc((r.itens&&r.itens[0]&&r.itens[0][0])||'Sem recompensa desta vez.')}</p></section>`;
   $('fimBox').innerHTML=`<header class="${o.ok?'ok':'no'}"><span>${esc(o.tipo)}</span><h3>${esc(o.tit)}</h3></header>
-    <div class="corpo"><div class="topo${p?' col':''}">${heroi}${stats}</div>${atr}${o.extra||''}${recomp}
-    <div class="btns">${o.btns.map(([t,,pri],i)=>`<button data-i="${i}" class="${pri?'pri':''}">${esc(t)}</button>`).join('')}</div></div>`;
+    <div class="corpo"><div class="topo${p?' col':''}">${heroi}${stats}</div>${atr}${o.extra||''}${recomp}</div>
+    <div class="btns">${o.btns.map(([t,,pri],i)=>`<button data-i="${i}" class="${pri?'pri':''}">${esc(t)}</button>`).join('')}</div>`; // (botões fora da rolagem: sempre à vista)
   $('fimBox').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('fimDlg').classList.add('off');const f=o.btns[+b.dataset.i][1];f&&f();
     if(r&&(r.subiu||PERFIL.pontos))setTimeout(()=>abreNivel(r.subiu),250)});
   $('fimDlg').classList.remove('off');

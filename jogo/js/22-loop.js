@@ -7,7 +7,7 @@ const PERF={jog:true,tor:true,som:true,fr:0,t0:performance.now()};
 function aplicaPerf(){
   const so=vitrine(); // vitrine: só o seu jogador aparece
   for(const p of ALL){const v=PERF.jog&&(!so||p===P);if(p.rig)p.rig.root.visible=v;p.m.g.visible=v&&!p.rig}
-  if(crowd)crowd.m.visible=PERF.tor;
+  if(crowd)crowd.m.visible=PERF.tor&&AMB.comTorcida!==false; // (praia e condomínio: sem arquibancada)
   sun.castShadow=PERF.som;
 }
 $('perf').addEventListener('change',e=>{const k=e.target.dataset.p;if(k){PERF[k]=e.target.checked;aplicaPerf();e.target.blur()}});

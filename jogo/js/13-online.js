@@ -9,7 +9,7 @@
 // Cada boneco tem um "dono": o seu é seu; uma CPU é da pessoa do mesmo time (a primeira, se forem duas) ou, se o time
 // não tiver ninguém, do dono da sala. O dono de cada boneco o controla e manda a posição (20x/s) e os toques na bola.
 // O JUIZ (no servidor) é o dono da bola e dos pontos: confere cada toque e decide quando a bola cai.
-const VERSAO='2026-12-18w'; // muda a cada envio: todas as telas precisam estar iguais
+const VERSAO='2026-12-19c'; // muda a cada envio: todas as telas precisam estar iguais
 const SERVIDOR_ONLINE='wss://132-226-252-59.sslip.io'; // servidor em São Paulo (máquina da Oracle, com cadeado pelo Caddy)
 const SLOTS=['A-esq','A-dir','B-esq','B-dir'],IDS=['host','g1','g2','g3'];
 const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel:{},envT:0,pingT:0,
@@ -40,7 +40,7 @@ const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}this.recebe(m)};
   },
   fecha(){const w=this.ws;this.ws=null;if(w)try{w.close()}catch(e){}},
-  meuOi(){return{look:lookRede(myLook),lq:lookRede(LOOK.Q),v:VERSAO,nick:typeof CONTA!=='undefined'&&CONTA.nick?String(CONTA.nick).slice(0,16):''}},
+  meuOi(){return{look:lookRede(lookOn()),lq:lookRede(LOOK.Q),v:VERSAO,nick:typeof CONTA!=='undefined'&&CONTA.nick?String(CONTA.nick).slice(0,16):'',cl:typeof clubeOi==='function'?clubeOi():null}},
   oi(){const o=this.meuOi();this.gente[this.papel]=o;this.manda({t:'oi',...o})},
   mandaSlots(){const map={};for(const i of this.ids)map[i]=this.slots[i]||null;this.manda({t:'slots',map,a:this.cfg.arena,bo:this.cfg.bola,pt:this.cfg.pts,st:this.cfg.sets})},
   pegaMapa(map){if(!map||typeof map!=='object')return false;const novo={},usados=new Set();
@@ -48,7 +48,7 @@ const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel
     this.slots=novo;return true},
   // arena e bola da sala: quem cria escolhe, e vale para todos (cada um volta para as suas depois da partida)
   cfg:{arena:'dia',bola:'classica',pts:WIN,sets:1},
-  pegaCfg(m){if(m.a==='dia'||m.a==='noite')this.cfg.arena=m.a;if(Number.isInteger(m.pt))this.cfg.pts=ptsOk(m.pt);if([1,3,5].includes(m.st))this.cfg.sets=m.st;if(typeof m.bo==='string'&&BOLAS.some(b=>b.id===m.bo))this.cfg.bola=m.bo},
+  pegaCfg(m){if(ARENAS.some(a=>a.id===m.a))this.cfg.arena=m.a;if(Number.isInteger(m.pt))this.cfg.pts=ptsOk(m.pt);if([1,3,5].includes(m.st))this.cfg.sets=m.st;if(typeof m.bo==='string'&&BOLAS.some(b=>b.id===m.bo))this.cfg.bola=m.bo},
   recebe(m){
     const de=IDS.includes(m.de)?m.de:null; // quem mandou (o servidor carimba)
     if(m.t==='erro'){this.recusado=true;if(m.motivo==='em_uso')return this.conecta(codigoNovo(),true,this.dados);
@@ -59,7 +59,7 @@ const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel
     // eu acabei de entrar: quem já estava na sala (eles também mandam o "oi" deles quando ficam sabendo de mim)
     if(m.t==='membros'){for(const i of(Array.isArray(m.ids)?m.ids:[]))if(IDS.includes(i)&&!this.gente[i])this.gente[i]={};this.oi();if(!this.on)onTela('pronto');return}
     if(m.t==='entrou'){const i=IDS.includes(m.id)?m.id:null;if(i&&!this.gente[i])this.gente[i]={};this.oi();if(this.papel==='host')this.mandaSlots();if(!this.on)onTela('pronto');return}
-    if(m.t==='oi'){if(!de)return;this.gente[de]={look:m.look,lq:m.lq,v:m.v,nick:typeof m.nick==='string'?m.nick.slice(0,16):''};if(!this.on&&(onEst==='esperando'||onEst==='conectando'||onEst==='pronto'))onTela('pronto');return}
+    if(m.t==='oi'){if(!de)return;this.gente[de]={look:m.look,lq:m.lq,v:m.v,nick:typeof m.nick==='string'?m.nick.slice(0,16):'',cl:typeof clubeOk==='function'?clubeOk(m.cl):null};if(!this.on&&(onEst==='esperando'||onEst==='conectando'||onEst==='pronto'))onTela('pronto');return}
     if(m.t==='saiu'){const i=IDS.includes(m.id)?m.id:null;if(!i)return;if(this.on&&this.gente[i]){this.gente[i].saiu=true;return}const nome=this.nick(i);delete this.gente[i];delete this.slots[i];
       if(i==='host'){this.fecha();return onTela('erro','O dono da sala saiu. A sala fechou.')}
       if(this.papel==='host')this.mandaSlots();onTela(this.ids.length>1?'pronto':'esperando');return}
@@ -68,7 +68,7 @@ const ONL={on:false,ws:null,papel:null,cod:'',aplicando:false,rtt:80,alvo:{},rel
     // escolha das posições: o dono da sala confere (posição livre?) e avisa todos
     if(m.t==='quero'&&this.papel==='host'&&!this.on&&de){if(SLOTS.includes(m.s)&&!this.ids.some(i=>i!==de&&this.slots[i]===m.s))this.slots[de]=m.s;this.mandaSlots();onTela('pronto');return}
     if(m.t==='slots'&&this.papel!=='host'&&!this.on){this.pegaMapa(m.map);this.pegaCfg(m);onTela('pronto');return}
-    if(m.t==='comeca'&&this.papel!=='host'){if(this.pegaMapa(m.map)&&this.slots[this.papel]){this.pegaCfg(m);comecaOnline()}return}
+    if(m.t==='comeca'&&this.papel!=='host'){if(this.pegaMapa(m.map)&&this.slots[this.papel]){this.pegaCfg(m);this.pid=typeof m.pid==='string'&&/^[A-Za-z0-9-]{6,40}$/.test(m.pid)?m.pid:'';comecaOnline()}return}
     if(!this.on)return;
     const vira=m.T!==this.meuT; // veio do outro time: o lado dele é o outro lado da quadra
     if(m.t==='st'){if(!de||!m.e||typeof m.e!=='object'||!isFinite(m.ts))return;
@@ -172,7 +172,7 @@ function montaOnline(){
   for(const k of SLOTS)ONL.obj[k].hx=(k[0]===T?1:-1)*(k.endsWith('dir')?1:-1)*2.3*F;
   // visual: cada pessoa com o SEU uniforme e personagem, igual em todas as telas. A CPU veste o uniforme de quem cuida
   // dela (a pessoa do mesmo time); as CPUs de um time sem ninguém usam o visual padrão delas.
-  const meu={camisa:myLook.camisa,bermuda:myLook.bermuda};
+  const meuL=lookOn(),meu={camisa:meuL.camisa,bermuda:meuL.bermuda};
   for(const k of SLOTS){if(k===eu)continue;const pl=ONL.obj[k],occ=ONL.idDe(k);
     if(occ){veste(pl,lookLimpo(ONL.gente[occ]&&ONL.gente[occ].look,LOOK.C1));continue}
     const dn=ONL.dono[k];
@@ -181,7 +181,16 @@ function montaOnline(){
       else{const g=ONL.gente[dn]||{},lk=lookLimpo(g.look,LOOK.C1);veste(pl,{...lookLimpo(g.lq,LOOK.C2),camisa:lk.camisa,bermuda:lk.bermuda})}
     }else veste(pl,k.endsWith('esq')?LOOK.C1:LOOK.C2);
   }
-  applyLook(P,myLook);
+  applyLook(P,meuL);
+  // dupla do mesmo clube: os dois entram com o uniforme do clube (camisa = cor 1, bermuda = cor 2)
+  // (com a logo do clube no peito: a minha eu já tenho; a de outro clube vem do servidor)
+  const comLogo=(pl,lg)=>{if(lg&&ONL.on)applyLook(pl,{...(pl.lookAtual||LOOK.C1),esc:null,logo:lg})};
+  for(const t of['A','B']){const c=clubeDoTime(t);if(!c)continue;
+    for(const k of[t+'-esq',t+'-dir']){const pl=ONL.obj[k];applyLook(pl,{...(pl.lookAtual||LOOK.C1),camisa:c.c1,bermuda:c.c2});
+      if(typeof logoDoClube==='function')logoDoClube(c.id).then(lg=>comLogo(pl,lg))}}
+  // quem escolheu o uniforme do próprio clube no Meu craque (mesmo sem a dupla): também com a logo
+  for(const k of SLOTS){const i=ONL.idDe(k),c=i&&clDe(i),pl=ONL.obj[k],L=pl.lookAtual||{};
+    if(c&&!clubeDoTime(k[0])&&L.camisa===c.c1&&L.bermuda===c.c2&&typeof logoDoClube==='function')logoDoClube(c.id).then(lg=>comLogo(pl,lg))}
 }
 function toqueRemoto(m,vira){
   if(!SLOTS.includes(m.s)||!Array.isArray(m.b)||m.b.length!==6||m.b.some(v=>typeof v!=='number'||!isFinite(v)))return;
@@ -199,8 +208,9 @@ function toqueRemoto(m,vira){
   hud();
 }
 // nomes no placar: "Você"/"Vocês" e, do outro lado, o nome de quem joga (ou CPU)
-function nomesOnline(){const T=ONL.meuT,U=outroT(T),eu=ONL.slots[ONL.papel],par=T+'-'+(eu&&eu.endsWith('esq')?'dir':'esq');
-  return[[eu||T+'-esq',par].map(nomeSlot).join(' e '),[U+'-esq',U+'-dir'].map(nomeSlot).join(' e ')]} // ex.: "Pedro e Tati" | "theick e CPU" (eu primeiro)
+function nomesOnline(){const T=ONL.meuT,U=outroT(T),eu=ONL.slots[ONL.papel],par=T+'-'+(eu&&eu.endsWith('esq')?'dir':'esq'),cT=clubeDoTime(T),cU=clubeDoTime(U);
+  // dupla do mesmo clube: o nome do clube no lugar dos nomes
+  return[cT?cT.n:[eu||T+'-esq',par].map(nomeSlot).join(' e '),cU?cU.n:[U+'-esq',U+'-dir'].map(nomeSlot).join(' e ')]} // ex.: "Pedro e Tati" | "theick e CPU" (eu primeiro)
 function comecaOnline(){
   $('onDlg').classList.add('off');$('fimDlg').classList.add('off');ONL.naFim=false;ONL.fimMsg='';montaOnline();ONL.on=true;ONL.alvo={};ONL.est={};S.sets={p:0,c:0};ONL.parciais=[];ONL.ausente=false;ONL.ultAtiv=performance.now();ONL.ultTick=0;
   for(const k of SLOTS)ONL.est[k]={pts:0,ace:0,err:0,nome:nomeSlot(k)};
@@ -217,7 +227,7 @@ function comecaOnline(){
 }
 // o dono começa a partida (botão da sala ou "Jogar de novo"): todo mundo precisa ter escolhido uma posição
 function comecaSala(){const ids=ONL.ids;if(ONL.papel!=='host'||!ONL.ws||ids.length<2||ids.some(i=>!ONL.slots[i]))return false;ONL.oi();
-  const map={};for(const i of ids)map[i]=ONL.slots[i];ONL.manda({t:'comeca',map,h:ONL.slots.host,a:ONL.cfg.arena,bo:ONL.cfg.bola,pt:ONL.cfg.pts,st:ONL.cfg.sets});comecaOnline();return true}
+  const map={};for(const i of ids)map[i]=ONL.slots[i];ONL.pid=ONL.cod+'-'+Date.now().toString(36);ONL.manda({t:'comeca',map,h:ONL.slots.host,a:ONL.cfg.arena,bo:ONL.cfg.bola,pt:ONL.cfg.pts,st:ONL.cfg.sets,pid:ONL.pid});comecaOnline();return true}
 function fimOnline(msg){
   $('ping').classList.add('off');$('score').classList.remove('dupla');$('onFeed').innerHTML='';ONL.ausente=false;ausenteUI();
   if(S.state==='play'||S.state==='serve'||S.state==='point'){S.state='menu';B.live=false;noLobby()}
@@ -284,10 +294,16 @@ function fimPartidaOnline(){if(!ONL.on)return;S.state='over';B.live=false;
   // o que vai para o histórico: as duplas (como estavam na quadra), o placar de cada set e a sala
   const T=ONL.meuT,U=outroT(T),dupla=t=>[t+'-esq',t+'-dir'].map(nomeSlot);
   const hist={nos:dupla(T),eles:dupla(U),sets:ONL.parciais.length?ONL.parciais:[[S.ps,S.cs]],ns,pts:ptsAlvo(),sala:ONL.nomeSala||''};
+  {const cT=clubeDoTime(T),cU=clubeDoTime(U);if(cT||cU)hist.cn=[cT?cT.n:null,cU?cU.n:null];
+   if(cT&&cU&&cT.id!==cU.id&&ONL.pid)hist.cc={meu:cT.id,adv:cU.id,pid:ONL.pid}}
+  {const e=ONL.est[ONL.slots[ONL.papel]];hist.mp=e?e.pts|0:0} // os pontos que eu fiz (para as contas do clube) // clube x clube: vai também para o histórico do clube
   const r=recompensa(meus,deles,null,'online',ONL.remoto&&ONL.remoto.nick,{on:hist}),tab=tabelaOnline();
+  // placar da tela final (antes de devolver os uniformes): dupla de clube = bolinha listrada com as cores do clube
+  const pl=plcAtual(n1,n2),lis=c=>`repeating-linear-gradient(90deg,${c.c1} 0 20%,${c.c2} 20% 40%)`;
+  {const cT=clubeDoTime(T),cU=clubeDoTime(U);if(cT)pl.ca=lis(cT);if(cU)pl.cb=lis(cU)}
   ONL.fimPartida();$('onFeed').innerHTML='';ausenteUI();setsHud();noLobby();
-  const pl=plcAtual(n1,n2);if(comSets){pl.pa=sp;pl.pb=sc}
-  const st=[['Tempo de jogo',mmss(S.tempo||0)]];if(comSets)st.unshift(['Sets',ONL.parciais.map(x=>x[0]+'-'+x[1]).join('  ·  ')]);
+  if(comSets){pl.pa=sp;pl.pb=sc}
+  const st=[['Tempo de jogo',mmss(S.tempo||0)]];if(comSets)st.unshift(['Sets',ONL.parciais.map(x=>x[0]+'-'+x[1]).join(' · ')]);
   // a sala continua aberta: o dono pode começar outra; todos podem voltar para a sala ou sair para o menu
   const btns=[['Sair da sala',()=>{ONL.naFim=false;ONL.sair();onTela('inicio');$('onDlg').classList.add('off');noLobby()}],['Continuar',()=>voltaSala(),true]]; // continuar = volta para a sala
   ONL.naFim=true;
@@ -309,12 +325,20 @@ function tabelaOnline(){const linha=k=>{const e=ONL.est[k]||{pts:0,ace:0,err:0,n
 const BASE_HTTP=()=>/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8080':SERVIDOR_ONLINE.replace(/^wss:/,'https:');
 const escH=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const corOk=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c)?c:'#5b6b7d';
-const ARENA_NOME={dia:'Arena Sol',noite:'Arena Noite'};
-const fotoArena=a=>FOTOS['ar_'+(a==='noite'?'noite':'dia')]||'';
+const ARENA_NOME=Object.fromEntries(ARENAS.map(a=>[a.id,a.nome]));
+const fotoArena=a=>FOTOS['ar_'+arenaOk(a)]||'';
 const fotoBola=id=>{try{return bolaImgs()[id]||''}catch(e){return''}};
 // bolinha de jogador: cor da camisa + inicial do apelido (coroa para o dono da sala)
-function avatar(nick,cor,dono,tam){const ini=(String(nick||'?').trim()[0]||'?').toUpperCase();
-  return`<span class="av${tam?' '+tam:''}" style="--c:${corOk(cor)}">${escH(ini)}${dono?'<i class="cr">👑</i>':''}</span>`}
+// (pessoa de clube: listrada com as duas cores do clube)
+function avatar(nick,cor,dono,tam,cl){const ini=(String(nick||'?').trim()[0]||'?').toUpperCase(),lis=Array.isArray(cl)&&cl.length===2&&cl.every(v=>/^#[0-9a-fA-F]{6}$/.test(v));
+  return`<span class="av${tam?' '+tam:''}${lis?' lis':''}" style="--c:${corOk(cor)}${lis?`;background:repeating-linear-gradient(90deg,${cl[0]} 0 20%,${cl[1]} 20% 40%)`:''}">${escH(ini)}${dono?'<i class="cr">👑</i>':''}</span>`}
+// o clube de cada pessoa da sala (eu: o meu; os outros: o que veio no "oi" deles)
+// o meu visual no online: com o uniforme do meu clube, se escolhi ele no Meu craque (o da carreira não vale no online)
+function lookOn(){return typeof usaTime==='function'&&usaTime()?kitTime(myLook):myLook}
+function clDe(i){return i===ONL.papel?(typeof clubeOi==='function'?clubeOi():null):(ONL.gente[i]&&ONL.gente[i].cl)||null}
+const corCl=i=>{const c=clDe(i);return c?[c.c1,c.c2]:null};
+// a dupla do time T é de um clube só (as duas pessoas no mesmo clube)? devolve o clube
+function clubeDoTime(T){const h=ONL.humanosNoTime(T);if(h.length!==2)return null;const a=clDe(h[0]),b=clDe(h[1]);return a&&b&&a.id===b.id?a:null}
 let salasT=0;
 function buscaSalas(){if(onEst!=='inicio'||$('onDlg').classList.contains('off'))return;
   fetch(BASE_HTTP()+'/salas',{cache:'no-store'}).then(r=>r.json()).then(d=>{ONL.lista=Array.isArray(d.salas)?d.salas:[];ONL.listaErro=false;desenhaSalas()})
@@ -327,7 +351,7 @@ function desenhaSalas(){const el=$('onSalas');if(!el)return;
   if(!L.length){el.innerHTML=`<div class="vazio"><img src="${fotoBola(bolaAtual)}" alt=""><b>Nenhuma sala aberta</b><small>Crie a primeira e chame a galera</small>
     <button class="pri" data-o="novaSala">＋ Criar sala</button></div>`;return}
   el.innerHTML=L.map(x=>{const n=+x.n||0,max=+x.max||4,cheia=n>=max,jogo=!!x.jogo,pode=!cheia&&!jogo,jog=Array.isArray(x.jog)?x.jog:[];
-    const bol=[];for(let i=0;i<max;i++){const j=jog[i];bol.push(j?avatar(j.n||'?',j.c,j.h,'p'):'<span class="av p vz"></span>')}
+    const bol=[];for(let i=0;i<max;i++){const j=jog[i];bol.push(j?avatar(j.n||'?',j.c,j.h,'p',j.k):'<span class="av p vz"></span>')}
     const img=fotoArena(x.ar);
     return`<button class="sala${pode?'':' off'}${x.ar==='noite'?' noite':''}" ${pode?'':'disabled'} data-o="entrar" data-c="${escH(x.id)}" data-s="${x.senha?1:0}" data-n="${escH(x.nome||'Sala')}">
       <span class="bg"${img?` style="background-image:url(${img})"`:''}></span>
@@ -352,7 +376,8 @@ function desenhaHist(L){const el=$('onHist');if(!el)return;
   const vit=L.filter(p=>p.v).length,dupla=n=>(Array.isArray(n)&&n.length?n:['?']).map(x=>`<b>${escH(x)}</b>`).join(' <i>e</i> ');
   const quando=t=>{try{return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' ·')}catch(e){return''}};
   el.innerHTML=`<div class="resumo"><span><b>${L.length}</b> partidas</span><span><b>${vit}</b> vitórias</span><span><b>${L.length-vit}</b> derrotas</span></div>`+L.map(p=>{const o=p.on||{},ns=o.ns||1,sets=Array.isArray(o.sets)?o.sets:[];
-    const quem=o.nos?`${dupla(minhaDupla(o.nos))} <em>vs</em> ${dupla(o.eles)}`:`<b>Você</b> <em>vs</em> <b>${escH(p.adv||'Adversários')}</b>`;
+    const cn=Array.isArray(o.cn)?o.cn:[],tagC=n=>n?`<span class="tclb">${escH(n)}</span> `:'';
+    const quem=o.nos?`${tagC(cn[0])}${dupla(minhaDupla(o.nos))} <em>vs</em> ${tagC(cn[1])}${dupla(o.eles)}`:`<b>Você</b> <em>vs</em> <b>${escH(p.adv||'Adversários')}</b>`;
     const det=ns>1&&sets.length?`<small>${sets.map(x=>x[0]+'-'+x[1]).join(' · ')}</small>`:'';
     return`<div class="hl ${p.v?'v':'d'}"><span class="res">${p.v?'V':'D'}</span><div class="mt"><div class="du">${quem}</div><small>${o.sala?escH(o.sala)+' · ':''}${ns>1?'Melhor de '+ns+' · ':''}${quando(p.em)}</small></div>
       <div class="pc"><b>${+p.pj||0} <i>x</i> ${+p.pa||0}</b>${ns>1?'<small class="u">sets</small>':''}${det}</div></div>`}).join('')}
@@ -365,14 +390,14 @@ const pinVal=id=>[...document.querySelectorAll(`[data-pin="${id}"] input`)].map(
 function quadraHtml(){const host=ONL.papel==='host';
   const cel=(k,lado)=>{const i=ONL.idDe(k);
     if(!i)return`<button class="pos livre" data-s="${k}"><span class="av g">🤖</span><b>CPU</b><small class="jg">Jogar aqui</small><em>${lado}</em></button>`;
-    const g=ONL.gente[i]||{},cor=i===ONL.papel?myLook.camisa:g.look&&g.look.camisa,nk=i===ONL.papel?(ONL.meuOi().nick||'Você'):ONL.nick(i);
-    return`<button class="pos ${i===ONL.papel?'eu':'ocup'}" data-s="${k}">${avatar(nk,cor,i==='host','g')}<b>${escH(nk)}</b>${i===ONL.papel?'<small class="tg">Você</small>':'<small>&nbsp;</small>'}<em>${lado}</em></button>`};
+    const g=ONL.gente[i]||{},cor=i===ONL.papel?lookOn().camisa:g.look&&g.look.camisa,nk=i===ONL.papel?(ONL.meuOi().nick||'Você'):ONL.nick(i);
+    return`<button class="pos ${i===ONL.papel?'eu':'ocup'}" data-s="${k}">${avatar(nk,cor,i==='host','g',corCl(i))}<b>${escH(nk)}</b>${i===ONL.papel?'<small class="tg">Você</small>':'<small>&nbsp;</small>'}<em>${lado}</em></button>`};
   return`<div class="corte"><span class="time b">Time A</span><div class="lado">${cel('B-dir','Direita')}${cel('B-esq','Esquerda')}</div>
     <div class="rede"></div><div class="lado">${cel('A-esq','Esquerda')}${cel('A-dir','Direita')}</div><span class="time a">Time B</span></div>`}
 // quem entrou na sala e ainda não escolheu posição: fica nesta lista (embaixo da bola) até clicar numa posição da quadra
 function naSalaHtml(semPos){if(!semPos.length)return'';
-  const li=semPos.map(i=>{const g=ONL.gente[i]||{},eu=i===ONL.papel,cor=eu?myLook.camisa:g.look&&g.look.camisa,nk=eu?(ONL.meuOi().nick||'Você'):ONL.nick(i);
-    return`<div class="ns${eu?' eu':''}">${avatar(nk,cor,i==='host','p')}<b>${escH(nk)}</b>${eu?'<small>Escolha uma posição na quadra</small>':'<small>escolhendo…</small>'}</div>`}).join('');
+  const li=semPos.map(i=>{const g=ONL.gente[i]||{},eu=i===ONL.papel,cor=eu?lookOn().camisa:g.look&&g.look.camisa,nk=eu?(ONL.meuOi().nick||'Você'):ONL.nick(i);
+    return`<div class="ns${eu?' eu':''}">${avatar(nk,cor,i==='host','p',corCl(i))}<b>${escH(nk)}</b>${eu?'<small>Escolha uma posição na quadra</small>':'<small>escolhendo…</small>'}</div>`}).join('');
   return`<div class="nasala"><h5>Na sala</h5>${li}</div>`}
 // pontos para vencer a partida online: de 3 a 18 (padrão 5)
 function ptsOk(n){n=Math.round(+n);return n>=3&&n<=18?n:n>18?18:n<3&&n>0?3:WIN}
@@ -389,7 +414,7 @@ function cfgHtml(host){const a=ONL.cfg.arena,b=BOLAS.find(x=>x.id===ONL.cfg.bola
 function onTela(est,msg){
   // na tela de resultado: a sala continua mudando por trás (gente entrando, posições), mas só aparece quando a pessoa voltar
   if(ONL.naFim&&$('fimDlg')&&!$('fimDlg').classList.contains('off')){if(est==='erro')ONL.fimMsg=msg||ONL.fimMsg;else onEst=est;return}
-  if(!FOTOS.ar_dia&&typeof fotosArena==='function'){try{fotosArena()}catch(e){}if(!onTela.f)onTela.f=setInterval(()=>{if(FOTOS.ar_noite){clearInterval(onTela.f);if(!$('onDlg').classList.contains('off')&&['inicio','criar','esperando','pronto'].includes(onEst))onTela(onEst)}},700)}
+  if(!FOTOS.ar_dia&&typeof fotosArena==='function'){try{fotosArena()}catch(e){}if(!onTela.f)onTela.f=setInterval(()=>{if(FOTOS['ar_'+ARENAS[ARENAS.length-1].id]){clearInterval(onTela.f);if(!$('onDlg').classList.contains('off')&&['inicio','criar','esperando','pronto'].includes(onEst))onTela(onEst)}},700)}
   onEst=est;const b=$('onBox');$('onDlg').classList.remove('off');b.className='olob';
   const err=msg?`<div class="aviso">${escH(msg)}</div>`:'';
   const topo=(tit,sub,dir='')=>`<div class="topo"><div><h2>${tit}</h2>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="acoes">${dir}<button class="x" data-o="fechar" aria-label="Fechar">✕</button></div></div>`;
@@ -402,7 +427,7 @@ function onTela(est,msg){
     const nick=ONL.meuOi().nick;if(!F.nome)F.nome=nick?'Sala de '+nick:'Minha sala';
     b.innerHTML=topo('Criar sala','',`<button class="sec" data-o="inicio">‹ Voltar</button>`)+err+`<div class="form">
       <label class="cp"><small>Nome</small><input id="onNome" maxlength="24" value="${escH(F.nome)}" autocomplete="off" spellcheck="false"></label>
-      <div class="cp"><small>Arena</small><div class="esc arenas">${['dia','noite'].map(a=>`<button class="ar${F.arena===a?' on':''}${a==='noite'?' noite':''}" data-o="fArena" data-v="${a}"><span class="bg"${fotoArena(a)?` style="background-image:url(${fotoArena(a)})"`:''}></span><b>${ARENA_NOME[a]}</b></button>`).join('')}</div></div>
+      <div class="cp"><small>Arena</small><div class="esc arenas">${ARENAS.map(x=>x.id).map(a=>`<button class="ar${F.arena===a?' on':''}${a==='noite'?' noite':''}" data-o="fArena" data-v="${a}"><span class="bg"${fotoArena(a)?` style="background-image:url(${fotoArena(a)})"`:''}></span><b>${ARENA_NOME[a]}</b></button>`).join('')}</div></div>
       <div class="cp"><small>Bola</small><div class="esc bolas">${BOLAS.map(x=>`<button class="bo${F.bola===x.id?' on':''}" data-o="fBola" data-v="${escH(x.id)}" title="${escH(x.nome)}"><img src="${fotoBola(x.id)}" alt=""><b>${escH(x.nome)}</b></button>`).join('')}</div></div>
       <div class="cp2"><div class="cp"><small>Pontos por set</small><div class="pts">${ptsHtml(F.pts||WIN,'fPts')}</div></div>
         <div class="cp"><small>Sets</small><div class="seg sets">${[1,3,5].map(v=>`<button class="${(F.sets||1)===v?'on':''}" data-o="fSets" data-v="${v}">${v===1?'1 set':'Melhor de '+v}</button>`).join('')}</div></div>
@@ -420,7 +445,7 @@ function onTela(est,msg){
     const nA=ONL.humanosNoTime('A').length,nB=ONL.humanosNoTime('B').length;
     // confronto com os nomes, na mesma ordem da quadra: linha de cima = time de cima, nomes da esquerda para a direita como aparecem
     const nomeEm=k=>{const i=ONL.idDe(k);if(!i)return'<b class="nm cpu">CPU</b>';const n=i===ONL.papel?(ONL.meuOi().nick||'Você'):ONL.nick(i);return`<b class="nm" title="${escH(n)}">${escH(n)}</b>`};
-    const dupla=(k1,k2)=>`<div class="dupla">${nomeEm(k1)} <i>e</i> ${nomeEm(k2)}</div>`;
+    const dupla=(k1,k2)=>{const c=clubeDoTime(k1[0]);return c?`<div class="dupla"><b class="nm" title="${escH(c.n)}">${escH(c.n)}</b></div>`:`<div class="dupla">${nomeEm(k1)} <i>e</i> ${nomeEm(k2)}</div>`}; // dupla do mesmo clube: o nome do clube
     const vs=ok?dupla('B-dir','B-esq')+'<div class="x">vs</div>'+dupla('A-esq','A-dir'):'';
     const pe=host?(ok?`<button class="pri grande" data-o="comecar">Começar partida ▸</button>`:`<button class="pri grande" disabled>${ids.length<2?'Esperando jogadores…':'Esperando posições…'}</button>`)
       :`<div class="espera"><div class="spin pq"></div>${ok?'Esperando o dono começar':'Escolha sua posição'}</div>`;
@@ -449,7 +474,7 @@ $('onBox').addEventListener('click',e=>{
   const F=ONL.form||(ONL.form={nome:'',arena:arenaAtual(),bola:bolaAtual,priv:false,pts:WIN,sets:1}),guardaNome=()=>{const n=$('onNome');if(n)F.nome=n.value};
   if(o==='novaSala'){ONL.form=null;onTela('criar')}
   else if(o==='aba'){ONL.aba=bt.dataset.v==='hist'?'hist':'salas';onTela('inicio')}
-  else if(o==='fArena'){guardaNome();F.arena=bt.dataset.v==='noite'?'noite':'dia';onTela('criar')}
+  else if(o==='fArena'){guardaNome();F.arena=arenaOk(bt.dataset.v);onTela('criar')}
   else if(o==='fPts'){F.pts=ptsOk((F.pts||WIN)+(+bt.dataset.d||0));const c=bt.parentNode;if(c)c.innerHTML=ptsHtml(F.pts,'fPts')} // só troca o número (não apaga o PIN digitado)
   else if(o==='fBola'){guardaNome();if(BOLAS.some(x=>x.id===bt.dataset.v))F.bola=bt.dataset.v;onTela('criar')}
   else if(o==='fPub'){guardaNome();F.priv=false;onTela('criar')}
@@ -465,7 +490,7 @@ $('onBox').addEventListener('click',e=>{
   else if(o==='fSets'){const v=+bt.dataset.v;if([1,3,5].includes(v)){F.sets=v;bt.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===bt))}}
   else if(o==='sets'&&ONL.papel==='host'){const L=[1,3,5],i=L.indexOf(ONL.cfg.sets||1),d=+bt.dataset.d||1;ONL.cfg.sets=L[clamp(i+d,0,2)];ONL.mandaSlots();onTela(onEst)}
   else if(o==='pts'&&ONL.papel==='host'){ONL.cfg.pts=ptsOk((ONL.cfg.pts||WIN)+(+bt.dataset.d||0));ONL.mandaSlots();onTela(onEst)}
-  else if(o==='arena'&&ONL.papel==='host'){ONL.cfg.arena=ONL.cfg.arena==='noite'?'dia':'noite';ONL.mandaSlots();onTela(onEst)}
+  else if(o==='arena'&&ONL.papel==='host'){const L=ARENAS.map(a=>a.id),n=L.length,i=L.indexOf(ONL.cfg.arena);ONL.cfg.arena=L[((i<0?0:i)+(+bt.dataset.d||1)+n)%n];ONL.mandaSlots();onTela(onEst)}
   else if(o==='bola'&&ONL.papel==='host'){const i=BOLAS.findIndex(x=>x.id===ONL.cfg.bola),n=BOLAS.length,d=+bt.dataset.d||1;ONL.cfg.bola=BOLAS[((i<0?0:i)+d+n)%n].id;ONL.mandaSlots();onTela(onEst)}
   else if(o==='cancelar'){ONL.fecha();ONL.lista=null;onTela('inicio')}
   else if(o==='inicio'){ONL.lista=null;onTela('inicio')}

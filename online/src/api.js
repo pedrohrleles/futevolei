@@ -167,6 +167,59 @@ async function criaTabelas(sql) {
     UNIQUE (jogador_id, evento_id)
   )`);
   await sql.query(`CREATE INDEX IF NOT EXISTS partidas_jogador ON partidas (jogador_id, criado_em DESC)`);
+  // CLUBES: cada jogador está em no máximo um clube (dono, gerente ou membro)
+  await sql.query(`CREATE TABLE IF NOT EXISTS clubes (
+    id            SERIAL PRIMARY KEY,
+    nome          TEXT NOT NULL,
+    nome_min      TEXT NOT NULL UNIQUE,              -- o nome em minúsculas (não existem dois clubes com o mesmo nome)
+    cor1          TEXT NOT NULL,                     -- cor principal do uniforme (#rrggbb): camisa
+    cor2          TEXT NOT NULL,                     -- segunda cor (#rrggbb): bermuda e listras do ícone
+    logo          TEXT,                              -- logo em PNG (data:image/png;base64,...), pequeno (128 px)
+    criado_por    INTEGER REFERENCES jogadores(id) ON DELETE SET NULL,
+    criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await sql.query(`CREATE TABLE IF NOT EXISTS clube_membros (
+    jogador_id  INTEGER PRIMARY KEY REFERENCES jogadores(id) ON DELETE CASCADE, -- (um clube por jogador)
+    clube_id    INTEGER NOT NULL REFERENCES clubes(id) ON DELETE CASCADE,
+    papel       TEXT NOT NULL CHECK (papel IN ('dono', 'gerente', 'membro')),
+    entrou_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await sql.query(`CREATE TABLE IF NOT EXISTS clube_convites (
+    id            SERIAL PRIMARY KEY,
+    clube_id      INTEGER NOT NULL REFERENCES clubes(id) ON DELETE CASCADE,
+    jogador_id    INTEGER NOT NULL REFERENCES jogadores(id) ON DELETE CASCADE, -- quem foi convidado
+    convidado_por INTEGER REFERENCES jogadores(id) ON DELETE SET NULL,
+    criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (clube_id, jogador_id)
+  )`);
+  // partidas online clube x clube (as duas duplas inteiras de um clube): uma linha por clube e partida
+  await sql.query(`CREATE TABLE IF NOT EXISTS clube_partidas (
+    id              SERIAL PRIMARY KEY,
+    clube_id        INTEGER NOT NULL REFERENCES clubes(id) ON DELETE CASCADE,
+    partida_id      TEXT NOT NULL,                   -- o código da partida (o mesmo para todos os jogadores dela)
+    adversario_id   INTEGER REFERENCES clubes(id) ON DELETE SET NULL,
+    adversario_nome TEXT,
+    pt_clube        INTEGER NOT NULL,                -- placar (em sets, se a partida teve sets)
+    pt_adversario   INTEGER NOT NULL,
+    venceu          BOOLEAN NOT NULL,
+    detalhes        JSONB NOT NULL DEFAULT '{}',     -- quem jogou, placar de cada set, sala
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (clube_id, partida_id)
+  )`);
+  // quem jogou cada partida clube x clube pelo clube, e quantos pontos fez (contagem de jogos e pontos de cada membro)
+  await sql.query(`CREATE TABLE IF NOT EXISTS clube_jogos (
+    id          SERIAL PRIMARY KEY,
+    clube_id    INTEGER NOT NULL REFERENCES clubes(id) ON DELETE CASCADE,
+    partida_id  TEXT NOT NULL,
+    jogador_id  INTEGER NOT NULL REFERENCES jogadores(id) ON DELETE CASCADE,
+    pontos      INTEGER NOT NULL DEFAULT 0,          -- pontos que ele fez na partida
+    venceu      BOOLEAN NOT NULL,
+    criado_em   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (clube_id, partida_id, jogador_id)
+  )`);
+  await sql.query(`CREATE INDEX IF NOT EXISTS clube_membros_clube ON clube_membros (clube_id)`);
+  await sql.query(`CREATE INDEX IF NOT EXISTS clube_partidas_clube ON clube_partidas (clube_id, criado_em DESC)`);
 }
 
 // ---------- senha e sessão ----------
@@ -336,14 +389,148 @@ function detalhesOnline(o) {
   const nomes = (v) => (Array.isArray(v) ? v : []).slice(0, 2).map((n) => texto(n, 16).replace(/[<>&"'`]/g, "").trim() || "CPU");
   const sets = (Array.isArray(o.sets) ? o.sets : []).slice(0, 5)
     .filter((x) => Array.isArray(x) && x.length === 2 && x.every((v) => Number.isInteger(v) && v >= 0 && v <= LIMITE.placarMax));
-  return { nos: nomes(o.nos), eles: nomes(o.eles), sets, ns: [1, 3, 5].includes(o.ns) ? o.ns : 1,
+  const r = { nos: nomes(o.nos), eles: nomes(o.eles), sets, ns: [1, 3, 5].includes(o.ns) ? o.ns : 1,
     pts: inteiro(o.pts ?? 5, 3, 18), sala: texto(o.sala, 24).replace(/[<>&"'`]/g, "") };
+  // nomes dos clubes, quando a dupla era de um clube só (aparecem no histórico)
+  if (Number.isInteger(o.mp)) r.mp = inteiro(o.mp, 0, 90); // pontos que o próprio jogador fez
+  if (Array.isArray(o.cn) && o.cn.length === 2) r.cn = o.cn.map((n) => (n == null ? null : texto(n, 24).replace(/[<>&"'`]/g, "")));
+  // partida clube x clube: os ids dos dois clubes e o código da partida
+  const cc = o.cc;
+  if (cc && typeof cc === "object" && Number.isInteger(cc.meu) && Number.isInteger(cc.adv) && cc.meu !== cc.adv && /^[A-Za-z0-9-]{6,40}$/.test(String(cc.pid || "")))
+    r.cc = { meu: cc.meu, adv: cc.adv, pid: String(cc.pid) };
+  return r;
 }
 // as últimas partidas online do jogador (aba Histórico do online)
 async function historicoOnline(sql, j) {
   const r = await sql.query(`SELECT pt_jogador, pt_adversario, venceu, adversario, detalhes->'on' AS hist, criado_em
     FROM partidas WHERE jogador_id = $1 AND tipo = 'online' ORDER BY criado_em DESC LIMIT 40`, [j.id]);
   return r.map((p) => ({ pj: p.pt_jogador, pa: p.pt_adversario, v: !!p.venceu, adv: p.adversario || "", on: p.hist || null, em: p.criado_em }));
+}
+
+// ---------- CLUBES ----------
+const COR = /^#[0-9a-fA-F]{6}$/;
+const NOME_CLUBE = /^[\p{L}\p{N}][\p{L}\p{N} ._'&-]{1,22}[\p{L}\p{N}.]$/u;
+const PAPEIS = ["dono", "gerente", "membro"];
+function dadosClube(c, parcial) {
+  c = objeto(c, 200000); const o = {};
+  if (!parcial || c.nome != null) {
+    const nome = String(c.nome ?? "").trim().replace(/\s+/g, " ");
+    if (!NOME_CLUBE.test(nome)) throw new Erro(400, "Nome do clube: de 3 a 24 letras ou números.");
+    o.nome = nome;
+  }
+  for (const k of ["cor1", "cor2"]) if (!parcial || c[k] != null) { if (!COR.test(String(c[k] || ""))) throw new Erro(400, "Cor inválida."); o[k] = String(c[k]).toLowerCase(); }
+  if ("logo" in c) {
+    if (c.logo == null || c.logo === "") o.logo = null;
+    else { const l = String(c.logo);
+      if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(l)) throw new Erro(400, "A logo precisa ser uma imagem PNG.");
+      if (l.length > 160000) throw new Erro(413, "Logo grande demais.");
+      o.logo = l; }
+  }
+  return o;
+}
+async function papelDe(sql, j) {
+  const r = await sql.query(`SELECT clube_id, papel FROM clube_membros WHERE jogador_id = $1`, [j.id]);
+  return r[0] || null;
+}
+async function alvoNoClube(sql, m, nick) {
+  const r = await sql.query(`SELECT j.id, j.nickname, cm.papel FROM jogadores j JOIN clube_membros cm ON cm.jogador_id = j.id
+    WHERE j.nickname_min = $1 AND cm.clube_id = $2`, [String(nick || "").toLowerCase(), m.clube_id]);
+  if (!r.length) throw new Erro(404, "Esse jogador não está no clube.");
+  return r[0];
+}
+// tudo do clube para a tela: o clube, os membros, os convites enviados e as últimas partidas
+async function estadoClube(sql, j) {
+  const m = await papelDe(sql, j);
+  const convites = await sql.query(`SELECT cv.id, c.id AS clube_id, c.nome, c.cor1, c.cor2, c.logo, p.nickname AS por
+    FROM clube_convites cv JOIN clubes c ON c.id = cv.clube_id LEFT JOIN jogadores p ON p.id = cv.convidado_por
+    WHERE cv.jogador_id = $1 ORDER BY cv.criado_em DESC`, [j.id]);
+  const out = { convites: convites.map((c) => ({ id: c.id, por: c.por || "", clube: { id: c.clube_id, nome: c.nome, cor1: c.cor1, cor2: c.cor2, logo: c.logo } })) };
+  if (!m) return { ...out, clube: null };
+  const c = (await sql.query(`SELECT id, nome, cor1, cor2, logo, criado_em FROM clubes WHERE id = $1`, [m.clube_id]))[0];
+  // membros, com os jogos e pontos de cada um pelo clube (só partidas clube x clube)
+  const membros = await sql.query(`SELECT j.nickname, j.nivel, cm.papel, cm.entrou_em,
+      COALESCE(e.jogos, 0)::int AS jogos, COALESCE(e.vitorias, 0)::int AS vitorias, COALESCE(e.pontos, 0)::int AS pontos
+    FROM clube_membros cm JOIN jogadores j ON j.id = cm.jogador_id
+    LEFT JOIN (SELECT jogador_id, count(*) AS jogos, count(*) FILTER (WHERE venceu) AS vitorias, sum(pontos) AS pontos
+      FROM clube_jogos WHERE clube_id = $1 GROUP BY jogador_id) e ON e.jogador_id = j.id
+    WHERE cm.clube_id = $1 ORDER BY CASE cm.papel WHEN 'dono' THEN 0 WHEN 'gerente' THEN 1 ELSE 2 END, cm.entrou_em`, [m.clube_id]);
+  const enviados = m.papel === "membro" ? [] : await sql.query(`SELECT j.nickname FROM clube_convites cv JOIN jogadores j ON j.id = cv.jogador_id
+    WHERE cv.clube_id = $1 ORDER BY cv.criado_em DESC`, [m.clube_id]);
+  const partidas = await sql.query(`SELECT adversario_nome, pt_clube, pt_adversario, venceu, detalhes, criado_em FROM clube_partidas
+    WHERE clube_id = $1 ORDER BY criado_em DESC LIMIT 40`, [m.clube_id]);
+  return { ...out, papel: m.papel, clube: { ...c, membros: membros.map((x) => ({ nick: x.nickname, nivel: x.nivel, papel: x.papel, jogos: x.jogos, vitorias: x.vitorias, pontos: x.pontos })),
+    enviados: enviados.map((x) => x.nickname),
+    partidas: partidas.map((p) => ({ adv: p.adversario_nome || "", pj: p.pt_clube, pa: p.pt_adversario, v: p.venceu, on: p.detalhes || {}, em: p.criado_em })) } };
+}
+async function acaoClube(sql, j, c) {
+  c = objeto(c, 200000);
+  const acao = String(c.acao || ""), m = await papelDe(sql, j), manda = m && (m.papel === "dono" || m.papel === "gerente");
+  if (acao === "criar") {
+    if (m) throw new Erro(400, "Você já está num clube. Saia dele antes de criar outro.");
+    const d = dadosClube(c, false);
+    const r = await sql.query(`INSERT INTO clubes (nome, nome_min, cor1, cor2, logo, criado_por) VALUES ($1, $2, $3, $4, $5, $6)
+      ON CONFLICT (nome_min) DO NOTHING RETURNING id`, [d.nome, d.nome.toLowerCase(), d.cor1, d.cor2, d.logo ?? null, j.id]);
+    if (!r.length) throw new Erro(409, "Já existe um clube com esse nome.");
+    await sql.query(`INSERT INTO clube_membros (jogador_id, clube_id, papel) VALUES ($1, $2, 'dono')`, [j.id, r[0].id]);
+    await sql.query(`DELETE FROM clube_convites WHERE jogador_id = $1`, [j.id]);
+  } else if (acao === "responder") {
+    const cv = (await sql.query(`SELECT id, clube_id FROM clube_convites WHERE id = $1 AND jogador_id = $2`, [inteiro(c.convite, 0, 2e9), j.id]))[0];
+    if (!cv) throw new Erro(404, "Esse convite não existe mais.");
+    if (c.aceitar) {
+      if (m) throw new Erro(400, "Você já está num clube. Saia dele antes de entrar em outro.");
+      await sql.query(`INSERT INTO clube_membros (jogador_id, clube_id, papel) VALUES ($1, $2, 'membro')`, [j.id, cv.clube_id]);
+      await sql.query(`DELETE FROM clube_convites WHERE jogador_id = $1`, [j.id]);
+    } else await sql.query(`DELETE FROM clube_convites WHERE id = $1`, [cv.id]);
+  } else {
+    if (!m) throw new Erro(400, "Você não está em nenhum clube.");
+    if (acao === "sair") {
+      if (m.papel === "dono") throw new Erro(400, "O dono não pode sair: exclua o clube.");
+      await sql.query(`DELETE FROM clube_membros WHERE jogador_id = $1`, [j.id]);
+    } else if (acao === "excluir") {
+      if (m.papel !== "dono") throw new Erro(403, "Só o dono pode excluir o clube.");
+      await sql.query(`DELETE FROM clubes WHERE id = $1`, [m.clube_id]);
+    } else {
+      if (!manda) throw new Erro(403, "Só o dono e os gerentes podem fazer isso.");
+      if (acao === "editar") {
+        const d = dadosClube(c, true), sets = [], vals = [];
+        for (const k of ["nome", "cor1", "cor2", "logo"]) if (k in d) { vals.push(d[k]); sets.push(`${k} = $${vals.length}`); }
+        if (d.nome) { vals.push(d.nome.toLowerCase()); sets.push(`nome_min = $${vals.length}`); }
+        if (sets.length) {
+          vals.push(m.clube_id);
+          try { await sql.query(`UPDATE clubes SET ${sets.join(", ")}, atualizado_em = now() WHERE id = $${vals.length}`, vals); }
+          catch (e) { if (String(e && e.message).includes("nome_min")) throw new Erro(409, "Já existe um clube com esse nome."); throw e; }
+        }
+      } else if (acao === "convidar") {
+        const a = (await sql.query(`SELECT id FROM jogadores WHERE nickname_min = $1`, [String(c.nick || "").trim().toLowerCase()]))[0];
+        if (!a) throw new Erro(404, "Não existe jogador com esse nickname.");
+        if ((await sql.query(`SELECT 1 FROM clube_membros WHERE jogador_id = $1`, [a.id])).length) throw new Erro(400, "Esse jogador já está num clube.");
+        await sql.query(`INSERT INTO clube_convites (clube_id, jogador_id, convidado_por) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [m.clube_id, a.id, j.id]);
+      } else if (acao === "cancelar") {
+        await sql.query(`DELETE FROM clube_convites WHERE clube_id = $1 AND jogador_id = (SELECT id FROM jogadores WHERE nickname_min = $2)`,
+          [m.clube_id, String(c.nick || "").toLowerCase()]);
+      } else if (acao === "expulsar" || acao === "papel") {
+        const a = await alvoNoClube(sql, m, c.nick);
+        if (a.id === j.id) throw new Erro(400, "Você não pode fazer isso com você mesmo.");
+        if (a.papel === "dono") throw new Erro(403, "Ninguém mexe no dono do clube.");
+        if (acao === "expulsar") await sql.query(`DELETE FROM clube_membros WHERE jogador_id = $1`, [a.id]);
+        else { const p = c.papel === "gerente" ? "gerente" : "membro"; await sql.query(`UPDATE clube_membros SET papel = $1 WHERE jogador_id = $2`, [p, a.id]); }
+      } else throw new Erro(400, "Ação de clube desconhecida.");
+    }
+  }
+  return estadoClube(sql, j);
+}
+// partida online clube x clube: confere que o jogador é mesmo do clube e grava (uma vez por clube e partida)
+async function salvaPartidaClube(sql, j, partida) {
+  const on = partida.detalhes.on, cc = on.cc, m = await papelDe(sql, j);
+  if (!m || m.clube_id !== cc.meu) return;
+  const adv = (await sql.query(`SELECT id, nome FROM clubes WHERE id = $1`, [cc.adv]))[0];
+  if (!adv) return;
+  const det = { nos: on.nos, eles: on.eles, sets: on.sets, ns: on.ns, pts: on.pts, sala: on.sala };
+  await sql.query(`INSERT INTO clube_partidas (clube_id, partida_id, adversario_id, adversario_nome, pt_clube, pt_adversario, venceu, detalhes)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (clube_id, partida_id) DO NOTHING`,
+    [m.clube_id, cc.pid, adv.id, adv.nome, partida.pj, partida.pa, partida.venceu, JSON.stringify(det)]);
+  await sql.query(`INSERT INTO clube_jogos (clube_id, partida_id, jogador_id, pontos, venceu) VALUES ($1, $2, $3, $4, $5)
+    ON CONFLICT (clube_id, partida_id, jogador_id) DO NOTHING`, [m.clube_id, cc.pid, j.id, on.mp || 0, partida.venceu]);
 }
 
 async function evento(sql, j, ev) {
@@ -452,6 +639,8 @@ async function evento(sql, j, ev) {
   if (partida) await sql.query(`INSERT INTO partidas (jogador_id, tipo, pt_jogador, pt_adversario, venceu, competicao, temporada, adversario, xp, moedas, detalhes)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [j.id, partida.tipo, partida.pj, partida.pa, partida.venceu, partida.comp, partida.temp, texto(ev.adv, 60) || null, xp, moedas, JSON.stringify(partida.detalhes)]);
+  // partida clube x clube: vai também para o histórico do clube (uma vez por clube, mesmo que os dois da dupla mandem)
+  if (partida && partida.tipo === "online" && partida.detalhes.on && partida.detalhes.on.cc) await salvaPartidaClube(sql, j, partida);
   if (titulo) await sql.query(`INSERT INTO titulos (jogador_id, competicao, nome, temporada, clube, carreira_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
     [j.id, titulo.competicao, titulo.nome, titulo.temporada, titulo.clube || null, titulo.car]);
   return { ok: true, xp, moedas, subiu, perfil: perfilJogo(r[0]) };
@@ -502,6 +691,14 @@ export async function api(req, env) {
       const j = await jogadorDaSessao(sql, req);
       return json(await evento(sql, j, await corpoJson(req)));
     }
+    // logo de um clube (no online, a dupla de clube entra com a logo no peito)
+    if (rota === "clube-logo" && req.method === "GET") {
+      await jogadorDaSessao(sql, req);
+      const r = await sql.query(`SELECT logo FROM clubes WHERE id = $1`, [inteiro(url.searchParams.get("id"), 0, 2e9)]);
+      return json({ logo: (r[0] && r[0].logo) || null });
+    }
+    if (rota === "clube" && req.method === "GET") { const j = await jogadorDaSessao(sql, req); return json(await estadoClube(sql, j)); }
+    if (rota === "clube" && req.method === "POST") { const j = await jogadorDaSessao(sql, req); return json(await acaoClube(sql, j, await corpoJson(req))); }
     if (rota === "historico" && req.method === "GET") {
       const j = await jogadorDaSessao(sql, req);
       return json({ partidas: await historicoOnline(sql, j) });

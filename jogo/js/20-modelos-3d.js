@@ -3,14 +3,14 @@
 
 function bodyMaterial(bind,map,morph,parte,normalMap){
   const u={uBind:{value:bind},uPele:{value:new THREE.Color()},uCamisa:{value:new THREE.Color()},uBermuda:{value:new THREE.Color()},
-    tReg:{value:parte.reg},uRefCam:{value:parte.refCam},uRefBer:{value:parte.refBer},
-    tEsc:{value:ESC_T},uEscOn:{value:0},uEscI:{value:new THREE.Vector2()},uEscC:{value:new THREE.Vector3(...(parte.esc||[.08,1.31,.06]))},uEscS:{value:parte.escS||.1}};
+    tReg:{value:parte.reg},uRefCam:{value:parte.refCam},uRefBer:{value:parte.refBer},uPeleK:{value:new THREE.Vector3(...(parte.pele||[0,0,0]))},uRefPel:{value:parte.refPel||1},uOmbro:{value:parte.ombro||0},
+    tEsc:{value:ESC_T},uEscOn:{value:0},tLogo:{value:ESC_T},uLogoOn:{value:0},uEscR:{value:parte.escR??.2},uEscI:{value:new THREE.Vector2()},uEscC:{value:new THREE.Vector3(...(parte.esc||[.08,1.31,.06]))},uEscS:{value:parte.escS||.1}};
   const mat=new THREE.MeshStandardMaterial({color:0xffffff,map,normalMap:normalMap||null,normalScale:new THREE.Vector2(.55,.55),skinning:true,morphTargets:morph,roughness:.8,metalness:0,envMapIntensity:.8});
   mat.userData.u=u;
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,u);
     sh.vertexShader='uniform mat4 uBind;varying vec3 vB;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vB=(uBind*vec4(position,1.)).xyz;');
-    sh.fragmentShader='uniform vec3 uPele,uCamisa,uBermuda,uEscC;uniform float uRefCam,uRefBer,uEscOn,uEscS;uniform vec2 uEscI;uniform sampler2D tReg,tEsc;varying vec3 vB;\n'+
+    sh.fragmentShader='uniform vec3 uPele,uCamisa,uBermuda,uEscC,uPeleK;uniform float uRefCam,uRefBer,uEscOn,uEscS,uRefPel,uOmbro;uniform vec2 uEscI;uniform sampler2D tReg,tEsc,tLogo;uniform float uLogoOn,uEscR;varying vec3 vB;\n'+
       'float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}\n'+
       sh.fragmentShader.replace('#include <map_fragment>','').replace('vec4 diffuseColor = vec4( diffuse, opacity );',`vec4 diffuseColor = vec4( diffuse, opacity );
   vec3 tx=pow(texture2D(map,vUv).rgb,vec3(2.2));vec3 rg=texture2D(tReg,vUv).rgb; // textura em sRGB -> linear
@@ -19,18 +19,30 @@ function bodyMaterial(bind,map,morph,parte,normalMap){
   float yb=vB.y;
   float rCam=smoothstep(.15,.55,rg.r)*smoothstep(.9,.95,yb)*(1.-smoothstep(1.56,1.6,yb)); // borda firme: nada de meio-termo deixando o branco original aparecer
   float rBer=smoothstep(.15,.55,rg.g)*smoothstep(.5,.55,yb)*(1.-smoothstep(1.02,1.06,yb));
+  // personagem 2: a regata termina no ombro. Na altura dos ombros, o que passa da cava (para o lado do braço) é pele,
+  // inclusive o tecido branco da roupa original do modelo que sobrou ali
+  float rSk=smoothstep(.15,.55,rg.b);
+  if(uOmbro>.5){float lim=mix(.155,.118,smoothstep(1.36,1.44,yb)); // cava (mais embaixo) e alça (em cima do ombro)
+    float fora=smoothstep(1.17,1.22,yb)*smoothstep(lim-.01,lim+.01,abs(vB.x));
+    vec3 t0=texture2D(map,vUv).rgb;float sat=(max(t0.r,max(t0.g,t0.b))-min(t0.r,min(t0.g,t0.b)))/(max(t0.r,max(t0.g,t0.b))+.001);
+    float tecido=(1.-smoothstep(.14,.22,sat))*smoothstep(.4,.55,max(t0.r,max(t0.g,t0.b))); // branco/cinza (tecido), não pele
+    rSk=max(rSk,fora*max(rCam,tecido*smoothstep(.1,.13,abs(vB.x))));rCam*=1.-fora;}
   float rPele=clamp(1.-rCam-rBer,0.,1.);
   float L=lum(tx);
   vec3 col=tx;
   col=mix(col,uCamisa*clamp(L/uRefCam,0.,1.25),rCam);
   col=mix(col,uBermuda*clamp(L/uRefBer,0.,2.5),rBer);
+  // azul na máscara: pedaço de tecido da roupa original do modelo onde não tem roupa no jogo (ombro da personagem 2): vira pele
+  col=mix(col,uPeleK*clamp(L/uRefPel,.55,1.15),rSk);
   // escudo da seleção no peito esquerdo: projetado de frente na pose de repouso, só onde é camisa, com as dobras do tecido
-  if(uEscOn>.5){vec2 d=vec2(.5+(vB.x-uEscC.x)/uEscS,.5+(vB.y-uEscC.y)/(uEscS*1.15));
-    if(vB.z>uEscC.z&&d.x>0.&&d.x<1.&&d.y>0.&&d.y<1.){vec4 e=texture2D(tEsc,vec2((uEscI.x+d.x)/8.,1.-(uEscI.y+1.-d.y)/4.));
+  // (ou a logo do clube do jogador, uma imagem própria: tLogo)
+  if(uEscOn>.5||uLogoOn>.5){vec2 q=vec2(vB.x-uEscC.x,vB.y-uEscC.y);q=vec2(cos(uEscR)*q.x-sin(uEscR)*q.y,sin(uEscR)*q.x+cos(uEscR)*q.y); // (girado: no corpo em pé o peito inclina)
+    vec2 d=vec2(.5+q.x/uEscS,.5+q.y/(uEscS*1.15));
+    if(vB.z>uEscC.z&&d.x>0.&&d.x<1.&&d.y>0.&&d.y<1.){vec4 e=uLogoOn>.5?texture2D(tLogo,d):texture2D(tEsc,vec2((uEscI.x+d.x)/8.,1.-(uEscI.y+1.-d.y)/4.));
       col=mix(col,pow(e.rgb,vec3(2.2))*clamp(L/uRefCam,.55,1.1),e.a*smoothstep(.3,.7,rCam));}}
   diffuseColor.rgb=col;`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(.92,.72,rPele);');
   };
-  mat.customProgramCacheKey=()=>'corpo-jogador-p-esc4';
+  mat.customProgramCacheKey=()=>'corpo-jogador-p-esc9';
   return mat;
 }
 // corridas tocadas em ciclo (frente, trás, lados): as animações não fecham o passo (o último quadro não emenda no primeiro),

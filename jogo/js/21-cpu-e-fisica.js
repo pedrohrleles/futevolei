@@ -190,7 +190,7 @@ function step(dt){
     }else serveSetup();
   }
   for(const pl of ALL)animate(pl,dt);
-  crowdTick(dt,performance.now()/1000);torcidaTick(dt);musicaTick();
+  crowdTick(dt,performance.now()/1000);if(AMB.tick)AMB.tick(dt);/* (o mar da praia mexendo) */torcidaTick(dt);musicaTick();
   // contato: no quadro certo da animação, a bola sai da parte do corpo (se ela estiver ali)
   B.hold=false; // "sem gravidade" só enquanto alguém está de fato puxando a bola para o corpo (senão ela voava reto para longe)
   for(const pl of ALL){

@@ -19,15 +19,15 @@ function bolaImgs(){if(BOLA_IMG)return BOLA_IMG;BOLA_IMG={};
   return BOLA_IMG}
 // ===== COLEÇÃO: um card por tipo de item, mostrando um de cada vez (setas para trocar) =====
 const COL={arena:-1,bola:-1};
-function arenaAtual(){let m='dia';try{m=localStorage.getItem(ARENA_KEY)||'dia'}catch(e){}return m}
+function arenaAtual(){let m='dia';try{m=localStorage.getItem(ARENA_KEY)||'dia'}catch(e){}return arenaOk(m)}
 let fotoArenaPend=false;
-function fotosArena(){if(FOTOS.ar_dia||fotoArenaPend||!ALL.every(p=>p.rig))return;fotoArenaPend=true;const cur=arenaAtual(),ms=['dia','noite'];let k=0;
+function fotosArena(){if(FOTOS.ar_dia||fotoArenaPend||!ALL.every(p=>p.rig))return;fotoArenaPend=true;const cur=arenaAtual(),ms=ARENAS.map(a=>a.id);let k=0;
   const tira=()=>{try{const m=ms[k];setArena(m);
     requestAnimationFrame(()=>requestAnimationFrame(()=>{try{FOTOS['ar_'+m]=foto([HW+5,3.2,HL+7],[-1,4.2,-AZ],55,1.6,()=>{for(const p of ALL)if(p.rig)p.rig.root.visible=false;ballM.visible=false})}catch(e){}
       if(++k<ms.length)tira();else{setArena(cur);fotoArenaPend=false;desenhaColecao()}}))}catch(e){fotoArenaPend=false}};
   tira()}
 function itensCol(t){
-  if(t==='arena')return[{id:'dia',nome:'Arena Sol',sub:'De dia, céu aberto',img:FOTOS.ar_dia,foto:1},{id:'noite',nome:'Arena Noite',sub:'Sob os refletores',img:FOTOS.ar_noite,foto:1},{id:'times',nome:'Arenas de times',sub:'Uma casa para cada time',lock:1}];
+  if(t==='arena')return ARENAS.map(a=>({...a,img:FOTOS['ar_'+a.id],foto:1}));
   const im=bolaImgs();return BOLAS.map(B=>({id:B.id,nome:B.nome,sub:B.sub,img:im[B.id]}))}
 function desenhaColecao(){
   fotosArena();

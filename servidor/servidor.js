@@ -14,7 +14,7 @@ try { N = require('./nucleo.js'); } catch (e) { try { N = require('../jogo/js/00
 const { Juiz, PASSO } = require('./juiz.js');
 
 const PORTA = +process.env.PORTA || 8080;
-const VERSAO = '2026-12-18-2';
+const VERSAO = '2026-12-19-1';
 const MAX_POR_SALA = 4;          // até 4 pessoas por sala (cada uma escolhe 1 das 4 posições; a CPU fica com o resto)
 const IDS = ['host', 'g1', 'g2', 'g3'];
 const salas = new Map();         // código (ex.: FUT-K7Q2) -> { jog: [conexões], criada }
@@ -22,13 +22,13 @@ const inicio = Date.now();
 
 // endereço normal (sem WebSocket): /salas = a lista de salas abertas (para o jogo mostrar);
 // qualquer outro = uma página simples para saber se o servidor está no ar
-const ARENAS = { dia: 'Arena Sol', noite: 'Arena Noite' };
+const ARENAS = { dia: 'Arena Sol', noite: 'Arena Noite', praia: 'Praia', condominio: 'Condomínio' };
 function listaSalas() {
   const L = [];
   for (const [cod, s] of salas) if (s.jog.length) L.push({ id: cod, nome: s.nome || 'Sala', senha: !!s.senha, n: s.jog.length, max: MAX_POR_SALA,
     jogo: !!s.emJogo, arena: ARENAS[s.arena] || '', ar: s.arena || 'dia', criada: s.criada,
     // quem está na sala (para a lista mostrar os "bonequinhos"): apelido, cor da camisa e se é o dono
-    jog: s.jog.map(o => ({ n: o.nick || '', c: o.cor || '', h: o.papel === 'host' })) });
+    jog: s.jog.map(o => ({ n: o.nick || '', c: o.cor || '', h: o.papel === 'host', ...(o.cl ? { k: o.cl } : {}) })) });
   return L.sort((a, b) => (a.jogo - b.jogo) || (b.criada - a.criada)).slice(0, 50);
 }
 const srv = http.createServer((req, res) => {
@@ -139,7 +139,7 @@ function entra(ws, cod, criar, d, ip) {
   if (!s0) {
     s.nome = limpaNome(d.nome) || 'Sala';
     s.senha = /^\d{4}$/.test(String(d.senha || '')) ? String(d.senha) : null; // 4 números, ou sem senha
-    s.arena = d.arena === 'noite' ? 'noite' : 'dia';
+    s.arena = ARENAS[d.arena] ? d.arena : 'dia';
     salas.set(cod, s);
     // o juiz da sala: avisa todo mundo (para=null) ou um jogador só
     s.juiz = N && process.env.JUIZ !== '0' ? new Juiz(N, (o, para) => { const txt = JSON.stringify(o); for (const w of para ? [para] : s.jog) manda(w, txt); if (o.t === 'fim') fimDaPartida(cod, s); }) : null;
@@ -176,8 +176,11 @@ function entra(ws, cod, criar, d, ip) {
       }
     }
     if (msg.startsWith('{"t":"oi"')) { try { const m = JSON.parse(msg); ws.nick = limpaNome(m.nick).slice(0, 16);
-      const c = m.look && m.look.camisa; ws.cor = typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : ''; } catch (e) {} }
-    if (ws.papel === 'host' && msg.startsWith('{"t":"slots"')) { try { const m = JSON.parse(msg); if (m.a === 'dia' || m.a === 'noite') s.arena = m.a; } catch (e) {} }
+      const c = m.look && m.look.camisa; ws.cor = typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : '';
+      // clube da pessoa: as duas cores (o ícone dela na lista de salas fica listrado)
+      const k = m.cl, ok = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+      ws.cl = k && ok(k.c1) && ok(k.c2) ? [k.c1, k.c2] : null; } catch (e) {} }
+    if (ws.papel === 'host' && msg.startsWith('{"t":"slots"')) { try { const m = JSON.parse(msg); if (ARENAS[m.a]) s.arena = m.a; } catch (e) {} }
     if (!j && ws.papel === 'host' && msg.startsWith('{"t":"comeca"')) { s.emJogo = true; try { comecaDonos(s, JSON.parse(msg).map); } catch (e) {} }
     // posição dos bonecos (20x por segundo): a pessoa está com o jogo aberto; "o":1 = está parada há muito tempo
     if (msg.startsWith('{"t":"st"')) { ws.ultSt = Date.now(); const oc = msg.includes('"o":1'); if (oc !== !!ws.ocioso) { ws.ocioso = oc; reveDonos(s); } }

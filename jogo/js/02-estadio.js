@@ -2,6 +2,11 @@
 // (parte 2 de 22 do jogo; os arquivos de js/ são carregados em ordem pelo index.html)
 
 // ===== estádio =====
+// as arenas do jogo (o cenário de cada uma é montado em 14-lado-e-arenas.js)
+const ARENAS=[{id:'dia',nome:'Arena Sol',sub:'De dia, céu aberto'},{id:'noite',nome:'Arena Noite',sub:'Sob os refletores'},
+  {id:'praia',nome:'Praia',sub:'Pé na areia, beira-mar'},{id:'condominio',nome:'Condomínio',sub:'A quadra do prédio'}];
+const arenaOk=m=>ARENAS.some(a=>a.id===m)?m:'dia';
+const nomeArena=m=>(ARENAS.find(a=>a.id===m)||ARENAS[0]).nome;
 // ===== estádio =====
 // céu com nuvens: uma esfera grande com textura gerada aqui (gradiente + nuvens de ruído)
 function skyTex(night){
@@ -48,6 +53,7 @@ const sand=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshPhongMa
 sand.rotation.x=-Math.PI/2;sand.receiveShadow=true;scene.add(sand);
 
 // placas de publicidade em volta da quadra (VERSE, IP Control, Polaris RH)
+const _PL0=scene.children.length; // (o que vem daqui até a cadeira do juiz é o ESTÁDIO: some nas arenas praia e condomínio)
 const BX=HW+3.2,BZ=HL+3.2,BH=1;
 const tl=new THREE.TextureLoader(),BRANDS=['assets/texturas/placa_verse.png','assets/texturas/placa_ipcontrol.png','assets/texturas/placa_polaris.png'];
 const brandMat=BRANDS.map(f=>{const t=tl.load(f);t.anisotropy=4;return new THREE.MeshBasicMaterial({map:t})});
@@ -55,6 +61,7 @@ const boardBack=M(0x1c2230);let bi=0;
 function board(x,z,ry){const m=new THREE.Mesh(new THREE.BoxGeometry(4,BH,.12),[boardBack,boardBack,boardBack,boardBack,brandMat[bi++%3],boardBack]);m.position.set(x,BH/2,z);m.rotation.y=ry;m.rotation.x=0;scene.add(m)}
 for(let z=-BZ+2;z<=BZ-1.9;z+=4){board(-BX,z,Math.PI/2);board(BX,z,-Math.PI/2)}
 for(let x=-BX+2.3;x<=BX-2.2;x+=4.2)board(x,-BZ,0);
+const _PL1=scene.children.length;
 
 // ===== arquibancada em anel, com cantos arredondados (aberta atrás da câmera) =====
 const ROWS=12,RD=.85,RH=.48,DT=ROWS*RD,HT=ROWS*RH;          // profundidade e altura de cada degrau
@@ -255,9 +262,12 @@ crowdTick(0,0);
   AMB.halos=TOW.map(([x,z])=>{const h=new THREE.Sprite(new THREE.SpriteMaterial({map:haloT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));
     const d=new THREE.Vector3(-x,-27,-z).normalize();h.position.set(x,28.6,z).addScaledVector(d,1.2);h.scale.set(16,16,1);h.visible=false;scene.add(h);return h});
 }
+// agrupa: placas (AMB.placas) e o resto do estádio (AMB.est): arquibancada, cobertura, torres de luz
+{const junta=(a,b)=>{const G=new THREE.Group(),L=scene.children.slice(a,b);for(const o of L){scene.remove(o);G.add(o)}scene.add(G);return G};
+ const fim=scene.children.length;AMB.est=junta(_PL1,fim);AMB.placas=junta(_PL0,_PL1)}
 // cadeira do árbitro, ao lado da rede: plataforma funda, escada na frente, e o juiz sentado com as pernas para fora
 {
-  const g=new THREE.Group();g.position.set(HW+1.35,0,0);scene.add(g);const mt=M(0xe8e8e8),az=M(0x1d2a44);
+  const g=new THREE.Group();g.position.set(HW+1.35,0,0);scene.add(g);AMB.cadeira=g;const mt=M(0xe8e8e8),az=M(0x1d2a44);
   for(const [x,z] of [[-.22,-.32],[.2,-.32],[-.22,.32],[.2,.32]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.7,6),mt);l.position.set(x,.85,z);g.add(l)}
   const pl=new THREE.Mesh(new THREE.BoxGeometry(.46,.06,.8),az);pl.position.set(-.01,1.7,0);g.add(pl);
   const bk=new THREE.Mesh(new THREE.BoxGeometry(.6,.55,.05),az);bk.position.set(.16,2.02,0);bk.rotation.y=Math.PI/2;g.add(bk);
